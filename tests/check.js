@@ -5,13 +5,22 @@
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
+const fs = require('fs');
 const url = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'))).href;
 const results = [];
 (async () => {
   const b = await chromium.launch();
   const mk = async (opt = {}) => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ...opt });
-    const p = await ctx.newPage(); p.errs = [];
+    // The map's data comes from a saved tile, so the checks need no network. p.mapOnline = false plays being offline
+    const p = await ctx.newPage(); p.errs = []; p.mapOnline = true; p.outside = [];
+    const answer = (body, contentType) => ({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType, body });
+    await ctx.route(/^https?:/, route => {
+      const to = route.request().url(); p.outside.push(to);
+      if (!p.mapOnline || !to.startsWith('https://tiles.openfreemap.org/')) return route.abort();
+      if (to.endsWith('/planet')) return route.fulfill(answer(JSON.stringify({ tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf'], maxzoom: 14 }), 'application/json'));
+      return to.endsWith('.pbf') && to.includes('/planet/') ? route.fulfill(answer(fs.readFileSync(path.join(__dirname, 'map-tile.pbf')), 'application/x-protobuf')) : route.fulfill(answer(Buffer.alloc(0), 'application/x-protobuf'));
+    });
     p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept());
     p.setDefaultTimeout(8000); await p.goto(url);
     // Going to the home screen and coming back; leaks() lists photos of locked folders that are still somewhere on the screen
@@ -80,7 +89,7 @@ const results = [];
     return { ok: await p.locator('#viewfinder').count() === 1, info: 'viewfinder=' + await p.locator('#viewfinder').count() };
   });
   T('map keeps its height as photos grow', async p => {
-    const h = () => p.evaluate(() => document.querySelector('#screen-content svg[viewBox="0 0 360 320"]').parentElement.getBoundingClientRect().height);
+    const h = () => p.evaluate(() => Math.round(document.getElementById('map-viewport').getBoundingClientRect().height));
     await p.tap('#tab-map'); const a = await h();
     await p.evaluate(() => { switchTab('camera'); for (let i = 0; i < 9; i++) captureWorkPhoto(); }); await p.waitForTimeout(400);
     await p.evaluate(() => switchTab('map')); const z = await h(); return { ok: a === 310 && z === 310, info: `before=${a} after 9 shots=${z}` };
@@ -546,8 +555,27 @@ const results = [];
     await p.locator('#sheet-layer button', { hasText: '新增資料夾' }).tap(); await p.locator('#sheet-layer button', { hasText: /^取消$/ }).tap(); await p.locator('#sheet-layer button', { hasText: '新增資料夾' }).tap(); const d = await make('D1', 'B1'); const moved = await p.evaluate(() => folders.find(f => f.id === photos.find(x => x.id === 'p1').folderId).name + (document.querySelector('#modal-layer > [data-viewer="p1"]') ? '' : ' (photo closed)'));
     const r = { top, a, b: b === 'f_daan', said, inside, c, order: /大安微笑牙醫.*12 月場勘.*B1.*信義美學牙醫.*C1.*CBCT/.test(order), d: d && d !== 'f_daan', moved }; return { ok: top === '最上層' && a === null && r.b && said.includes('大安微笑牙醫') && inside === '信義美學牙醫' && c === 'f_xinyi' && r.order && r.d && moved === 'D1', info: JSON.stringify(r) };
   });
+  T('map: real streets in the colours of the app, no key, light and dark', async p => {
+    // Share of the map's pixels in one of the app's map colours
+    const seen = (...names) => p.evaluate(names => new Promise(res => { map.once('render', () => { const g = map.getCanvas().getContext('webgl2') || map.getCanvas().getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight, d = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, d); const out = {}; for (const n of names) { const c = [1, 3, 5].map(i => parseInt(MAP_COLOURS[state.theme][n].slice(i, i + 2), 16)); let k = 0; for (let i = 0; i < d.length; i += 4) if (c.every((v, j) => Math.abs(d[i + j] - v) < 4)) k++; out[n] = +(k / (w * h)).toFixed(3); } res(out); }); map.triggerRepaint(); }), names);
+    const settled = () => p.waitForFunction(() => map && mapDrawn && map.isStyleLoaded() && map.areTilesLoaded(), null, { polling: 100 });
+    await p.evaluate(() => { setThemePref('dark'); state.mapView = { lat: 25.05, lng: 121.63, zoom: 14 }; switchTab('map'); }); await settled(); const dark = await seen('road', 'main'); await p.evaluate(() => { switchTab('library'); setThemePref('light'); switchTab('map'); }); await p.waitForTimeout(300); await settled(); const light = await seen('road', 'main');
+    const r = await p.evaluate(() => ({ maps: document.querySelectorAll('#map-viewport canvas').length, credit: [...document.querySelectorAll('.map-credit a')].map(a => a.textContent).join(' '), note: document.getElementById('map-note').getClientRects().length })), others = [...new Set(p.outside.map(u => new URL(u)).filter(u => u.host !== 'tiles.openfreemap.org' || u.search).map(String))];
+    const good = x => x.road > 0.008 && x.main > 0.015; return { ok: good(dark) && good(light) && r.maps === 1 && r.credit.includes('OpenStreetMap') && !r.note && !others.length, info: JSON.stringify({ dark, light, ...r, others: others.slice(0, 3) }) };
+  });
+  T('map: dragging, pinching and the pins work together', async p => {
+    await p.evaluate(() => switchTab('map')); await p.waitForFunction(() => map && mapDrawn); const cdp = await p.context().newCDPSession(p), at = () => p.evaluate(() => ({ ...state.mapView, scroll: document.getElementById('screen-content').scrollTop, tab: state.tab, pin: state.selectedMapPin }));
+    const go = async (from, to) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: from.map(([x, y], id) => ({ x, y, id })) }); for (let k = 1; k <= 8; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: from.map(([x, y], id) => ({ x: x + (to[id][0] - x) * k / 8, y: y + (to[id][1] - y) * k / 8, id })) }); await p.waitForTimeout(16); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForFunction(() => !map.isMoving()); await p.waitForTimeout(80); };
+    const spot = async () => { const q = await p.locator('.map-pin[data-pin="nangang"]').boundingBox(); return [q.x + q.width / 2, q.y + q.height / 2]; }, apart = () => p.evaluate(() => { const v = document.getElementById('map-viewport').getBoundingClientRect(); return Math.max(...MAP_PIN_META.map(m => { const a = map.project([m.lng, m.lat]), b = document.querySelector(`.map-pin[data-pin="${m.key}"]`); return Math.hypot(parseFloat(b.style.left) - a.x, parseFloat(b.style.top) - a.y); })); });
+    const start = await at(), pin = await spot(); await go([pin], [[pin[0] - 80, pin[1] + 60]]); const panned = await at(), moved = await spot(); await go([[170, 200], [220, 200]], [[110, 200], [280, 200]]); const pinched = await at(), off = await apart(); await p.tap('#map-reset-btn'); await p.waitForFunction(() => !map.isMoving() && Math.abs(state.mapView.zoom - MAP_DEFAULT.zoom) < 0.01); await p.locator('.map-pin[data-pin="nangang"]').tap(); const chosen = await at(), offAfter = await apart(), pins = await p.locator('.map-pin').count();
+    return { ok: panned.pin === start.pin && panned.lng > start.lng && moved[0] < pin[0] - 60 && pinched.zoom > start.zoom + 0.8 && panned.scroll === 0 && pinched.tab === 'map' && chosen.pin === 'nangang' && off < 1.5 && offAfter < 1.5 && pins === 3, info: JSON.stringify({ start, panned, pinched, chosen, off, offAfter, pins }) };
+  });
+  T('map offline: says so, pins still work, and it draws once back online', async p => {
+    p.mapOnline = false; await p.evaluate(() => switchTab('map')); await p.locator('#map-note').waitFor(); const said = await p.locator('#map-note').innerText(); await p.locator('.map-pin[data-pin="xinyi"]').tap(); await p.waitForTimeout(500); const pin = await p.evaluate(() => state.selectedMapPin), still = await p.locator('#map-note').isVisible();
+    p.mapOnline = true; await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.locator('#map-note').waitFor({ state: 'hidden' }); return { ok: said.includes('網路') && still && pin === 'xinyi' && await p.evaluate(() => mapDrawn), info: said + ' ' + pin + ' ' + still };
+  });
   T('app name stands alone in the header', async p => {
-    const r = await p.evaluate(() => { const e = document.querySelector('.header-row .app-logo'), s = getComputedStyle(e), up = getComputedStyle(e.parentElement); return { text: e.innerText, alone: e.parentElement.children.length === 1, plain: [s, up].every(x => x.backgroundColor === 'rgba(0, 0, 0, 0)' && x.borderTopWidth === '0px' && x.boxShadow === 'none') }; });
+    const r = await p.evaluate(() => { const e = document.querySelector('.header-row .app-logo'), s = getComputedStyle(e), up = getComputedStyle(e.parentElement); return { text: e.innerText, alone: e.parentElement.children.length === 1 && !e.querySelector('svg, img'), plain: [s, up].every(x => x.backgroundColor === 'rgba(0, 0, 0, 0)' && x.borderTopWidth === '0px' && x.boxShadow === 'none') }; });
     return { ok: r.text === 'Shotfile!' && r.alone && r.plain, info: JSON.stringify(r) };
   });
   T('add buttons sit beside the title of the list they add to', async p => {
