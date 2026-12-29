@@ -688,10 +688,10 @@
             <div><div class="guide-btn-t">6. 刪除前預覽確認（暫存／相似照）</div><div class="guide-btn-s">清楚秀出照片再勾選移除，不怕手滑誤刪</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="demoMap()">
-            <div><div class="guide-btn-t">7. 地圖檢視（依地點找照片）</div><div class="guide-btn-s">點擊地圖縮圖直接瀏覽該診所／案場照片</div></div><span>→</span>
+            <div><div class="guide-btn-t">7. 地圖檢視（依地點找照片）</div><div class="guide-btn-s">點擊地圖縮圖，直接看那個地點拍的照片</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="demoOCR()">
-            <div><div class="guide-btn-t">8. 影像文字搜尋 (OCR) ＋ 空間整理</div><div class="guide-btn-s">輸入型號或關鍵字直接搜到照片內的文字</div></div><span>→</span>
+            <div><div class="guide-btn-t">8. 影像文字搜尋 (OCR) ＋ 空間整理</div><div class="guide-btn-s">輸入照片裡看得到的字，直接找到那張照片</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="openPaywall()">
             <div><div class="guide-btn-t">9. Shotfile Pro 方案頁</div><div class="guide-btn-s">早鳥終身版 NT$490 ／ 年度方案 NT$290</div></div><span>→</span>
@@ -803,9 +803,9 @@
       shareIds: null,
       tempPhotoIds: ['p1', 'p3'],
       dupGroup: [
-        { id: 'd1', label: '第 1 張', sharpest: true, sizeMB: 3.4, art: 'clinic_room', checkedDelete: false },
-        { id: 'd2', label: '第 2 張', sharpest: false, sizeMB: 3.4, art: 'clinic_room', checkedDelete: true },
-        { id: 'd3', label: '第 3 張', sharpest: false, sizeMB: 3.4, art: 'clinic_room', checkedDelete: true }
+        { id: 'd1', label: '第 1 張', sharpest: true, sizeMB: 3.4, art: 'window_seat', checkedDelete: false },
+        { id: 'd2', label: '第 2 張', sharpest: false, sizeMB: 3.4, art: 'window_seat', checkedDelete: true },
+        { id: 'd3', label: '第 3 張', sharpest: false, sizeMB: 3.4, art: 'window_seat', checkedDelete: true }
       ],
       dupCleaned: false,
       dupFreedMB: 0,
@@ -832,13 +832,14 @@
       markupDraft: null,
       markupPrefs: { tool: 'pen', color: '#FF3B30', width: 3.5 },
       paywallPlan: 'lifetime',
-      proPlan: 'lifetime' // the plan that was bought
+      proPlan: 'lifetime', // the plan in use
+      boughtPlan: null     // the plan that was bought here, which 恢復購買 finds again
     };
 
     // Everything on the Settings screen is remembered on this device. Photos are demo data and reset on reload.
     const PREFS_KEY = 'photofolio-prefs';
-    const PREF_KEYS = ['themePref', 'lang', 'isPro', 'startupPage', 'videoQuality', 'silentShutter', 'gridLines', 'stripGpsOnShare', 'faceIdAppLock', 'spaceSaver', 'proPlan'];
-    const PREF_CHOICES = { themePref: ['system', 'light', 'dark'], lang: ['zh', 'en'], startupPage: ['library', 'camera'], videoQuality: ['1080p', '4K'], proPlan: ['lifetime', 'yearly'] };
+    const PREF_KEYS = ['themePref', 'lang', 'isPro', 'startupPage', 'videoQuality', 'silentShutter', 'gridLines', 'stripGpsOnShare', 'faceIdAppLock', 'spaceSaver', 'proPlan', 'boughtPlan'];
+    const PREF_CHOICES = { themePref: ['system', 'light', 'dark'], lang: ['zh', 'en'], startupPage: ['library', 'camera'], videoQuality: ['1080p', '4K'], proPlan: ['lifetime', 'yearly'], boughtPlan: ['lifetime', 'yearly'] };
     function loadPrefs() {
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch (e) { /* storage blocked or damaged: keep the defaults */ }
@@ -987,7 +988,7 @@
       '還沒有照片': 'No photos yet',
       '沒有符合條件的照片': 'No matching photos',
       '已啟用年度方案': 'Yearly plan active',
-      'App 內工作相簿': 'In-app work album',
+      'App 裡的照片': 'Photos in this app',
       'Face ID 上鎖': 'Face ID Lock',
       '小到大': 'Smallest first',
       '舊到新': 'Oldest first',
@@ -1095,7 +1096,7 @@
       '工作歸檔，': 'Work, filed.',
       '生活留白。': 'Life, uncluttered.',
       '選擇啟動時預設開啟的頁面。': 'Choose the page that opens at launch.',
-      '瀏覽專案資料夾，隨時點擊下方快門拍攝': 'Browse project folders and tap the shutter anytime',
+      '瀏覽資料夾，隨時點下方快門拍照': 'Browse your folders and tap the shutter anytime',
       '開啟即拍攝，影像自動與生活相簿分離': 'Shoot right away, separate from your personal photos',
       '隨時可於「設定」更改': 'You can change this anytime in Settings',
       '已啟用終身版': 'Lifetime plan active',
@@ -1104,7 +1105,6 @@
       '年度方案': 'Yearly',
       '以 NT$490 永久解鎖': 'Unlock Forever for NT$490',
       '開始 7 天免費試用': 'Start 7-Day Free Trial',
-      '恢復購買 · 隱私權政策': 'Restore Purchases · Privacy Policy',
       '從其他 App 匯入': 'Import from Other Apps',
       '支援換機自動轉移，亦可手動匯出完整備份檔': 'Moves to a new iPhone automatically, or export a full backup',
       '換新 iPhone 或使用 iCloud 整機備份時，全部資料夾與照片將自動移轉。亦可手動封存一份備份檔至電腦或雲端硬碟。': 'All folders and photos move automatically to a new iPhone or with an iCloud device backup. You can also save a backup file to a computer or cloud drive.',
@@ -1192,14 +1192,11 @@
       '台北市大安區仁愛路四段': 'Ren’ai Rd. Sec. 4, Da-an, Taipei',
       '台北市信義區松仁路': 'Songren Rd., Xinyi, Taipei',
       '台北南港展覽館': 'Nangang Exhibition Center, Taipei',
-      '地圖找診所案場': 'Find by Location',
-      '多層夾＋空間整理': 'Nested Folders & Cleanup',
       '影像文字搜尋': 'Offline OCR',
       '標示與馬賽克': 'Markup & Blur',
       '篩選標籤': 'Filter Tags',
       '全部標籤': 'All Tags',
       '快速找標籤…': 'Search tags…',
-      '清除已選': 'Clear Selected',
       '找不到符合的標籤': 'No matching tags',
       '編輯': 'Edit',
       '清除': 'Clear',
@@ -1211,21 +1208,12 @@
       '大安 8': 'Da-an 8',
       '信義 5': 'Xinyi 5',
       '南港 4': 'Nangang 4',
-      '3 張符合': '3 hits',
-      '已遮蔽個資': 'Info Hidden',
-      '大安牙醫 › 場勘': 'Da-an › Survey',
-      '釋放 418 MB': 'Free 418 MB',
       '放大地圖': 'Zoom in',
       '縮小地圖': 'Zoom out',
       '重設地圖視角': 'Reset map view',
       '大安區': 'Da-an',
       '信義區': 'Xinyi',
       '仁愛路四段': 'Ren’ai Rd.',
-      '三秒找到任何工作照': 'Find any work photo in 3s',
-      '拍下銘牌就能直接搜': 'Search text right off labels',
-      '100% 離線辨識，不上傳雲端': '100% on-device OCR, never uploaded',
-      '原圖無損保留，隨時可復原': 'Non-destructive edits, revert anytime',
-      '無限子資料夾與相似照清理': 'Unlimited subfolders & duplicate cleanup',
       '終身買斷': 'Lifetime',
       '一次付費永久使用': 'Pay once, own forever',
       '含 7 天免費試用': '7-day free trial',
@@ -1236,13 +1224,61 @@
       '另有 {n} 張照片的文字符合': '{n} more with this text in the photo',
       '有 {n} 張照片的文字符合': '{n} with this text in the photo',
       '升級 Pro，直接搜尋照片裡的文字': 'Search the text inside photos with Pro',
-      '搜尋照片文字 · 地圖看照片 · 馬賽克 · 空間清理': 'Text Search · Map · Mosaic · Cleanup',
       '點開地點，直接看那裡的照片': 'Tap a place to see its photos',
-      '馬賽克遮蔽個資': 'Hide Private Details',
-      '也包含輸出 ZIP、壓縮照片、移動資料夾': 'Also ZIP export, smaller photos and moving folders',
       '早鳥價': 'Early bird',
       '之後調為 NT$690': 'NT$690 later',
-      '照片': 'Photos'
+      '照片': 'Photos',
+      '返回': 'Back',
+      '恢復購買': 'Restore Purchases',
+      '隱私權政策': 'Privacy Policy',
+      '正在恢復…': 'Restoring…',
+      '已恢復購買：{n}': 'Purchase restored: {n}',
+      '找不到購買紀錄。請確認 App Store 登入的是當時購買的 Apple 帳號。': 'No purchase found. Check that the App Store is signed in with the Apple Account you used.',
+      'Shotfile! 不蒐集你的資料。': 'Shotfile! does not collect your data.',
+      '照片和影片': 'Photos and Videos',
+      '只存在你的 iPhone 裡，不會傳給我們。你自己分享、匯出或備份時，才會送到你選的地方。': 'They stay on your iPhone and are never sent to us. They go somewhere else only when you share, export or back them up yourself.',
+      '照片裡的文字': 'Text in Photos',
+      '辨識在手機上完成，照片不會上傳。': 'It is read on your phone. Photos are not uploaded.',
+      '拍攝地點': 'Where Photos Were Taken',
+      '用來在地圖上顯示照片在哪裡拍的。分享時可以選擇不附上。': 'Used to show your photos on the map. You can leave it out when you share.',
+      '打開地圖時會下載街道圖。地圖服務會知道你的網路位址和看的是哪一區，但看不到你的照片。': 'Opening the map downloads street data. The map service sees your network address and the area you look at, but never your photos.',
+      '由 iPhone 處理，App 只會知道解鎖成功或失敗。': 'Handled by your iPhone. The app only learns whether it unlocked.',
+      '付款': 'Payment',
+      '由 Apple 處理，我們看不到你的付款資料。': 'Handled by Apple. We never see your payment details.',
+      '廣告與追蹤': 'Ads and Tracking',
+      '沒有廣告，也不追蹤。不需要註冊帳號。': 'No ads, no tracking and no account.',
+      '刪除資料': 'Deleting Your Data',
+      '刪除 App 時，裡面的照片和設定也會一起刪除，請先備份。': 'Deleting the app also deletes the photos and settings in it, so back up first.',
+      '這是原型的草稿，正式上架前會補上聯絡方式和生效日期。': 'This is a draft for the prototype. Contact details and a start date will be added before release.',
+      '地圖': 'Map',
+      '三秒找到任何照片': 'Find any photo in 3s',
+      '左右滑，看看 {n} 項 Pro 功能': 'Swipe to see all {n} Pro features',
+      '搜尋照片裡的文字': 'Search Text in Photos',
+      '標籤、收據、文件都找得到，不上傳雲端': 'Labels, receipts, papers. Never uploaded',
+      '1 張符合': '1 match',
+      '網路分享器背面': 'Router Label',
+      '在地圖上看照片': 'Photos on the Map',
+      '蓋住車牌、地址、電話，隨時可以復原': 'Hide plates, addresses and numbers, undo anytime',
+      '多層資料夾': 'Folders in Folders',
+      '資料夾裡再分資料夾，層數不限': 'As many levels as you need',
+      '新家裝潢': 'New Home',
+      '12 月進度': 'Dec Progress',
+      '廚房': 'Kitchen',
+      '移動資料夾': 'Move Folders',
+      '長按拖進另一個資料夾，照片一起搬': 'Hold and drag into another, photos included',
+      '收據與合約': 'Receipts',
+      '清理相似照片': 'Clean Up Similar Photos',
+      '先選好最清楚的一張，其他由你決定': 'The sharpest is picked, you decide the rest',
+      '釋放 {n}': 'Free {n}',
+      '清理大型影片': 'Clean Up Large Videos',
+      '馬上看到哪支影片最占空間': 'See which video takes the most space',
+      '設計展現場': 'Fair Walkthrough',
+      '可以釋放': 'Can be freed',
+      '輸出 ZIP': 'Export ZIP',
+      '多張照片打包成一個檔案，方便寄出': 'Many photos in one file, easy to send',
+      '4 個項目': '4 items',
+      '壓縮照片': 'Smaller Photos',
+      '檔案變小，看起來一樣清楚': 'Smaller files that look just as sharp'
     };
     const tr = (zh) => state.lang === 'zh' ? zh : (EN[zh] || zh);
     // User-entered text must be escaped before it goes into innerHTML / attributes
@@ -1307,352 +1343,145 @@
     };
 
     let folders = [
-      { id: 'f_daan', parentId: null, name: '大安微笑牙醫', nameEn: 'Da-an Dental', locked: false, coverId: 'p1' },
-      { id: 'f_daan_sub1', parentId: 'f_daan', name: '12 月場勘', nameEn: 'Dec Survey', locked: false, coverId: 'p2' },
-      { id: 'f_xinyi', parentId: null, name: '信義美學牙醫', nameEn: 'Xinyi Clinic', locked: false, coverId: 'p4' },
-      { id: 'f_cbct', parentId: null, name: 'CBCT 報價', nameEn: 'CBCT Quotes', locked: true, coverId: 'p3' },
-      { id: 'f_expo', parentId: null, name: '2026 牙材展', nameEn: 'Dental Expo', locked: false, coverId: 'p6' }
+      { id: 'f_home', parentId: null, name: '新家裝潢', nameEn: 'New Home', locked: false, coverId: 'p1' },
+      { id: 'f_home_dec', parentId: 'f_home', name: '12 月進度', nameEn: 'Dec Progress', locked: false, coverId: 'p2' },
+      { id: 'f_cafe', parentId: null, name: '咖啡店開幕', nameEn: 'Café Opening', locked: false, coverId: 'p4' },
+      { id: 'f_papers', parentId: null, name: '收據與合約', nameEn: 'Receipts', locked: true, coverId: 'p3' },
+      { id: 'f_fair', parentId: null, name: '2026 設計展', nameEn: 'Design Fair', locked: false, coverId: 'p6' }
     ];
 
     const allTags = [
-      { id: '場勘', zh: '場勘', en: 'Survey' },
-      { id: 'CBCT', zh: 'CBCT', en: 'CBCT' },
-      { id: '報價單', zh: '報價單', en: 'Quote' },
-      { id: '管線', zh: '管線', en: 'Pipes' },
-      { id: '完工照', zh: '完工照', en: 'Installed' },
-      { id: '型錄', zh: '型錄', en: 'Catalog' }
+      { id: '現場', zh: '現場', en: 'On Site' },
+      { id: '家具', zh: '家具', en: 'Furniture' },
+      { id: '收據', zh: '收據', en: 'Receipt' },
+      { id: '水電', zh: '水電', en: 'Utilities' },
+      { id: '完工', zh: '完工', en: 'Finished' },
+      { id: '參考', zh: '參考', en: 'Reference' }
     ];
 
+    // ocrText: only what can be read in the drawing itself
     let photos = [
-      {
-        id: 'p1', type: 'photo', folderId: 'f_daan', tags: ['場勘', 'CBCT'],
-        title: '二樓 X 光室', titleEn: '2F X-Ray Room',
-        date: '2026/12/28 14:20', sizeMB: 3.4, starred: true,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '牆寬 280cm，院長偏好白色主機。',
-        ocrText: 'PLANMECA PROMAX 3D 280cm',
-        art: 'clinic_room'
-      },
-      {
-        id: 'p2', type: 'photo', folderId: 'f_daan_sub1', tags: ['場勘', '管線'],
-        title: '水電管線位置', titleEn: 'Plumbing Spec',
-        date: '2026/12/28 14:25', sizeMB: 2.9, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '排水孔距牆 65cm，需補 220V 電源。',
-        ocrText: 'AC 220V 排水 65cm',
-        art: 'plumbing'
-      },
-      {
-        id: 'p3', type: 'photo', folderId: 'f_cbct', tags: ['CBCT', '報價單', '型錄'],
-        title: 'CBCT 報價單', titleEn: 'CBCT Quote',
-        date: '2026/12/27 16:40', sizeMB: 1.2, starred: true,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '含三年保固方案。',
-        ocrText: 'Planmeca ProMax 3D NT$2,450,000 保固3年',
-        art: 'doc_scan'
-      },
-      {
-        id: 'p4', type: 'photo', folderId: 'f_xinyi', tags: ['CBCT', '完工照'],
-        title: '信義診所完工', titleEn: 'Xinyi Installed',
-        date: '2026/12/24 11:10', sizeMB: 4.1, starred: true,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '純白極簡風格，展示給新客戶參考。',
-        ocrText: '信義美學牙醫診所 完工',
-        art: 'installed'
-      },
-      {
-        id: 'p5', type: 'photo', folderId: null, tags: [],
-        title: '設備型號銘牌', titleEn: 'Serial Plate',
-        date: '2026/12/28 16:05', sizeMB: 2.2, starred: false,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '',
-        ocrText: 'MODEL: PM-3D-PLUS S/N: TW884920',
-        art: 'nameplate'
-      },
-      {
-        id: 'p6', type: 'video', duration: '0:42', folderId: 'f_expo', tags: ['CBCT'],
-        title: '展場主機運轉', titleEn: 'Expo Unit Video',
-        date: '2026/12/20 10:15', sizeMB: 412.0, starred: false,
-        locationKey: 'nangang', locationName: '台北南港展覽館',
-        memo: '低噪音旋轉掃描實拍。',
-        ocrText: '2026 DENTAL EXPO',
-        art: 'video_expo'
-      },
-      {
-        id: 'p7', type: 'photo', folderId: 'f_daan', tags: ['型錄', 'CBCT'],
-        title: '診間主機型錄頁', titleEn: 'Unit Spec Catalog',
-        date: '2026/12/23 15:10', sizeMB: 1.8, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '標準配備尺寸與電源規格。',
-        ocrText: 'SPECIFICATION 180x120cm',
-        art: 'studio_desk'
-      },
-      {
-        id: 'p8', type: 'photo', folderId: 'f_xinyi', tags: ['完工照'],
-        title: '候診區木質空間', titleEn: 'Clinic Lounge',
-        date: '2026/12/22 09:40', sizeMB: 3.1, starred: false,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '自然採光參考案例。',
-        ocrText: 'XINYI LOUNGE',
-        art: 'warm_arch'
-      },
-      {
-        id: 'p9', type: 'photo', folderId: 'f_expo', tags: ['場勘', '型錄'],
-        title: '數位口掃機細節', titleEn: 'Intraoral Scanner',
-        date: '2026/12/19 13:50', sizeMB: 2.5, starred: false,
-        locationKey: 'nangang', locationName: '台北南港展覽館',
-        memo: '無線手持版本實拍。',
-        ocrText: 'WIRELESS SCANNER PRO',
-        art: 'scanner_shot'
-      },
-      {
-        id: 'p10', type: 'photo', folderId: null, tags: ['管線'],
-        title: '弱電箱配線紀錄', titleEn: 'Power Box Layout',
-        date: '2026/12/18 17:12', sizeMB: 2.4, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '預留網路與專用迴路。',
-        ocrText: 'PANEL 220V CAT6',
-        art: 'blueprint_sage'
-      },
-      {
-        id: 'p11', type: 'photo', folderId: 'f_daan', tags: ['場勘'],
-        title: '走廊轉角動線測量', titleEn: 'Hallway Clearance',
-        date: '2026/12/17 14:05', sizeMB: 2.7, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '搬運寬度 105cm，可順利進場。',
-        ocrText: 'CLEARANCE 105cm',
-        art: 'clinic_room'
-      },
-      {
-        id: 'p12', type: 'photo', folderId: 'f_xinyi', tags: ['完工照', 'CBCT'],
-        title: '診療椅安裝細節', titleEn: 'Chair Unit Detail',
-        date: '2026/12/16 11:30', sizeMB: 3.3, starred: true,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '底座收邊與水平校正完成。',
-        ocrText: 'UNIT LEVEL CHECK',
-        art: 'installed'
-      },
-      {
-        id: 'p13', type: 'photo', folderId: 'f_expo', tags: ['型錄'],
-        title: '3D 印表機規格表', titleEn: '3D Printer Spec',
-        date: '2026/12/15 16:20', sizeMB: 1.5, starred: false,
-        locationKey: 'nangang', locationName: '台北南港展覽館',
-        memo: '2026 新款樹脂列印機型錄。',
-        ocrText: '3D PRINTER PRO 2026',
-        art: 'doc_scan'
-      },
-      {
-        id: 'p14', type: 'photo', folderId: 'f_daan_sub1', tags: ['管線'],
-        title: '天花板鉛板預留孔', titleEn: 'Ceiling Shielding',
-        date: '2026/12/14 10:45', sizeMB: 2.6, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '確認鉛板厚度 2mm。',
-        ocrText: 'LEAD SHIELD 2MM',
-        art: 'plumbing'
-      },
-      {
-        id: 'p15', type: 'photo', folderId: null, tags: ['場勘'],
-        title: '機台出廠序號標籤', titleEn: 'Factory Serial',
-        date: '2026/12/13 15:50', sizeMB: 1.9, starred: false,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '',
-        ocrText: 'SN-2026-99412',
-        art: 'nameplate'
-      },
-      {
-        id: 'p16', type: 'photo', folderId: 'f_xinyi', tags: ['完工照'],
-        title: '櫃檯與候診動線', titleEn: 'Reception View',
-        date: '2026/12/12 09:15', sizeMB: 3.0, starred: false,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '簡約自然採光。',
-        ocrText: 'RECEPTION',
-        art: 'warm_arch'
-      },
-      {
-        id: 'p17', type: 'photo', folderId: 'f_daan', tags: ['場勘'],
-        title: '11月裝潢前毛胚照', titleEn: 'Pre-Renovation Nov',
-        date: '2026/11/28 15:10', sizeMB: 3.1, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '初勘現場紀錄。', ocrText: 'NOV SURVEY', art: 'clinic_room'
-      },
-      {
-        id: 'p18', type: 'photo', folderId: 'f_daan', tags: ['管線'],
-        title: '排水管徑實測', titleEn: 'Drain Pipe Spec',
-        date: '2026/11/24 11:40', sizeMB: 2.3, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '50mm PVC 管徑確認。', ocrText: 'PVC 50MM', art: 'plumbing'
-      },
-      {
-        id: 'p19', type: 'photo', folderId: 'f_xinyi', tags: ['型錄'],
-        title: '治療椅色卡對照', titleEn: 'Chair Swatch Card',
-        date: '2026/11/19 14:22', sizeMB: 1.7, starred: false,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '院長選定霧灰白皮面。', ocrText: 'COLOR SWATCH', art: 'studio_desk'
-      },
-      {
-        id: 'p20', type: 'photo', folderId: 'f_expo', tags: ['CBCT'],
-        title: '感測器近拍紀錄', titleEn: 'Sensor Close-up',
-        date: '2026/11/14 16:08', sizeMB: 2.9, starred: true,
-        locationKey: 'nangang', locationName: '台北南港展覽館',
-        memo: '低劑量高解析模組。', ocrText: 'HD SENSOR', art: 'scanner_shot'
-      },
-      {
-        id: 'p21', type: 'photo', folderId: 'f_xinyi', tags: ['完工照'],
-        title: '消毒室檯面完工', titleEn: 'Sterilization Room',
-        date: '2026/11/06 10:30', sizeMB: 3.5, starred: false,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '不鏽鋼檯面收邊完成。', ocrText: 'STERILIZATION', art: 'installed'
-      },
-      {
-        id: 'p22', type: 'photo', folderId: null, tags: ['管線'],
-        title: '主配電盤迴路圖', titleEn: 'Breaker Diagram',
-        date: '2026/11/02 09:50', sizeMB: 2.1, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '獨立 30A 斷路器。', ocrText: 'BREAKER 30A', art: 'blueprint_sage'
-      },
-      {
-        id: 'p23', type: 'photo', folderId: 'f_daan', tags: ['型錄'],
-        title: '10月初步配置圖', titleEn: 'Oct Floor Plan',
-        date: '2026/10/27 17:15', sizeMB: 1.6, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '第一版空間動線草案。', ocrText: 'FLOOR PLAN V1', art: 'doc_scan'
-      },
-      {
-        id: 'p24', type: 'photo', folderId: 'f_expo', tags: ['CBCT'],
-        title: '舊機序號回收紀錄', titleEn: 'Trade-in Serial',
-        date: '2026/10/21 13:05', sizeMB: 2.0, starred: false,
-        locationKey: 'nangang', locationName: '台北南港展覽館',
-        memo: '舊機折抵序號存檔。', ocrText: 'TRADE-IN SN4421', art: 'nameplate'
-      },
-      {
-        id: 'p25', type: 'photo', folderId: 'f_xinyi', tags: ['場勘'],
-        title: '診所入口玻璃牆面', titleEn: 'Clinic Facade',
-        date: '2026/10/16 10:12', sizeMB: 3.2, starred: false,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '進場搬運動線高度確認。', ocrText: 'FACADE 240CM', art: 'warm_arch'
-      },
-      {
-        id: 'p26', type: 'photo', folderId: 'f_daan', tags: ['場勘'],
-        title: '空壓機置放空間', titleEn: 'Compressor Bay',
-        date: '2026/10/11 15:40', sizeMB: 2.8, starred: false,
-        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
-        memo: '隔音棉預留空間。', ocrText: 'COMPRESSOR', art: 'clinic_room'
-      },
-      {
-        id: 'p27', type: 'photo', folderId: 'f_expo', tags: ['型錄'],
-        title: '保固條款掃描存檔', titleEn: 'Warranty Terms',
-        date: '2026/10/05 11:20', sizeMB: 1.4, starred: false,
-        locationKey: 'nangang', locationName: '台北南港展覽館',
-        memo: '原廠保固文件。', ocrText: 'WARRANTY 2026', art: 'doc_scan'
-      },
-      {
-        id: 'p28', type: 'photo', folderId: 'f_xinyi', tags: ['完工照'],
-        title: '十月完工驗收實拍', titleEn: 'Oct Handover',
-        date: '2026/10/02 16:45', sizeMB: 3.6, starred: true,
-        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
-        memo: '交機簽收完成。', ocrText: 'HANDOVER OK', art: 'installed'
-      }
+      { id: 'p1', type: 'photo', folderId: 'f_home', tags: ['現場', '家具'], title: '客廳沙發位置', titleEn: 'Sofa Spot', date: '2026/12/28 14:20', sizeMB: 3.4, starred: true,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '牆寬 280cm，想放三人座沙發。', ocrText: '280 cm', art: 'living_room' },
+      { id: 'p2', type: 'photo', folderId: 'f_home_dec', tags: ['現場', '水電'], title: '廚房插座位置', titleEn: 'Kitchen Outlets', date: '2026/12/28 14:25', sizeMB: 2.9, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '離檯面 65cm，烤箱要接 220V。', ocrText: '65 cm 220V', art: 'outlet' },
+      { id: 'p3', type: 'photo', folderId: 'f_papers', tags: ['家具', '收據', '參考'], title: '沙發收據', titleEn: 'Sofa Receipt', date: '2026/12/27 16:40', sizeMB: 1.2, starred: true,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '含三年保固，1 月送到。', ocrText: 'RECEIPT SOFA 24,500 DELIVERY 0 NT$24,500', art: 'receipt' },
+      { id: 'p4', type: 'photo', folderId: 'f_cafe', tags: ['家具', '完工'], title: '咖啡吧檯完工', titleEn: 'Coffee Bar Done', date: '2026/12/24 11:10', sizeMB: 4.1, starred: true,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '木頭檯面，咖啡機放中間。', ocrText: 'COFFEE', art: 'cafe_counter' },
+      { id: 'p5', type: 'photo', folderId: null, tags: [], title: '停車位置', titleEn: 'Parking Spot', date: '2026/12/28 16:05', sizeMB: 2.2, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '', ocrText: 'B2 117', art: 'parking' },
+      { id: 'p6', type: 'video', duration: '0:42', folderId: 'f_fair', tags: ['家具'], title: '設計展現場', titleEn: 'Fair Walkthrough', date: '2026/12/20 10:15', sizeMB: 412.0, starred: false,
+        locationKey: 'nangang', locationName: '台北南港展覽館', memo: '入口的吊燈很好看。', ocrText: '2026 DESIGN FAIR', art: 'video_fair' },
+      { id: 'p7', type: 'photo', folderId: 'f_home', tags: ['參考', '家具'], title: '沙發尺寸表', titleEn: 'Sofa Size Chart', date: '2026/12/23 15:10', sizeMB: 1.8, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '搬之前先量電梯。', ocrText: 'SIZE W 210 cm D 90 cm H 82 cm', art: 'size_chart' },
+      { id: 'p8', type: 'photo', folderId: 'f_cafe', tags: ['完工'], title: '靠窗座位區', titleEn: 'Window Seats', date: '2026/12/22 09:40', sizeMB: 3.1, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '下午的光線最漂亮。', ocrText: '', art: 'window_seat' },
+      { id: 'p9', type: 'photo', folderId: 'f_fair', tags: ['現場', '參考'], title: '可調式檯燈', titleEn: 'Adjustable Lamp', date: '2026/12/19 13:50', sizeMB: 2.5, starred: false,
+        locationKey: 'nangang', locationName: '台北南港展覽館', memo: '可以調三段亮度。', ocrText: '', art: 'desk_lamp' },
+      { id: 'p10', type: 'photo', folderId: null, tags: ['水電'], title: '家裡的電箱', titleEn: 'Home Breaker Box', date: '2026/12/18 17:12', sizeMB: 2.4, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '右下角是廚房專用。', ocrText: '110V 220V', art: 'breaker_box' },
+      { id: 'p11', type: 'photo', folderId: 'f_home', tags: ['現場'], title: '走廊寬度', titleEn: 'Hallway Width', date: '2026/12/17 14:05', sizeMB: 2.7, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '沙發搬得進來。', ocrText: '105 cm', art: 'hallway' },
+      { id: 'p12', type: 'photo', folderId: 'f_cafe', tags: ['完工', '家具'], title: '木椅組裝好了', titleEn: 'Chairs Assembled', date: '2026/12/16 11:30', sizeMB: 3.3, starred: true,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '四支椅腳都鎖緊了。', ocrText: '', art: 'chair' },
+      { id: 'p13', type: 'photo', folderId: 'f_fair', tags: ['參考'], title: '展場地圖', titleEn: 'Fair Map', date: '2026/12/15 16:20', sizeMB: 1.5, starred: false,
+        locationKey: 'nangang', locationName: '台北南港展覽館', memo: '吃的在 A 館樓下。', ocrText: 'FAIR MAP HALL A HALL B FOOD', art: 'fair_map' },
+      { id: 'p14', type: 'photo', folderId: 'f_home_dec', tags: ['水電'], title: '客廳吊燈位置', titleEn: 'Ceiling Light Spot', date: '2026/12/14 10:45', sizeMB: 2.6, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '離牆 140cm，正對餐桌。', ocrText: '140 cm', art: 'ceiling_light' },
+      { id: 'p15', type: 'photo', folderId: null, tags: ['現場'], title: '網路分享器背面', titleEn: 'Router Label', date: '2026/12/13 15:50', sizeMB: 1.9, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '', ocrText: 'WiFi HOME-5G PASS 8842-0917', art: 'wifi_label' },
+      { id: 'p16', type: 'photo', folderId: 'f_cafe', tags: ['完工'], title: '菜單黑板', titleEn: 'Menu Board', date: '2026/12/12 09:15', sizeMB: 3.0, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '掛在點餐櫃檯右邊。', ocrText: 'MENU LATTE 120 MOCHA 130 TEA 90 CAKE 110', art: 'menu_board' },
+      { id: 'p17', type: 'photo', folderId: 'f_home', tags: ['現場'], title: '裝潢前的客廳', titleEn: 'Before Renovation', date: '2026/11/28 15:10', sizeMB: 3.1, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '還沒動工的樣子。', ocrText: '', art: 'empty_room' },
+      { id: 'p18', type: 'photo', folderId: 'f_home', tags: ['水電'], title: '洗手台排水管', titleEn: 'Sink Drain', date: '2026/11/24 11:40', sizeMB: 2.3, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '管徑 50mm，要買對接頭。', ocrText: '50 mm', art: 'pipes' },
+      { id: 'p19', type: 'photo', folderId: 'f_cafe', tags: ['參考'], title: '油漆色卡', titleEn: 'Paint Swatches', date: '2026/11/19 14:22', sizeMB: 1.7, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '牆面選 02。', ocrText: '01 02 03 04 05', art: 'swatches' },
+      { id: 'p20', type: 'photo', folderId: 'f_fair', tags: ['家具'], title: '原木圓凳', titleEn: 'Wooden Stool', date: '2026/11/14 16:08', sizeMB: 2.9, starred: true,
+        locationKey: 'nangang', locationName: '台北南港展覽館', memo: '三支腳，可以疊起來收。', ocrText: '', art: 'stool' },
+      { id: 'p21', type: 'photo', folderId: 'f_cafe', tags: ['完工'], title: '吧檯水槽完工', titleEn: 'Bar Sink Done', date: '2026/11/06 10:30', sizeMB: 3.5, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '不鏽鋼檯面，很好清理。', ocrText: '', art: 'sink' },
+      { id: 'p22', type: 'photo', folderId: null, tags: ['水電'], title: '瓦斯表度數', titleEn: 'Gas Meter', date: '2026/11/02 09:50', sizeMB: 2.1, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '每兩個月抄一次。', ocrText: '02841', art: 'gas_meter' },
+      { id: 'p23', type: 'photo', folderId: 'f_home', tags: ['參考'], title: '第一版平面圖', titleEn: 'First Floor Plan', date: '2026/10/27 17:15', sizeMB: 1.6, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '廚房和客廳打通。', ocrText: 'BED KITCHEN LIVING V1', art: 'floor_plan' },
+      { id: 'p24', type: 'photo', folderId: 'f_fair', tags: ['家具'], title: '書桌價格', titleEn: 'Desk Price', date: '2026/10/21 13:05', sizeMB: 2.0, starred: false,
+        locationKey: 'nangang', locationName: '台北南港展覽館', memo: '想買的那張，先拍下來。', ocrText: 'NT$6,800', art: 'price_tag' },
+      { id: 'p25', type: 'photo', folderId: 'f_cafe', tags: ['現場'], title: '店面外觀', titleEn: 'Storefront', date: '2026/10/16 10:12', sizeMB: 3.2, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '招牌高度 240cm。', ocrText: 'CAFE', art: 'storefront' },
+      { id: 'p26', type: 'photo', folderId: 'f_home', tags: ['現場'], title: '陽台洗衣機', titleEn: 'Laundry Corner', date: '2026/10/11 15:40', sizeMB: 2.8, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段', memo: '右邊留 10cm 散熱。', ocrText: '', art: 'laundry' },
+      { id: 'p27', type: 'photo', folderId: 'f_fair', tags: ['參考'], title: '檯燈保固卡', titleEn: 'Lamp Warranty', date: '2026/10/05 11:20', sizeMB: 1.4, starred: false,
+        locationKey: 'nangang', locationName: '台北南港展覽館', memo: '保固到 2027 年底。', ocrText: 'WARRANTY 2027.12.31', art: 'warranty_card' },
+      { id: 'p28', type: 'photo', folderId: 'f_cafe', tags: ['完工'], title: '開幕前一天', titleEn: 'Day Before Opening', date: '2026/10/02 16:45', sizeMB: 3.6, starred: true,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路', memo: '全部布置好了。', ocrText: 'GRAND OPENING', art: 'opening' }
     ];
 
-    function renderArtSVG(kind) {
-      const svgs = {
-        clinic_room: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E4E2DD"/><stop offset="100%" stop-color="#C8C4BC"/></linearGradient></defs>
-          <rect width="240" height="240" fill="url(#sg1)"/>
-          <polygon points="0,178 240,152 240,240 0,240" fill="#B9B5AD"/>
-          <rect x="28" y="34" width="84" height="122" rx="4" fill="#F5F5F4" opacity="0.92"/>
-          <line x1="70" y1="34" x2="70" y2="156" stroke="#D1CFCB" stroke-width="2"/>
-          <rect x="136" y="54" width="52" height="106" rx="10" fill="#2A2B2E"/>
-          <rect x="146" y="68" width="32" height="28" rx="4" fill="#E6E7E9"/>
-          <circle cx="162" cy="124" r="10" fill="#B5785A"/>
-          <rect x="18" y="182" width="128" height="26" rx="13" fill="rgba(247,247,248,0.82)"/>
-          <text x="82" y="199" text-anchor="middle" font-size="11" fill="#18181B" font-family="sans-serif" font-weight="600">280 cm · X-Ray</text>
-        </svg>`,
-        plumbing: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#DCE1E6"/>
-          <path d="M0 60 H240 M0 120 H240 M0 180 H240 M60 0 V240 M120 0 V240 M180 0 V240" stroke="rgba(17,17,19,0.08)" stroke-width="1"/>
-          <path d="M36 168 H204 M64 56 V168 M132 76 V168 M182 64 V168" stroke="#5A636E" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="132" cy="168" r="14" fill="#1C1E22"/><circle cx="132" cy="168" r="5" fill="#B5785A"/>
-          <rect x="66" y="42" width="108" height="30" rx="8" fill="#F7F7F8" stroke="#C5C9CE"/>
-          <text x="120" y="61" text-anchor="middle" font-size="11.5" fill="#111113" font-family="monospace" font-weight="700">65cm · 220V</text>
-        </svg>`,
-        doc_scan: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#E3E4E6"/>
-          <rect x="34" y="22" width="172" height="196" rx="8" fill="#FAFBFB" stroke="#CFD1D5" stroke-width="1.5"/>
-          <rect x="52" y="44" width="76" height="9" rx="2.5" fill="#18181B"/>
-          <rect x="52" y="64" width="132" height="5" rx="2.5" fill="#A1A3A8"/>
-          <rect x="52" y="78" width="106" height="5" rx="2.5" fill="#D1D3D7"/>
-          <line x1="52" y1="100" x2="188" y2="100" stroke="#E4E5E8"/>
-          <text x="52" y="124" font-size="13" fill="#111113" font-family="sans-serif" font-weight="700">Planmeca ProMax</text>
-          <text x="52" y="146" font-size="12.5" fill="#52545A" font-family="monospace">NT$ 2,450,000</text>
-          <rect x="52" y="166" width="136" height="28" rx="6" fill="#ECEEF0"/>
-          <text x="120" y="184" text-anchor="middle" font-size="11" fill="#46484D" font-family="sans-serif" font-weight="600">SCAN · 3Y WARRANTY</text>
-        </svg>`,
-        installed: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F1F2F4"/><stop offset="100%" stop-color="#D8DADF"/></linearGradient></defs>
-          <rect width="240" height="240" fill="url(#sg4)"/>
-          <ellipse cx="120" cy="182" rx="76" ry="18" fill="#C2C5CB"/>
-          <path d="M58 154 Q120 118 182 146 L168 176 Q120 158 72 176 Z" fill="#FFFFFF" stroke="#7E828A" stroke-width="2"/>
-          <rect x="148" y="54" width="12" height="84" rx="6" fill="#3B3D42"/>
-          <circle cx="124" cy="68" r="20" fill="#FFFFFF" stroke="#3B3D42" stroke-width="2.5"/>
-          <circle cx="124" cy="68" r="7" fill="#B5785A" opacity="0.72"/>
-        </svg>`,
-        nameplate: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#232427"/>
-          <rect x="26" y="64" width="188" height="112" rx="10" fill="#D5D7DB" stroke="#858890" stroke-width="2"/>
-          <text x="120" y="106" text-anchor="middle" font-size="15" fill="#111113" font-family="monospace" font-weight="700">PM-3D-PLUS</text>
-          <text x="120" y="130" text-anchor="middle" font-size="13" fill="#4B4D52" font-family="monospace">S/N TW884920</text>
-          <rect x="56" y="144" width="128" height="12" rx="2" fill="#18181B" opacity="0.78"/>
-        </svg>`,
-        video_expo: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sg6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#27292E"/><stop offset="100%" stop-color="#121316"/></linearGradient></defs>
-          <rect width="240" height="240" fill="url(#sg6)"/>
-          <rect x="34" y="48" width="172" height="124" rx="12" fill="#373A42" opacity="0.5"/>
-          <circle cx="120" cy="110" r="28" fill="rgba(255,255,255,0.14)" stroke="#F2F3F5" stroke-width="2"/>
-          <polygon points="113,97 136,110 113,123" fill="#F2F3F5"/>
-          <text x="120" y="202" text-anchor="middle" font-size="11.5" fill="#A6A8AE" font-family="sans-serif" letter-spacing="1">2026 DENTAL EXPO</text>
-        </svg>`,
-        studio_desk: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#E4E4E2"/>
-          <rect x="28" y="42" width="114" height="154" rx="7" fill="#FAF9F7" stroke="#D1CFCB"/>
-          <rect x="108" y="64" width="104" height="134" rx="7" fill="#F3F4F6" stroke="#C5C7CC"/>
-          <rect x="124" y="84" width="72" height="46" rx="5" fill="#CDD0D5"/>
-          <rect x="124" y="142" width="60" height="6" rx="3" fill="#232427"/>
-          <rect x="124" y="156" width="44" height="5" rx="2.5" fill="#9A9CA2"/>
-        </svg>`,
-        warm_arch: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sg8" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#EAE6DF"/><stop offset="100%" stop-color="#D4CDC1"/></linearGradient></defs>
-          <rect width="240" height="240" fill="url(#sg8)"/>
-          <path d="M52 240 V106 A68 68 0 0 1 188 106 V240 Z" fill="#F7F6F3"/>
-          <rect x="78" y="162" width="84" height="16" rx="8" fill="#B5785A" opacity="0.72"/>
-          <circle cx="152" cy="144" r="14" fill="#6E7075" opacity="0.55"/>
-        </svg>`,
-        scanner_shot: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#DDE0E4"/>
-          <ellipse cx="120" cy="178" rx="68" ry="14" fill="#BFC3C9"/>
-          <rect x="52" y="102" width="136" height="32" rx="16" transform="rotate(-18 120 118)" fill="#FAFAFC" stroke="#7A7E85" stroke-width="2"/>
-          <circle cx="158" cy="105" r="8" fill="#B5785A"/>
-          <rect x="82" y="114" width="38" height="6" rx="3" transform="rotate(-18 101 117)" fill="#C6C9CE"/>
-        </svg>`,
-        blueprint_sage: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#292C30"/>
-          <path d="M0 48 H240 M0 96 H240 M0 144 H240 M0 192 H240 M48 0 V240 M96 0 V240 M144 0 V240 M192 0 V240" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
-          <rect x="46" y="46" width="148" height="148" rx="6" fill="none" stroke="#B6BAC2" stroke-width="2"/>
-          <line x1="46" y1="118" x2="194" y2="118" stroke="#858A93" stroke-width="1.5" stroke-dasharray="5 4"/>
-          <circle cx="120" cy="84" r="14" fill="none" stroke="#B5785A" stroke-width="2"/>
-          <text x="120" y="164" text-anchor="middle" font-size="11.5" fill="#E0E2E6" font-family="monospace">220V · CAT6</text>
-        </svg>`,
-        new_shot: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E6E8EC"/><stop offset="100%" stop-color="#CFD2D8"/></linearGradient></defs>
-          <rect width="240" height="240" fill="url(#sgn)"/>
-          <rect x="38" y="48" width="164" height="114" rx="12" fill="#F7F7F8" stroke="#B8BCC4" stroke-width="1.5"/>
-          <circle cx="120" cy="105" r="22" fill="#111113" opacity="0.14"/>
-          <circle cx="120" cy="105" r="10" fill="#B5785A"/>
-        </svg>`
-      };
-      if (kind === 'expo_still') return svgs.video_expo.replace(/<circle[^>]*>\s*<polygon[^>]*>/, ''); // a frame of the video, without the play button
-      return svgs[kind] || svgs.clinic_room;
-    }
+    // ---- Sample photos, drawn in a 240 x 240 square: a home, a small café, papers and a fair. Things anyone knows, no trade in particular
+    const artText = (x, y, size, text, fill = '#18181B', more = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-family="sans-serif" font-weight="700" ${more || 'text-anchor="middle"'}>${text}</text>`;
+    const artPill = (x, y, w, text) => `<rect x="${x}" y="${y}" width="${w}" height="26" rx="13" fill="#F7F7F8" opacity="0.94"/>${artText(x + w / 2, y + 17.5, 12.5, text)}`;
+    const artLine = (d, stroke, width, more = '') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
+    const artBox = (x, y, w, h, fill, r = 0, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
+    const artDot = (x, y, r, fill, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${more}/>`;
+    const artPlant = (x, y) => `<path d="M${x} ${y}q-24 -10 -20 -36q18 8 20 36q-6 -30 6 -46q12 20 -6 46q4 -22 22 -28q0 22 -22 28z" fill="#6F8F72"/><path d="M${x - 13} ${y}h26l-4 24h-18z" fill="#C98C6D"/>`;
+    const artRoom = (wall, floor, at) => artBox(0, 0, 240, 240, wall) + artBox(0, at, 240, 240 - at, floor);
+    const FAIR_SCENE = artRoom('#25272E', '#3A3E48', 172) + artLine('M120 172L40 240M120 172L200 240', '#4B505C', 2)
+      + artBox(8, 92, 62, 84, '#4C525E') + artBox(8, 82, 62, 16, '#C98C6D', 3) + artBox(20, 118, 38, 30, '#E9E4DB', 3) + artBox(170, 92, 62, 84, '#4C525E') + artBox(170, 82, 62, 16, '#5C7D99', 3) + artBox(182, 118, 38, 30, '#DCE4EA', 3)
+      + artLine('M58 0V30M96 0V50M142 0V36M184 0V44', '#6A707C', 2) + artDot(58, 38, 12, '#F4DDAE') + artDot(96, 58, 9, '#F4DDAE') + artDot(142, 44, 10, '#F4DDAE') + artDot(184, 52, 11, '#F4DDAE')
+      + artDot(92, 148, 6, '#14161A') + artBox(84, 156, 16, 30, '#14161A', 7) + artDot(152, 152, 5.5, '#14161A') + artBox(145, 159, 14, 26, '#14161A', 6) + artBox(44, 6, 152, 24, '#C98C6D', 4) + artText(120, 23, 13, '2026 DESIGN FAIR', '#FFFFFF');
+    const ART = {
+      living_room: artRoom('#E9E4DB', '#C8A98A', 182) + artBox(26, 26, 96, 76, '#BFD5E2', 3) + '<path d="M26 90q24 -20 44 -6t52 -8v26h-96z" fill="#9DB59A"/>' + artBox(26, 26, 96, 76, 'none', 3, 'stroke="#FBFAF7" stroke-width="7"') + artLine('M74 26V102', '#FBFAF7', 5)
+        + artLine('M208 74V188', '#3B3D42', 3) + '<path d="M190 76h36l-9 -30h-18z" fill="#F6E4C2"/>' + artBox(46, 124, 148, 44, '#6A7B73', 13) + artBox(34, 146, 172, 42, '#82948B', 13) + artLine('M120 150V184', '#6A7B73', 2) + '<rect x="56" y="130" width="30" height="28" rx="6" fill="#C98C6D" transform="rotate(-8 71 144)"/>'
+        + artLine('M50 190v8M190 190v8', '#4A3B30', 5) + artLine('M34 216H206M34 210v12M206 210v12', '#8A4F32', 2.5) + artPill(84, 203, 72, '280 cm'),
+      empty_room: artRoom('#DCD8D0', '#AFA79B', 176) + artBox(140, 34, 70, 92, '#C9D8E0', 2, 'stroke="#F3F1EC" stroke-width="6"') + artLine('M175 34V126M140 80H210', '#F3F1EC', 4) + '<path d="M0 60l34 -8v124h-34z" fill="#CFC9BE"/>'
+        + artLine('M66 202L88 62M122 202L100 62M88 62H100M84 90H104M79 118H109M75 146H113M70 174H118', '#B5785A', 5) + '<path d="M152 178h42l-5 36h-32z" fill="#F4F2EE"/><ellipse cx="173" cy="178" rx="21" ry="6" fill="#8FA7B3"/>' + artLine('M154 176q19 -28 38 0', '#7E828A', 2.5),
+      hallway: artBox(0, 0, 240, 240, '#EDEAE3') + '<path d="M0 0L84 58V150L0 240z" fill="#DFD9CE"/><path d="M240 0L156 58V150L240 240z" fill="#D6CFC2"/><path d="M0 240L84 150H156L240 240z" fill="#BE9A7B"/><path d="M0 0L84 58H156L240 0z" fill="#F7F5F0"/>' + artBox(100, 78, 40, 72, '#A97B5C', 2) + artDot(133, 116, 2.5, '#F4E3C4')
+        + '<path d="M22 60L52 78V184L22 216z" fill="#B98F6E"/><path d="M190 86l24 -14v44l-24 10z" fill="#8FA7B3"/>' + artLine('M44 204H196M44 198v12M196 198v12', '#8A4F32', 2.5) + artPill(82, 191, 76, '105 cm'),
+      outlet: artBox(0, 0, 240, 240, '#DCE4E6') + artLine('M0 48H240M0 96H240M0 144H240M60 0V48M180 0V48M0 0M120 48V96M60 96V144M180 96V144M120 144V190', '#F7F9FA', 4) + artBox(0, 186, 240, 54, '#A97B5C') + artBox(0, 180, 240, 12, '#D2AC8C')
+        + artBox(66, 86, 96, 54, '#FBFBFA', 9, 'stroke="#C3C8CC" stroke-width="2"') + [80, 120].map(x => artBox(x, 97, 28, 32, '#ECEEF0', 6) + artLine(`M${x + 10} 105v8M${x + 18} 105v8`, '#2A2B2E', 3) + artDot(x + 14, 121, 2.6, '#2A2B2E')).join('') + artLine('M190 142V178M184 142h12M184 178h12', '#8A4F32', 2.5) + artPill(54, 38, 132, '65 cm · 220V'),
+      ceiling_light: artBox(0, 0, 240, 240, '#D8D3C9') + '<path d="M0 0H240L204 48H36z" fill="#F4F2ED"/>' + artLine('M120 26V112', '#3B3D42', 3) + artBox(106, 20, 28, 8, '#3B3D42', 4) + '<path d="M120 112L60 240H180z" fill="#F9E9C6" opacity="0.6"/><path d="M78 140a42 38 0 0 1 84 0z" fill="#B5785A"/>' + artDot(120, 142, 10, '#FFF3D2') + artLine('M36 66H120M36 60v12M120 60v12', '#8A4F32', 2.5) + artPill(14, 78, 74, '140 cm'),
+      pipes: artBox(0, 0, 240, 240, '#CFC6B8') + artBox(0, 0, 240, 40, '#F1F2F4') + '<path d="M64 40H176L160 78H80z" fill="#FBFBFA"/>' + artLine('M120 78V122Q120 156 148 156Q176 156 176 130V118H240', '#9BA1A9', 20) + artLine('M120 78V122Q120 156 148 156Q176 156 176 130V118H240', '#C6CBD1', 9) + artBox(106, 88, 28, 12, '#7E858E', 3) + artBox(196, 104, 12, 28, '#7E858E', 3)
+        + '<path d="M36 176h44l-6 48h-32z" fill="#5C7D99"/>' + artLine('M38 176q20 -30 40 0', '#4A657C', 3) + artPill(120, 194, 74, '50 mm'),
+      floor_plan: artBox(0, 0, 240, 240, '#F3F4F6') + artLine('M0 40H240M0 80H240M0 120H240M0 160H240M0 200H240M40 0V240M80 0V240M120 0V240M160 0V240M200 0V240', '#E1E4E9', 1) + artLine('M34 40H206V200H34V40M34 118H96M130 118H134V40M134 118V136M134 168V200', '#2A2F38', 5, 'stroke-linecap="butt"') + artLine('M96 118A34 34 0 0 1 130 84', '#B5785A', 2)
+        + artText(82, 84, 11, 'BED', '#5F6167') + artText(170, 124, 11, 'KITCHEN', '#5F6167') + artText(84, 164, 11, 'LIVING', '#5F6167') + artText(196, 226, 12, 'V1', '#B5785A'),
+      laundry: artRoom('#E3E8EA', '#B9B5AD', 190) + artBox(150, 0, 90, 150, '#C5DAE6') + artLine('M150 0V150M150 96H240M172 96V150M194 96V150M216 96V150', '#F7F9FA', 5) + artBox(36, 74, 100, 128, '#FAFBFB', 9, 'stroke="#C3C8CC" stroke-width="2"') + artLine('M36 100H136', '#D3D7DB', 2) + artBox(46, 82, 30, 10, '#DDE1E5', 3) + artDot(122, 87, 5, '#B5785A')
+        + artDot(86, 150, 34, '#8C949D') + artDot(86, 150, 26, '#BFD5E2') + '<path d="M61 156q12 -10 25 0t25 -2a26 26 0 0 1 -50 2z" fill="#7F9DB0"/>' + artPlant(192, 184),
+      cafe_counter: artBox(0, 0, 240, 240, '#4B5B54') + artText(120, 52, 21, 'COFFEE', '#F4EDE2', 'text-anchor="middle" letter-spacing="4"') + artLine('M34 0V70M206 0V70', '#26302C', 2.5) + '<path d="M18 88a16 18 0 0 1 32 0zM190 88a16 18 0 0 1 32 0z" fill="#C98C6D"/>' + artDot(34, 90, 5, '#FFF0CC') + artDot(206, 90, 5, '#FFF0CC')
+        + artBox(0, 164, 240, 76, '#8A6247') + artLine('M24 180V240M56 180V240M88 180V240M120 180V240M152 180V240M184 180V240M216 180V240', '#775139', 2) + artBox(0, 156, 240, 14, '#D2A680')
+        + artBox(66, 92, 96, 64, '#DADDE1', 8) + artBox(66, 92, 96, 16, '#B7BCC3', 8) + artBox(80, 118, 68, 30, '#2A2B2E', 4) + artLine('M98 118v10M130 118v10', '#9298A1', 7) + artBox(91, 137, 14, 11, '#FBFBFA', 2) + artBox(123, 137, 14, 11, '#FBFBFA', 2) + artBox(180, 130, 30, 8, '#F4EDE2', 3) + artBox(182, 139, 26, 8, '#E4D8C6', 3) + artBox(180, 148, 30, 8, '#F4EDE2', 3) + artPlant(32, 132),
+      window_seat: artRoom('#E8E0D3', '#B98F6E', 186) + '<path d="M50 160V92a70 66 0 0 1 140 0v68z" fill="#C5DDE6"/><path d="M50 160v-22q30 -22 62 -6t78 -10v38z" fill="#9DB59A"/>' + artDot(150, 66, 13, '#FBE7B4') + '<path d="M50 160V92a70 66 0 0 1 140 0v68z" fill="none" stroke="#FBFAF7" stroke-width="8"/>' + artLine('M120 28V160', '#FBFAF7', 5)
+        + artBox(66, 156, 108, 10, '#8A6247', 4) + artLine('M120 166V218M98 220H142', '#4A3B30', 6) + artBox(26, 182, 40, 9, '#C98C6D', 4) + artLine('M34 191l-6 32M58 191l6 32', '#4A3B30', 4) + artBox(174, 182, 40, 9, '#C98C6D', 4) + artLine('M182 191l-6 32M206 191l6 32', '#4A3B30', 4) + artBox(108, 143, 18, 13, '#FBFBFA', 3) + artLine('M126 146q8 3 0 8', '#FBFBFA', 2.5),
+      chair: artRoom('#EDEBE6', '#D9D3C8', 188) + '<ellipse cx="122" cy="212" rx="66" ry="10" fill="#C4BCAE"/>' + artLine('M82 44L78 210M158 44L162 210', '#A5714E', 9) + artLine('M82 56H158M81 82H159M80 108H160', '#BD8862', 10) + '<path d="M70 132h100l8 20H62z" fill="#C98F68"/>' + artLine('M68 152L62 214M172 152L178 214', '#A5714E', 9) + artLine('M68 184H172', '#A5714E', 5),
+      menu_board: artBox(0, 0, 240, 240, '#C9B49C') + artBox(38, 22, 164, 196, '#8A6247', 8) + artBox(48, 32, 144, 176, '#2D3532', 4) + artText(120, 66, 22, 'MENU', '#F4EDE2', 'text-anchor="middle" letter-spacing="3"') + artLine('M84 78H156', '#C98C6D', 2.5)
+        + [['LATTE', '120'], ['MOCHA', '130'], ['TEA', '90'], ['CAKE', '110']].map(([name, price], i) => artText(64, 106 + i * 25, 13, name, '#DDE3DF', ' ') + artText(176, 106 + i * 25, 13, price, '#EDB799', 'text-anchor="end"')).join(''),
+      swatches: artBox(0, 0, 240, 240, '#DFD9CE') + [['#F2EADB', '01'], ['#E3CDB2', '02'], ['#C9A78C', '03'], ['#9DAE9C', '04'], ['#7F97A8', '05']].map(([fill, n], i) => `<g transform="rotate(${-24 + i * 12} 120 262)">${artBox(92, 34, 56, 156, '#FBFAF7', 5, 'stroke="#CFC8BB" stroke-width="1.5"')}${artBox(97, 39, 46, 106, fill, 3)}${artText(108, 56, 12, n, '#46484D')}</g>`).join(''),
+      sink: artBox(0, 0, 240, 240, '#E4E9EA') + artLine('M0 36H240M0 72H240M0 108H240M40 0V36M120 0V36M200 0V36M80 36V72M160 36V72M40 72V108M120 72V108M200 72V108', '#F8FAFA', 4) + artBox(0, 140, 240, 100, '#C9CDD2') + artBox(0, 132, 240, 12, '#E9ECEF') + '<path d="M48 154H192L180 214H60z" fill="#A4AAB2"/><path d="M58 162H182L172 206H68z" fill="#8B929B"/>' + artDot(120, 190, 7, '#4A4F57')
+        + artLine('M120 136V88Q120 66 142 66Q162 66 162 88V100', '#6E757E', 9) + artLine('M100 132H140', '#6E757E', 8) + artBox(204, 100, 16, 32, '#C98C6D', 5) + artLine('M212 100V90H204', '#4A3B30', 3),
+      storefront: artRoom('#D9CFC1', '#A9ADB2', 198) + artBox(20, 20, 200, 180, '#4B5B54') + artBox(62, 28, 116, 32, '#F4EDE2', 5) + artText(120, 51, 19, 'CAFE', '#4B5B54', 'text-anchor="middle" letter-spacing="4"') + artBox(34, 98, 100, 74, '#F3DDB3', 3) + artBox(34, 98, 100, 74, 'none', 3, 'stroke="#33403B" stroke-width="4"') + artLine('M84 98V172', '#33403B', 3)
+        + artBox(152, 98, 50, 102, '#8A6247', 3) + artBox(160, 108, 34, 48, '#F3DDB3', 2) + artDot(194, 166, 3, '#F4E3C4') + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M${20 + i * 25} 70h25v20a12.5 10 0 0 1 -25 0z" fill="${i % 2 ? '#FBFAF7' : '#C98C6D'}"/>`).join('') + artPlant(48, 190),
+      opening: artRoom('#EFE6D8', '#B98F6E', 190) + artLine('M0 24Q60 62 120 38T240 28', '#8A6247', 2) + [[14, 33, '#C98C6D'], [48, 45, '#8FA7B3'], [84, 45, '#9DB59A'], [122, 37, '#E2B96B'], [158, 30, '#C98C6D'], [194, 28, '#8FA7B3']].map(([x, y, fill]) => `<path d="M${x} ${y}h24l-12 26z" fill="${fill}"/>`).join('')
+        + artBox(66, 88, 108, 62, '#FBFAF7', 8, 'stroke="#C98C6D" stroke-width="3"') + artText(120, 115, 17, 'GRAND', '#8A4F32') + artText(120, 137, 17, 'OPENING', '#8A4F32') + artBox(30, 178, 180, 12, '#8A6247', 4) + artLine('M48 190V232M192 190V232', '#5E412E', 7) + artPlant(42, 154) + artPlant(198, 154) + artBox(104, 164, 32, 14, '#FBFBFA', 4),
+      desk_lamp: artRoom('#CBD3D6', '#A97B5C', 184) + '<path d="M96 96L44 184H156z" fill="#FBEBC4" opacity="0.7"/>' + artLine('M168 184L178 104L112 62', '#3B3D42', 6) + artDot(178, 104, 7, '#B5785A') + '<path d="M118 42L68 84a38 34 0 0 0 58 20z" fill="#B5785A"/>' + artDot(98, 98, 9, '#FFF3D2') + '<ellipse cx="168" cy="188" rx="34" ry="9" fill="#2A2B2E"/>' + artBox(36, 176, 60, 9, '#5C7D99', 3) + artBox(42, 168, 50, 8, '#F4EDE2', 2),
+      stool: artRoom('#D5DDDA', '#C3BBAE', 186) + '<ellipse cx="120" cy="214" rx="62" ry="9" fill="#ABA295"/><ellipse cx="120" cy="96" rx="58" ry="17" fill="#8A6247"/><ellipse cx="120" cy="89" rx="58" ry="17" fill="#CF9E77"/><ellipse cx="120" cy="89" rx="36" ry="10" fill="none" stroke="#B98760" stroke-width="2"/>' + artLine('M82 106L64 212M158 106L176 212M120 112V216', '#A5714E', 9) + artLine('M74 164H166', '#8A6247', 5),
+      fair_map: artBox(0, 0, 240, 240, '#C6CCD2') + '<g transform="rotate(-3 120 120)">' + artBox(24, 34, 192, 172, '#FBFAF7', 6) + artText(120, 58, 13, 'FAIR MAP', '#18181B') + artBox(38, 70, 78, 58, '#E3CDB2', 5) + artText(77, 104, 14, 'HALL A', '#6B4A34') + artBox(124, 70, 78, 58, '#C5D5DE', 5) + artText(163, 104, 14, 'HALL B', '#3F5B6E') + artBox(38, 138, 48, 52, '#C9D8C6', 5) + artText(62, 169, 12, 'FOOD', '#47604D') + artLine('M96 164H196', '#B5785A', 3, 'stroke-dasharray="1 8"') + '</g><path d="M176 150a14 14 0 1 1 28 0q0 12 -14 26q-14 -14 -14 -26z" fill="#C94A43"/>' + artDot(190, 150, 5, '#FFFFFF'),
+      price_tag: artRoom('#E6E2DA', '#CFC6B8', 196) + artBox(20, 118, 200, 14, '#B98760', 3) + artLine('M36 132V214M204 132V214', '#8A6247', 8) + artBox(140, 132, 58, 32, '#CF9E77', 3) + artDot(169, 148, 3.5, '#5E412E') + artBox(36, 74, 62, 40, '#2A2B2E', 4) + artLine('M67 114v4', '#2A2B2E', 6) + artLine('M146 118L150 82', '#5F6167', 2) + `<g transform="rotate(6 160 56)">${artBox(106, 34, 112, 46, '#FBFAF7', 7, 'stroke="#C98C6D" stroke-width="2.5"')}${artText(162, 63, 16, 'NT$6,800', '#8A4F32')}</g>`,
+      video_fair: FAIR_SCENE + artDot(120, 108, 28, 'rgba(20,22,26,0.5)', 'stroke="#F2F3F5" stroke-width="2"') + '<polygon points="112,94 136,108 112,122" fill="#F2F3F5"/>',
+      fair_still: FAIR_SCENE, // a frame of the video, without the play button
+      receipt: artBox(0, 0, 240, 240, '#C9AE94') + artLine('M0 46H240M0 104H240M0 162H240M0 220H240', '#BB9E82', 2) + `<g transform="rotate(-4 120 120)"><path d="M58 20H182V214${'l-12.4 -9l-12.4 9'.repeat(5)}z" fill="#FBFAF7"/>` + artText(120, 52, 17, 'RECEIPT') + artLine('M74 66H166', '#B9BCC2', 1.5, 'stroke-dasharray="4 4"') + artText(74, 90, 12.5, 'SOFA', '#52545A', ' ') + artText(166, 90, 12.5, '24,500', '#52545A', 'text-anchor="end"') + artText(74, 112, 12.5, 'DELIVERY', '#52545A', ' ') + artText(166, 112, 12.5, '0', '#52545A', 'text-anchor="end"')
+        + artLine('M74 126H166', '#B9BCC2', 1.5, 'stroke-dasharray="4 4"') + artText(120, 152, 18, 'NT$24,500') + artLine('M80 170v20M86 170v20M94 170v20M99 170v20M107 170v20M114 170v20M119 170v20M128 170v20M134 170v20M142 170v20M147 170v20M156 170v20M161 170v20', '#18181B', 2.5, 'stroke-linecap="butt"') + '</g>',
+      size_chart: artBox(0, 0, 240, 240, '#D5D9DE') + artBox(26, 18, 188, 204, '#FBFBFA', 7) + artText(120, 48, 15, 'SIZE') + artBox(66, 82, 108, 32, 'none', 9, 'stroke="#52545A" stroke-width="3"') + artBox(56, 98, 128, 32, '#EFE7DC', 9, 'stroke="#52545A" stroke-width="3"') + artLine('M120 100V128', '#52545A', 2) + artLine('M66 132v8M174 132v8', '#52545A', 4) + artLine('M56 154H184M56 149v10M184 149v10', '#B5785A', 2) + artText(120, 174, 12.5, 'W 210 cm', '#8A4F32') + artLine('M46 190H194', '#E1E3E6', 2) + artText(82, 210, 12, 'D 90 cm', '#52545A') + artText(158, 210, 12, 'H 82 cm', '#52545A'),
+      warranty_card: artBox(0, 0, 240, 240, '#8FA0AC') + '<g transform="rotate(-5 120 120)">' + artBox(22, 54, 196, 130, '#FBFAF7', 11) + artBox(22, 54, 196, 36, '#4B5B54', 11) + artBox(22, 76, 196, 14, '#4B5B54') + artText(120, 79, 16, 'WARRANTY', '#F4EDE2', 'text-anchor="middle" letter-spacing="2"') + artLine('M40 112H132M40 128H112', '#C6C9CE', 5) + artText(40, 164, 15, '2027.12.31', '#18181B', ' ') + artDot(182, 142, 21, 'none', 'stroke="#C94A43" stroke-width="3"') + artLine('M173 142l7 7l12 -14', '#C94A43', 4) + '</g>',
+      wifi_label: artBox(0, 0, 240, 240, '#3A3E46') + artBox(24, 44, 192, 152, '#F7F7F8', 11) + artLine('M52 82a30 30 0 0 1 40 0M60 92a19 19 0 0 1 24 0', '#B5785A', 5) + artDot(72, 102, 4.5, '#B5785A') + artText(110, 94, 21, 'WiFi', '#18181B', ' ') + artText(44, 128, 14, 'HOME-5G', '#18181B', ' ') + artText(44, 150, 13, 'PASS 8842-0917', '#52545A', ' ') + artLine('M46 166v16M52 166v16M60 166v16M65 166v16M73 166v16M80 166v16M85 166v16M94 166v16M100 166v16M108 166v16M116 166v16M121 166v16M130 166v16', '#18181B', 3, 'stroke-linecap="butt"'),
+      breaker_box: artBox(0, 0, 240, 240, '#D9D3C8') + artBox(34, 20, 172, 200, '#F1F2F4', 10, 'stroke="#A9AEB6" stroke-width="3"') + [[36, '110V'], [128, '220V']].map(([y, volts], row) => artBox(48, y, 144, 56, '#D3D7DC', 6) + [0, 1, 2, 3, 4].map(i => artBox(56 + i * 27, y + 8, 20, 40, '#2A2F38', 3) + artBox(60 + i * 27, y + (row && i === 4 ? 27 : 13), 12, 16, row ? '#C98C6D' : '#F4F5F7', 2)).join('') + artText(120, y + 74, 14, volts, '#46484D')).join(''),
+      gas_meter: artBox(0, 0, 240, 240, '#C8BBA9') + artLine('M0 60H240M0 120H240M0 180H240M60 0V60M150 0V60M100 60V120M200 60V120M50 120V180M160 120V180M90 180V240M190 180V240', '#B7A893', 3) + artLine('M78 0V60M162 0V60', '#8F969E', 16) + artBox(42, 56, 156, 136, '#E6E8EB', 16, 'stroke="#A9AEB6" stroke-width="3"')
+        + [...'02841'].map((n, i) => artBox(58 + i * 25.5, 82, 22, 34, i === 4 ? '#C94A43' : '#23262C', 3) + artText(69 + i * 25.5, 106, 20, n, '#FFFFFF')).join('') + artText(120, 142, 14, 'm³', '#46484D') + artDot(120, 168, 12, '#FBFAF7', 'stroke="#A9AEB6" stroke-width="2"') + artLine('M120 168L127 161', '#C94A43', 2.5),
+      parking: artRoom('#B4B8BD', '#7F848B', 160) + artBox(0, 0, 240, 24, '#90959C') + artBox(120, 10, 90, 7, '#FBF8E6', 3) + artBox(20, 24, 82, 158, '#EEEFF1') + artBox(20, 134, 82, 34, '#E2B34A') + artLine('M28 168l22 -34M54 168l22 -34M80 168l22 -34', '#2A2B2E', 9, 'stroke-linecap="butt"') + artText(61, 74, 38, 'B2', '#2F6E8F') + artText(61, 114, 30, '117', '#18181B')
+        + artLine('M110 240L118 186M236 240L230 186', '#F4F4F2', 6) + '<path d="M122 186v-34q0 -8 9 -10l11 -26q4 -8 13 -8h40q9 0 13 8l11 26q9 2 9 10v34z" fill="#B5785A"/><path d="M147 142l9 -22h38l9 22z" fill="#DCE8EE"/>' + artBox(128, 154, 18, 9, '#C94A43', 3) + artBox(204, 154, 18, 9, '#C94A43', 3) + artBox(156, 158, 38, 13, '#FBFBFA', 2) + artBox(130, 184, 18, 14, '#1C1E22', 4) + artBox(202, 184, 18, 14, '#1C1E22', 4),
+      document: artBox(0, 0, 240, 240, '#CBD0D6') + artBox(38, 18, 164, 204, '#FBFBFA', 6) + artBox(56, 40, 80, 11, '#2A2F38', 3) + artLine('M58 70H182M58 86H182M58 102H150M58 126H182M58 142H182M58 158H128', '#C6CAD0', 5) + artLine('M130 194q10 -20 16 -4t14 -4t18 4', '#5C7D99', 3) + artLine('M126 204H184', '#9A9FA7', 1.5)
+    };
+    const renderArtSVG = (kind) => `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">${ART[kind] || ART.living_room}</svg>`;
 
     function ph() {
       const dark = state.theme === 'dark';
@@ -2218,9 +2047,9 @@
         drawer.innerHTML = `
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-shrink:0;">
             <span style="font-size:15.5px; font-weight:700; letter-spacing:-0.015em;">${tr('全部標籤')}</span>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <button id="edit-tags" onclick="openTagManager(() => { closeSheet(); openTagDrawer(); })" style="font-size:12.5px; font-weight:600; color:${c.gold}; padding:4px 6px;">${tr('編輯')}</button>
-              <button onclick="closeTagDrawer()" style="font-size:13px; font-weight:700; color:${c.text}; padding:4px 2px;">${t('done')}</button>
+            <div style="display:flex; align-items:center; margin:-10px -8px -10px 0;">
+              <button id="edit-tags" onclick="openTagManager(() => { closeSheet(); openTagDrawer(); })" style="font-size:13px; font-weight:600; color:${c.gold}; padding:12px 8px;">${tr('編輯')}</button>
+              <button id="clear-tags" onclick="clearTags()" style="font-size:13px; font-weight:600; color:${c.text}; padding:12px 8px;">${tr('清除')}</button>
             </div>
           </div>
           <div style="position:relative; flex-shrink:0;">
@@ -2229,7 +2058,7 @@
           </div>
           <div id="tag-drawer-logic" style="flex-shrink:0;"></div>
           <div id="tag-drawer-list" class="no-scrollbar" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:3px; min-height:0;"></div>
-          <div id="tag-drawer-footer" style="flex-shrink:0;"></div>
+          <button id="close-tag-drawer" onclick="closeTagDrawer()" style="flex-shrink:0; width:100%; min-height:46px; border-radius:14px; font-size:14.5px; font-weight:700; background:${c.gold}; color:#fff;">${t('done')}</button>
         `;
       }
       updateTagDrawerBody();
@@ -2237,7 +2066,6 @@
     function updateTagDrawerBody() {
       const logicEl = document.getElementById('tag-drawer-logic');
       const listEl = document.getElementById('tag-drawer-list');
-      const footerEl = document.getElementById('tag-drawer-footer');
       if (!listEl) return;
       const c = ph();
       const dark = state.theme === 'dark';
@@ -2292,19 +2120,10 @@
       }
       listEl.scrollTop = prevTop;
 
-      if (footerEl) {
-        if (state.selectedTags.length > 0) {
-          footerEl.style.display = 'block';
-          footerEl.innerHTML = `
-            <button onclick="clearTags()" style="width:100%; padding:9px 12px; border-radius:12px; font-size:12.5px; font-weight:600; background:${c.surface2}; color:${c.muted};">
-              ${tr('清除已選')} (${state.selectedTags.length})
-            </button>
-          `;
-        } else {
-          footerEl.style.display = 'none';
-          footerEl.innerHTML = '';
-        }
-      }
+      // Always in the same place, so nothing moves while tags are being chosen
+      const clear = document.getElementById('clear-tags');
+      clear.disabled = !state.selectedTags.length;
+      clear.style.opacity = clear.disabled ? 0.35 : 1;
     }
 
     // Each view keeps its own scroll position; folders and filtered views open at the top
@@ -2676,7 +2495,7 @@
 
           <div id="viewfinder" onclick="triggerFocus(event)" style="flex:1; margin:0 8px; border-radius:24px; overflow:hidden; position:relative; background:#141416; cursor:crosshair;">
             <div style="width:100%; height:100%; transition:transform .28s; transform:${zoomScale};">
-              ${renderArtSVG(state.cameraMode === 'scan' ? 'doc_scan' : 'clinic_room')}
+              ${renderArtSVG(state.cameraMode === 'scan' ? 'document' : 'window_seat')}
             </div>
 
             ${state.gridLines ? `
@@ -2762,14 +2581,14 @@
       void box.offsetWidth;
       box.classList.add('focus-ring');
     }
-    const captureArtPool = ['clinic_room', 'installed', 'warm_arch', 'studio_desk', 'scanner_shot', 'blueprint_sage'];
+    const captureArtPool = ['window_seat', 'chair', 'desk_lamp', 'sink', 'stool', 'laundry'];
     function captureWorkPhoto() {
       const ov = document.getElementById('shutter-overlay');
       ov.classList.remove('hidden', 'shutter-flash');
       void ov.offsetWidth;
       ov.classList.add('shutter-flash');
       const nextArt = state.cameraMode === 'scan'
-        ? 'doc_scan'
+        ? 'document'
         : captureArtPool[photos.length % captureArtPool.length];
       photos.unshift({
         id: newId('p_new_'),
@@ -2785,7 +2604,7 @@
         locationKey: 'daan',
         locationName: '台北市大安區仁愛路四段',
         memo: '',
-        ocrText: state.cameraMode === 'scan' ? 'SCANNED DOC' : '',
+        ocrText: '',
         art: nextArt
       });
       setTimeout(() => render(), 220);
@@ -3021,7 +2840,7 @@
       const c = ph();
       return `
           <span style="color:${c.muted}; flex-shrink:0;">${state.lang === 'zh' ? '試搜：' : 'Try:'}</span>
-          ${[state.lang === 'zh' ? '大安' : 'Da-an', 'Planmeca', '280cm', 'TW884920', '220V'].map(w => `
+          ${[state.lang === 'zh' ? '大安' : 'Da-an', 'WiFi', '65cm', 'CAFE', '220V'].map(w => `
             <button onclick="setSearchWord('${w}')" class="pill-btn" style="background:${state.searchQuery===w?c.accentBg:c.surface}; border-color:${state.searchQuery===w?'transparent':c.border}; color:${state.searchQuery===w?c.accentText:c.text}; padding:3.5px 10px; font-size:11.5px;">${w}</button>
           `).join('')}
       `;
@@ -3314,7 +3133,7 @@
               <span style="font-size:13.5px; font-weight:700;">${t('smart_clean')}</span>
               <span class="pro-tag">PRO</span>
             </div>
-            <span style="font-size:11px; color:${c.muted};">${tr('App 內工作相簿')}</span>
+            <span style="font-size:11px; color:${c.muted};">${tr('App 裡的照片')}</span>
           </div>
 
           <div style="padding:11px 12px; border-radius:13px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
@@ -4246,8 +4065,8 @@
     }
     // A sheet opened while looking at a photo goes on top of it, so the photo stays visible behind.
     // Anywhere else it is an ordinary modal.
-    // A sheet lies on top of a photo or of the markup editor, which are still there when it closes
-    const MODAL_BASE = '#modal-layer > :is([data-viewer], [data-markup-editor])';
+    // A sheet lies on top of a photo, the markup editor or a clean-up, which are still there when it closes
+    const MODAL_BASE = '#modal-layer > :is([data-viewer], [data-markup-editor], [data-cleanup])';
     function openSheet(html) {
       const viewer = document.querySelector(MODAL_BASE);
       if (!viewer) { openModal(html); return; }
@@ -4260,7 +4079,7 @@
     function closeSheet() {
       const viewer = document.querySelector(MODAL_BASE);
       state.shareIds = null;
-      if (state.markupDraft && viewer) { document.getElementById('sheet-layer')?.remove(); viewer.inert = false; syncStatusStrip(); }
+      if (viewer && !viewer.dataset.viewer) { document.getElementById('sheet-layer')?.remove(); viewer.inert = false; syncStatusStrip(); }
       else if (viewer && photos.some(p => p.id === viewer.dataset.viewer)) openPhotoDetail(viewer.dataset.viewer, viewer.dataset.fromCamera === 'true');
       else closeModal();
     }
@@ -4327,9 +4146,9 @@
     }
 
     const importSamples = [
-      { art: 'clinic_room', title: '診間全景', titleEn: 'Clinic Overview' },
-      { art: 'plumbing', title: '管線配置', titleEn: 'Pipe Layout' },
-      { art: 'doc_scan', title: '文件照片', titleEn: 'Document Photo' }
+      { art: 'living_room', title: '客廳一角', titleEn: 'Living Room' },
+      { art: 'laundry', title: '洗衣機位置', titleEn: 'Washing Machine' },
+      { art: 'document', title: '文件照片', titleEn: 'Document Photo' }
     ];
     function importPhotos(removeOriginals) {
       const folderId = state.tab === 'library' ? state.activeFolderId : null;
@@ -4400,11 +4219,10 @@
     }
 
     function openDupCleanupPreview() {
-      if (!state.isPro) { openPaywall(); return; }
       const c = ph();
       const delCount = state.dupGroup.filter(d => d.checkedDelete).length;
       openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+        <div data-cleanup onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="font-size:15px; font-weight:700;">${tr('整理相似照片')}</div>
             <div class="grid-3">
@@ -4419,7 +4237,7 @@
             <div style="font-size:11.5px; color:${c.muted};">${tr('點選照片切換保留或移除；移除項目於 30 天內皆可復原。')}</div>
             <div style="display:flex; gap:8px;">
               <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
-              <button onclick="confirmDupDelete()" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;" ${delCount===0?'disabled':''}>${tr('移除 {n} 張').replace('{n}', delCount)}</button>
+              <button onclick="confirmDupDelete()" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;" ${delCount===0?'disabled':''}>${tr('移除 {n} 張').replace('{n}', delCount)}${state.isPro ? '' : ' <span class="pro-tag" style="background:#fff; color:#B23B35;">PRO</span>'}</button>
             </div>
           </div>
         </div>
@@ -4431,6 +4249,7 @@
       openDupCleanupPreview();
     }
     function confirmDupDelete() {
+      if (!state.isPro) { openPaywall(); return; }
       const removed = state.dupGroup.filter(d => d.checkedDelete);
       state.dupFreedMB = Math.max(0, state.dupFreedMB) + removed.reduce((sum, d) => sum + d.sizeMB, 0);
       state.dupGroup = state.dupGroup.filter(d => !d.checkedDelete);
@@ -4441,13 +4260,19 @@
       state.dupCleaned = true; closeModal(); showToast(tr('已釋放 {n} MB').replace('{n}', state.dupFreedMB.toFixed(1)));
     }
 
-    function openBigVideoPreview() {
+    function clearBigVideo(id) {
       if (!state.isPro) { openPaywall(); return; }
+      removePhotos([id]);
+      state.bigVideoCleaned = true;
+      closeModal();
+      showToast('已移至最近刪除');
+    }
+    function openBigVideoPreview() {
       const c = ph();
       const vid = getBigVideo();
       if (!vid) return;
       openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+        <div data-cleanup onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="font-size:15px; font-weight:700;">${tr('檢視大型影片')}</div>
             <div style="border-radius:16px; border:1px solid ${c.border}; background:${c.surface2}; padding:10px; display:flex; align-items:center; gap:12px;">
@@ -4458,9 +4283,10 @@
                 <div style="font-weight:600; color:#EF4444;">${Math.round(vid.sizeMB)} MB</div>
               </div>
             </div>
+            <div style="font-size:11.5px; color:${c.muted};">${tr('會移至「最近刪除」，30 天內可復原。')}</div>
             <div style="display:flex; gap:8px;">
               <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('保留')}</button>
-              <button onclick="removePhotos(['${vid.id}']); state.bigVideoCleaned=true; closeModal(); showToast('已移至最近刪除');" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">${tr('移至最近刪除')}</button>
+              <button onclick="clearBigVideo('${vid.id}')" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">${tr('移至最近刪除')}${state.isPro ? '' : ' <span class="pro-tag" style="background:#fff; color:#B23B35;">PRO</span>'}</button>
             </div>
           </div>
         </div>
@@ -5457,7 +5283,7 @@
         title: vid.title + '（擷取）', titleEn: vid.titleEn + ' (Frame)',
         date: vid.date, sizeMB: 2.1, // the moment that was filmed, so it sits next to its video starred: false,
         locationKey: vid.locationKey, locationName: vid.locationName,
-        memo: tr('自影片擷取之單幀畫面'), ocrText: vid.ocrText, art: vid.art === 'video_expo' ? 'expo_still' : vid.art
+        memo: tr('自影片擷取之單幀畫面'), ocrText: vid.ocrText, art: vid.art === 'video_fair' ? 'fair_still' : vid.art
       });
       if (state.markups[id]) state.markups[frameId] = state.markups[id];
       showToast('已擷取畫面並存為照片');
@@ -5513,28 +5339,80 @@
 
     const proPlanName = () => state.proPlan === 'yearly' ? tr('已啟用年度方案') : tr('已啟用終身版');
     let _pwSlide = 0;
-    function setPaywallSlide(idx) {
-      _pwSlide = ((idx % 4) + 4) % 4;
-      const track = document.getElementById('pw-hero-track');
-      if (track) track.scrollTo({ left: _pwSlide * track.clientWidth, behavior: 'smooth' });
+    const PW_GAP = 12;
+    function markPaywallDot() {
       document.querySelectorAll('.pw-dot').forEach((d, i) => {
         const on = i === _pwSlide;
-        d.style.width = on ? '20px' : '6px';
+        d.style.width = on ? '20px' : '6.5px';
         d.style.opacity = on ? '1' : '0.32';
         d.style.background = on ? ph().gold : ph().muted;
       });
     }
-    function syncPaywallDot(el) {
-      if (!el || !el.clientWidth) return;
-      const idx = Math.round(el.scrollLeft / el.clientWidth);
+    function setPaywallSlide(idx) {
+      const track = document.getElementById('pw-hero-track'), n = track.children.length;
+      _pwSlide = ((idx % n) + n) % n;
+      track.scrollTo({ left: _pwSlide * (track.clientWidth + PW_GAP), behavior: 'smooth' });
+      markPaywallDot();
+    }
+    function syncPaywallDot(track) {
+      if (!track.clientWidth) return;
+      const idx = Math.max(0, Math.min(track.children.length - 1, Math.round(track.scrollLeft / (track.clientWidth + PW_GAP))));
       if (idx === _pwSlide) return;
-      _pwSlide = Math.max(0, Math.min(3, idx));
-      document.querySelectorAll('.pw-dot').forEach((d, i) => {
-        const on = i === _pwSlide;
-        d.style.width = on ? '20px' : '6px';
-        d.style.opacity = on ? '1' : '0.32';
-        d.style.background = on ? ph().gold : ph().muted;
-      });
+      _pwSlide = idx;
+      markPaywallDot();
+    }
+
+    // Stands in for Apple's restore: it finds the plan that was bought here before
+    function restorePurchases() {
+      const btn = document.getElementById('restore-btn'), note = document.getElementById('restore-note');
+      btn.disabled = true;
+      btn.textContent = tr('正在恢復…');
+      note.textContent = '';
+      setTimeout(() => {
+        if (!btn.isConnected) return;
+        const plan = state.boughtPlan || (state.isPro && state.proPlan);
+        if (plan) {
+          state.isPro = true;
+          state.proPlan = plan;
+          closeSheet();
+          showToast(tr('已恢復購買：{n}').replace('{n}', plan === 'yearly' ? tr('年度方案') : tr('終身版')));
+          render();
+        } else {
+          btn.disabled = false;
+          btn.textContent = tr('恢復購買');
+          note.textContent = tr('找不到購買紀錄。請確認 App Store 登入的是當時購買的 Apple 帳號。');
+        }
+      }, 700);
+    }
+
+    // Every line here has to stay true: change it together with what the app does
+    const PRIVACY = [
+      ['照片和影片', '只存在你的 iPhone 裡，不會傳給我們。你自己分享、匯出或備份時，才會送到你選的地方。'],
+      ['照片裡的文字', '辨識在手機上完成，照片不會上傳。'],
+      ['拍攝地點', '用來在地圖上顯示照片在哪裡拍的。分享時可以選擇不附上。'],
+      ['地圖', '打開地圖時會下載街道圖。地圖服務會知道你的網路位址和看的是哪一區，但看不到你的照片。'],
+      ['Face ID', '由 iPhone 處理，App 只會知道解鎖成功或失敗。'],
+      ['付款', '由 Apple 處理，我們看不到你的付款資料。'],
+      ['廣告與追蹤', '沒有廣告，也不追蹤。不需要註冊帳號。'],
+      ['刪除資料', '刪除 App 時，裡面的照片和設定也會一起刪除，請先備份。']
+    ];
+    function openPrivacy() {
+      const c = ph();
+      openSheet(`
+        <div id="privacy-page" style="flex:1; display:flex; flex-direction:column; min-height:0; background:${c.bg}; color:${c.text};">
+          <div style="flex-shrink:0; display:flex; align-items:center; gap:12px; padding:calc(var(--safe-top) + 14px) 18px 12px;">
+            <button onclick="openPaywall()" class="icon-btn" aria-label="${tr('返回')}" style="background:${c.surface}; border-color:${c.border};">${ICONS.back}</button>
+            <h2 style="margin:0; font-size:19px; font-weight:800; letter-spacing:-0.02em;">${tr('隱私權政策')}</h2>
+          </div>
+          <div class="no-scrollbar" style="flex:1; min-height:0; overflow-y:auto; padding:6px 20px 40px; font-size:14px; line-height:1.6;">
+            <p style="margin:0 0 20px; font-size:16px; font-weight:600; line-height:1.5;">${tr('Shotfile! 不蒐集你的資料。')}</p>
+            ${PRIVACY.map(([title, body]) => `
+              <h3 style="margin:0 0 3px; font-size:14px; font-weight:700;">${tr(title)}</h3>
+              <p style="margin:0 0 18px; color:${c.muted};">${tr(body)}</p>`).join('')}
+            <p style="margin:0; padding-top:16px; border-top:1px solid ${c.border}; font-size:12.5px; color:${c.muted};">${tr('這是原型的草稿，正式上架前會補上聯絡方式和生效日期。')}</p>
+          </div>
+        </div>
+      `);
     }
 
     function openPaywall() {
@@ -5547,76 +5425,64 @@
         ? 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(201,140,109,0.22) 0%, transparent 72%)'
         : 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(181,120,90,0.15) 0%, transparent 72%)';
       const stageBg = dark ? 'linear-gradient(145deg,#13161D,#222733)' : 'linear-gradient(145deg,#E2E5EC,#F4F5F8)';
+      const green = dark ? '#9BC4A4' : '#47604D';
+      const stage = (body, more = '') => `<div style="height:204px; border-radius:16px; position:relative; overflow:hidden; background:${stageBg}; border:1px solid ${c.border}; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:12px; ${more}">${body}</div>`;
+      const pic = (art, size, more = '') => `<span style="width:min(${size}px, 100%); aspect-ratio:1; border-radius:${Math.round(size / 6)}px; overflow:hidden; flex-shrink:0; display:block; position:relative; border:1px solid ${c.border}; ${more}">${renderArtSVG(art)}</span>`;
+      const row = (body, more = '') => `<div style="display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:13px; background:${c.surface}; border:1px solid ${c.border}; font-size:13px; font-weight:600; ${more}">${body}</div>`;
+      const badge = (text, color = copperBright, bg = 'rgba(181,120,90,0.2)') => `<span class="mono" style="padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; background:${bg}; color:${color};">${text}</span>`;
+      const saved = (text) => badge(text, green, 'rgba(95,116,100,0.2)');
+      const pin = (text, at, bg) => `<span style="position:absolute; ${at} padding:5.5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; background:${bg}; color:#fff; box-shadow:0 6px 16px rgba(0,0,0,0.26);">📍 ${tr(text)}</span>`;
+      const muted = (text) => `<span style="color:${c.muted}; font-weight:500;">${text}</span>`;
 
+      // One page for each Pro feature, no more and no fewer
       const slides = [
-        {
-          title: tr('拍下銘牌就能直接搜'),
-          sub: tr('100% 離線辨識，不上傳雲端'),
-          visual: `
-            <div style="height:204px; border-radius:16px; background:${stageBg}; border:1px solid ${c.border}; padding:16px; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden;">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 13px; border-radius:12px; background:${dark?'rgba(14,16,20,0.92)':'rgba(255,255,255,0.95)'}; border:1px solid rgba(181,120,90,0.52); font-size:13px;">
-                <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:${c.text};">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${copperBright}" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                  Planmeca
-                </span>
-                <span class="mono" style="font-size:11.5px; color:${copperBright}; font-weight:700;">${tr('3 張符合')}</span>
-              </div>
-              <div style="display:flex; align-items:center; gap:14px; padding:4px 2px;">
-                <div style="width:92px; height:92px; border-radius:14px; overflow:hidden; position:relative; flex-shrink:0; border:1px solid ${c.border};">
-                  ${renderArtSVG('scanner_shot')}
-                  <div style="position:absolute; inset:22px 10px 28px; border:2.2px solid #EA9F78; border-radius:5px; background:rgba(234,159,120,0.22);"></div>
-                </div>
-                <div style="min-width:0; flex:1;">
-                  <div class="mono" style="display:inline-block; padding:4px 9px; border-radius:7px; font-size:11.5px; font-weight:700; background:rgba(181,120,90,0.2); color:${copperBright};">OCR · Planmeca</div>
-                  <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:8px;">SN: TW884920 · 220V</div>
-                </div>
-              </div>
-            </div>`
-        },
-        {
-          title: tr('地圖找診所案場'),
-          sub: tr('點開地點，直接看那裡的照片'),
-          visual: `
-            <div style="height:204px; border-radius:16px; position:relative; overflow:hidden; background:${dark?'#151920':'#DCE2E8'}; border:1px solid ${c.border};">
-              <svg viewBox="0 0 320 204" style="width:100%; height:100%; display:block;">
-                <path d="M0 64 Q130 38 320 72" stroke="${dark?'#242C36':'#C6D2DC'}" stroke-width="18" fill="none"/>
-                <path d="M58 0 V204 M160 0 V204 M254 0 V204 M0 136 H320" stroke="${dark?'#20242C':'#F5F6F8'}" stroke-width="5"/>
-                <path d="M68 122 Q158 64 248 52" stroke="#C98C6D" stroke-width="2.4" stroke-dasharray="5 5" fill="none" opacity="0.88"/>
+        [tr('搜尋照片裡的文字'), tr('標籤、收據、文件都找得到，不上傳雲端'), stage(`
+              ${row(`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${copperBright}" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span style="flex:1;">WiFi</span>${badge(tr('1 張符合'))}`, 'border-color:rgba(181,120,90,0.52);')}
+              <div style="display:flex; align-items:center; gap:14px;">
+                ${pic('wifi_label', 96)}
+                <div style="min-width:0;"><div style="font-size:14px; font-weight:700;">${tr('網路分享器背面')}</div><div class="mono" style="font-size:12px; color:${c.muted}; margin-top:6px; line-height:1.6;"><mark style="background:rgba(234,159,120,0.34); color:inherit; border-radius:3px; padding:0 3px;">WiFi</mark> HOME-5G<br>PASS 8842-0917</div></div>
+              </div>`)],
+        [tr('在地圖上看照片'), tr('點開地點，直接看那裡的照片'), stage(`
+              <svg viewBox="0 0 320 204" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; width:100%; height:100%; background:${dark ? '#151920' : '#DCE2E8'};">
+                <path d="M0 64 Q130 38 320 72" stroke="${dark ? '#242C36' : '#C6D2DC'}" stroke-width="18" fill="none"/>
+                <path d="M58 0 V204 M160 0 V204 M254 0 V204 M0 136 H320" stroke="${dark ? '#20242C' : '#F5F6F8'}" stroke-width="5"/>
               </svg>
-              <span style="position:absolute; left:24px; top:104px; padding:5.5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 6px 16px rgba(0,0,0,0.28);">📍 ${tr('大安 8')}</span>
-              <span style="position:absolute; left:130px; top:38px; padding:5.5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; background:${dark?'#2B303A':'#111113'}; color:#fff; box-shadow:0 6px 16px rgba(0,0,0,0.24);">📍 ${tr('信義 5')}</span>
-              <span style="position:absolute; right:20px; top:112px; padding:5.5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; background:#5C7D99; color:#fff; box-shadow:0 6px 16px rgba(0,0,0,0.24);">📍 ${tr('南港 4')}</span>
-            </div>`
-        },
-        {
-          title: tr('馬賽克遮蔽個資'),
-          sub: tr('原圖無損保留，隨時可復原'),
-          visual: `
-            <div style="height:204px; border-radius:16px; position:relative; overflow:hidden; border:1px solid ${c.border};">
-              ${renderArtSVG('clinic_room')}
-              <div class="mosaic-blur" style="position:absolute; bottom:16px; left:18px; right:18px; height:42px; border-radius:10px; border:1px solid rgba(255,255,255,0.45); display:flex; align-items:center; justify-content:center;">
-                <span style="padding:3.5px 12px; border-radius:999px; background:rgba(17,17,19,0.78); color:#fff; font-size:12px; font-weight:600;">🔒 ${tr('已遮蔽個資')}</span>
+              ${pin('大安 8', 'left:22px; top:88px;', c.gold)}${pin('信義 5', 'left:128px; top:28px;', dark ? '#2B303A' : '#111113')}${pin('南港 4', 'right:18px; top:78px;', '#5C7D99')}
+              <div style="position:absolute; left:14px; right:14px; bottom:14px; display:flex; gap:8px; justify-content:center;">${['living_room', 'outlet', 'hallway', 'floor_plan'].map(a => pic(a, 52)).join('')}</div>`)],
+        [tr('馬賽克'), tr('蓋住車牌、地址、電話，隨時可以復原'), stage(`
+              <div style="position:absolute; inset:0;">${renderArtSVG('wifi_label')}</div>
+              <svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; width:100%; height:100%;">${[0, 1, 2, 3].map(y => [...Array(14).keys()].map(x => artBox(38 + x * 11, 113 + y * 11, 11.3, 11.3, ['#B9BCC3', '#8B8F98', '#D9DBDF', '#6B6F78', '#A3A7AF'][(x * 7 + y * 3 + x * y) % 5])).join('')).join('')}</svg>`)],
+        [tr('多層資料夾'), tr('資料夾裡再分資料夾，層數不限'), stage(`
+              ${row(`📁 <span style="flex:1;">${tr('新家裝潢')}</span>${muted(9)}`)}
+              ${row(`📁 <span style="flex:1;">${tr('12 月進度')}</span>${muted(4)}`, 'margin-left:24px;')}
+              ${row(`📁 <span style="flex:1;">${tr('廚房')}</span>${muted(2)}`, 'margin-left:48px;')}`)],
+        [tr('移動資料夾'), tr('長按拖進另一個資料夾，照片一起搬'), stage(`
+              ${row(`📁 <span style="flex:1;">${tr('新家裝潢')}</span>${muted('›')}`, `border:2px dashed ${c.gold}; padding:18px 14px 34px;`)}
+              ${row(`📁 <span style="flex:1;">${tr('收據與合約')}</span>${muted(3)}`, 'margin:-40px 10px 0 40px; transform:rotate(-2.5deg); box-shadow:0 14px 30px rgba(0,0,0,0.32);')}`)],
+        [tr('清理相似照片'), tr('先選好最清楚的一張，其他由你決定'), stage(`
+              <div style="display:flex; justify-content:center; gap:9px;">
+                ${[1, 0, 0].map(keep => `<div style="flex:0 1 84px; min-width:0; text-align:center;">${pic('window_seat', 84, `border:2.5px solid ${keep ? green : 'transparent'}; opacity:${keep ? 1 : 0.5};`)}<div style="margin-top:7px; font-size:12px; font-weight:600; color:${keep ? green : c.muted};">${keep ? tr('建議保留') : tr('移除')}</div></div>`).join('')}
               </div>
-            </div>`
-        },
-        {
-          title: tr('多層夾＋空間整理'),
-          sub: tr('無限子資料夾與相似照清理'),
-          visual: `
-            <div style="height:204px; border-radius:16px; background:${stageBg}; border:1px solid ${c.border}; padding:18px; display:flex; flex-direction:column; justify-content:space-between;">
-              <div style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:${c.text};">
-                <span style="padding:7px 12px; border-radius:10px; background:${c.surface}; border:1px solid ${c.border};">📁 ${tr('大安牙醫 › 場勘')}</span>
+              <div style="text-align:center;">${saved(tr('釋放 {n}').replace('{n}', '6.8 MB'))}</div>`)],
+        [tr('清理大型影片'), tr('馬上看到哪支影片最占空間'), stage(`
+              <div style="display:flex; align-items:center; gap:14px;">
+                ${pic('video_fair', 96)}
+                <div style="min-width:0;"><div style="font-size:14px; font-weight:700;">${tr('設計展現場')}</div><div style="font-size:22px; font-weight:800; color:${c.danger}; margin:5px 0 8px;">412 MB</div>${saved(tr('可以釋放'))}</div>
               </div>
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 14px; border-radius:14px; background:${c.surface}; border:1px solid ${c.border};">
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <span style="width:44px; height:44px; border-radius:9px; overflow:hidden; display:inline-block;">${renderArtSVG('installed')}</span>
-                  <span style="width:44px; height:44px; border-radius:9px; overflow:hidden; display:inline-block; opacity:0.5;">${renderArtSVG('installed')}</span>
-                </div>
-                <span class="mono" style="padding:5.5px 12px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(95,116,100,0.2); color:${dark?'#9BC4A4':'#47604D'};">✨ ${tr('釋放 418 MB')}</span>
-              </div>
-            </div>`
-        }
-      ];
+              <div style="height:9px; border-radius:999px; background:${c.surface2}; overflow:hidden;"><div style="width:82%; height:100%; border-radius:999px; background:${c.danger};"></div></div>`)],
+        [tr('輸出 ZIP'), tr('多張照片打包成一個檔案，方便寄出'), stage(`
+              <div style="display:flex; align-items:center; justify-content:center; gap:12px;">
+                <div style="flex:0 1 123px; min-width:0; display:grid; grid-template-columns:1fr 1fr; gap:7px;">${['receipt', 'size_chart', 'floor_plan', 'warranty_card'].map(a => pic(a, 58)).join('')}</div>
+                <span style="font-size:22px; color:${copperBright};">→</span>
+                <div style="flex:0 0 84px; height:104px; border-radius:14px; background:${c.surface}; border:1px solid ${c.border}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;"><span style="font-size:22px; font-weight:800; color:${copperBright};">ZIP</span><span style="font-size:12px; color:${c.muted};">${tr('4 個項目')}</span></div>
+              </div>`)],
+        [tr('壓縮照片'), tr('檔案變小，看起來一樣清楚'), stage(`
+              <div style="display:flex; align-items:center; justify-content:center; gap:14px;">
+                <div style="flex:0 1 104px; min-width:0; text-align:center;">${pic('storefront', 104)}<div style="margin-top:9px;">${muted('3.2 MB')}</div></div>
+                <span style="font-size:22px; color:${copperBright}; padding-bottom:34px;">→</span>
+                <div style="flex:0 1 104px; min-width:0; text-align:center;">${pic('storefront', 104)}<div style="margin-top:7px;">${saved('0.8 MB')}</div></div>
+              </div>`)]
+      ].map(([title, sub, visual]) => ({ title, sub, visual }));
 
       openSheet(`
         <div style="flex:1; display:flex; flex-direction:column; background:${c.bg}; color:${c.text}; position:relative; min-height:0; overflow:hidden;">
@@ -5630,8 +5496,8 @@
             </div>
 
             <div style="flex-shrink:0; text-align:center; padding:4px 0 2px;">
-              <h2 style="font-size:27px; font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.2;">${tr('三秒找到任何工作照')}</h2>
-              <p style="font-size:13.5px; color:${c.muted}; margin:7px 0 0; line-height:1.45;">${tr('搜尋照片文字 · 地圖看照片 · 馬賽克 · 空間清理')}</p>
+              <h2 style="font-size:27px; font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.2;">${tr('三秒找到任何照片')}</h2>
+              <p style="font-size:13.5px; color:${c.muted}; margin:7px 0 0; line-height:1.45;">${tr('左右滑，看看 {n} 項 Pro 功能').replace('{n}', slides.length)}</p>
             </div>
 
             <!-- ONE Larger Focused Interactive Hero Carousel -->
@@ -5653,8 +5519,6 @@
                 `).join('')}
               </div>
             </div>
-
-            <div id="pro-also" style="flex-shrink:0; text-align:center; font-size:13px; line-height:1.5;">${tr('也包含輸出 ZIP、壓縮照片、移動資料夾')}</div>
 
             <!-- Side-by-Side Pricing Cards (PW 01 Clean Split) -->
             ${state.isPro ? '' : `
@@ -5697,16 +5561,20 @@
           <!-- Anchored Bottom CTA Dock -->
           <div style="flex-shrink:0; padding:12px 18px 26px; background:${c.bg}; border-top:1px solid ${c.border}; display:flex; flex-direction:column; gap:8px; position:relative; z-index:3;">
             ${state.isPro ? `<div style="padding:15px; border-radius:16px; text-align:center; font-size:14.5px; font-weight:700; border:1px solid ${c.border};">✓ ${proPlanName()}</div>` : `
-            <button onclick="state.isPro=true; state.proPlan=state.paywallPlan; closeSheet(); showToast('已解鎖 Shotfile Pro'); render();" style="width:100%; padding:15px; border-radius:16px; font-size:15px; font-weight:700; background:linear-gradient(135deg, #D29474 0%, #A96B4D 100%); color:#FFFFFF; box-shadow:0 8px 22px rgba(181,120,90,0.38);">
+            <button onclick="state.isPro=true; state.boughtPlan=state.proPlan=state.paywallPlan; closeSheet(); showToast('已解鎖 Shotfile Pro'); render();" style="width:100%; padding:15px; border-radius:16px; font-size:15px; font-weight:700; background:linear-gradient(135deg, #D29474 0%, #A96B4D 100%); color:#FFFFFF; box-shadow:0 8px 22px rgba(181,120,90,0.38);">
               ${isLife ? tr('以 NT$490 永久解鎖') : tr('開始 7 天免費試用')}
             </button>`}
-            <div style="text-align:center; font-size:11.5px; color:${c.muted};">${tr('恢復購買 · 隱私權政策')}</div>
+            <div id="restore-note" role="status" style="text-align:center; font-size:12px; line-height:1.45; color:${c.danger};"></div>
+            <div style="display:flex; justify-content:center; gap:6px; font-size:12.5px; margin:-4px 0 -8px;">
+              <button id="restore-btn" onclick="restorePurchases()" style="min-height:44px; padding:0 14px; color:${c.muted}; text-decoration:underline; text-underline-offset:3px;">${tr('恢復購買')}</button>
+              <button id="privacy-btn" onclick="openPrivacy()" style="min-height:44px; padding:0 14px; color:${c.muted}; text-decoration:underline; text-underline-offset:3px;">${tr('隱私權政策')}</button>
+            </div>
           </div>
         </div>
       `);
       setTimeout(() => {
         const track = document.getElementById('pw-hero-track');
-        if (track && _pwSlide > 0) track.scrollLeft = _pwSlide * track.clientWidth;
+        if (track && _pwSlide > 0) track.scrollLeft = _pwSlide * (track.clientWidth + PW_GAP);
       }, 0);
     }
 
@@ -5724,7 +5592,7 @@
               <button onclick="state.startupPage='library'; closeModal(); switchTab('library');" style="width:100%; text-align:left; padding:16px; border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; display:flex; justify-content:space-between; align-items:center;">
                 <div>
                   <div style="font-size:14px; font-weight:700;">${tr('相簿')}</div>
-                  <div style="font-size:12px; color:${c.muted}; margin-top:2px;">${tr('瀏覽專案資料夾，隨時點擊下方快門拍攝')}</div>
+                  <div style="font-size:12px; color:${c.muted}; margin-top:2px;">${tr('瀏覽資料夾，隨時點下方快門拍照')}</div>
                 </div>
                 <span>→</span>
               </button>
@@ -5763,7 +5631,7 @@
       closeModal(); render();
     }
     function demoMap() { state.isPro = true; state.tab = 'map'; closeModal(); render(); }
-    function demoOCR() { state.isPro = true; state.tab = 'folders'; state.searchQuery = 'Planmeca'; closeModal(); render(); }
+    function demoOCR() { state.isPro = true; state.tab = 'folders'; state.searchQuery = 'WiFi'; closeModal(); render(); }
     function demoMarkup() { state.isPro = true; state.tab = 'library'; closeModal(); const p = getVisiblePhotos()[0]; if (p) openMarkupEditor(p.id); }
 
     loadPrefs();
