@@ -485,16 +485,19 @@
       100% { transform: scale(0.96); opacity: 0; }
     }
     .focus-ring { animation: focusPulse 1.3s ease-out forwards; }
-    .mosaic-blur {
-      background-image:
-        linear-gradient(45deg, rgba(255,255,255,0.28) 25%, transparent 25%),
-        linear-gradient(-45deg, rgba(255,255,255,0.28) 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.22) 75%),
-        linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.22) 75%);
-      background-size: 10px 10px;
-      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
-      backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
-    }
+    .markup-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #markup-canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+    .markup-tools { display: flex; justify-content: space-between; gap: 6px; padding: 6px; border-radius: 20px; background: rgba(255,255,255,0.09); }
+    .markup-tools button { flex: 1; min-width: 0; height: 52px; border-radius: 15px; color: rgba(255,255,255,0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; white-space: nowrap; }
+    .markup-tools button[aria-pressed="true"] { background: #fff; color: #111113; font-weight: 600; }
+    .markup-colors { display: flex; align-items: center; justify-content: space-between; transition: opacity .15s; }
+    .markup-colors[inert] { opacity: 0.28; }
+    .markup-swatch { position: relative; flex: 0 1 36px; min-width: 0; aspect-ratio: 1; padding: 4px; border-radius: 999px; border: 2px solid transparent; display: block; }
+    .markup-swatch > span { display: block; width: 100%; height: 100%; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.42); }
+    .markup-swatch.is-on { border-color: #fff; }
+    .markup-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; cursor: pointer; }
+    .markup-round { width: 40px; height: 40px; border-radius: 999px; background: rgba(255,255,255,0.12); color: #fff; display: flex; align-items: center; justify-content: center; }
+    .markup-round:disabled { opacity: 0.32; }
   </style>
 </head>
 <body>
@@ -684,9 +687,9 @@
       deletedPhotos: [], // { photo, index, batch, wasTemp, dup, deletedAt }, newest first
       deletedSelected: [],
       unlockedFolders: {},
-      markupBoxes: {},
-      markupMosaic: {},
+      markups: {},        // photo id -> [{ type: 'pen' | 'rect' | 'ellipse' | 'mosaic', … }], in the photo's own 240 x 240 units
       markupDraft: null,
+      markupPrefs: { tool: 'pen', color: '#FF3B30', width: 3.5 },
       paywallPlan: 'lifetime'
     };
 
@@ -954,10 +957,28 @@
       '資料夾管理': 'Manage Folder',
       '自訂封面圖': 'Custom Cover',
       '重新上鎖': 'Lock Again',
-      '標示': 'Mark',
       '標示與馬賽克': 'Markup & Mosaic',
-      '紅框標示': 'Red Box',
       '馬賽克': 'Mosaic',
+      '畫筆': 'Pen',
+      '方框': 'Box',
+      '圓圈': 'Circle',
+      '橡皮擦': 'Eraser',
+      '紅色': 'Red',
+      '橘色': 'Orange',
+      '黃色': 'Yellow',
+      '綠色': 'Green',
+      '藍色': 'Blue',
+      '白色': 'White',
+      '黑色': 'Black',
+      '自訂顏色': 'Custom color',
+      '線條粗細': 'Line width',
+      '上一步': 'Undo',
+      '下一步': 'Redo',
+      '用手指直接在照片上畫': 'Draw on the photo with your finger',
+      '拖曳畫出方框，拉四角可調整大小': 'Drag to draw a box, pull a corner to resize',
+      '拖曳畫出圓圈，拉四角可調整大小': 'Drag to draw a circle, pull a corner to resize',
+      '拖曳蓋住要遮的地方': 'Drag over what you want to hide',
+      '點一下或劃過標示就能擦掉': 'Tap or swipe over a mark to erase it',
       '移除暫存照片': 'Remove Temporary Photos',
       '訊息': 'Messages',
       '郵件': 'Mail',
@@ -1538,7 +1559,7 @@
                   const left = daysLeft(d);
                   return `
                     <button onclick="toggleDeletedSelection('${d.photo.id}')" data-deleted-id="${d.photo.id}" aria-pressed="${on}" aria-label="${esc(state.lang === 'zh' ? d.photo.title : d.photo.titleEn)}" class="square photo-tile ${on ? 'is-selected' : ''}" style="border:1px solid ${c.border}; padding:0; width:100%;">
-                      ${renderArtSVG(d.photo.art)}
+                      ${renderPhoto(d.photo)}
                       <span style="position:absolute; bottom:5px; left:5px; padding:1.5px 6px; border-radius:6px; font-size:10px; font-weight:600; background:rgba(17,17,19,0.72); color:#fff; pointer-events:none;">${(left === 1 ? tr('剩 1 天') : tr('剩 {n} 天')).replace('{n}', left)}</span>
                       <div class="sel-ring"></div>
                       <div class="sel-check">✓</div>
@@ -1968,7 +1989,7 @@
                 return `
                   <button onclick="openFolder('${f.id}')" style="width:100%; padding:9px 12px; display:flex; align-items:center; gap:10px; text-align:left; ${idx > 0 ? 'border-top:1px solid ' + c.border + ';' : ''}">
                     <div style="width:36px; height:36px; border-radius:8px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center;">
-                      ${isLocked ? '<span style="font-size:14px;">🔒</span>' : cover ? renderArtSVG(cover.art) : `<span style="font-size:10px; color:${c.muted};">${tr('空')}</span>`}
+                      ${isLocked ? '<span style="font-size:14px;">🔒</span>' : cover ? renderPhoto(cover) : `<span style="font-size:10px; color:${c.muted};">${tr('空')}</span>`}
                     </div>
                     <span class="truncate" style="flex:1; font-size:13px; font-weight:600; color:${c.text};">${folderName(f)}</span>
                     ${subLocked ? `<span class="pro-tag">PRO</span>` : ''}
@@ -2010,7 +2031,7 @@
                 const isSel = state.selectedPhotoIds.includes(p.id);
                 return `
                   <div class="square photo-tile ${isSel ? 'is-selected' : ''}" data-photo-id="${p.id}" data-idx="${idx}" data-date="${p.date}" style="border:1px solid ${c.border};">
-                    ${renderArtSVG(p.art)}
+                    ${renderPhoto(p)}
                     ${p.type === 'video' ? `<span style="position:absolute; bottom:5px; left:5px; padding:1.5px 5px; border-radius:5px; font-size:9.5px; font-weight:600; background:rgba(17,17,19,0.72); color:#fff; pointer-events:none;">${p.duration}</span>` : ''}
                     ${p.starred && p.type !== 'video' ? `<span style="position:absolute; bottom:4px; left:6px; font-size:10.5px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.5); pointer-events:none;">★</span>` : ''}
                     ${p.folderId === null ? `<span style="position:absolute; top:5px; left:5px; width:6.5px; height:6.5px; border-radius:999px; background:${c.gold}; box-shadow:0 0 0 1.5px rgba(255,255,255,0.88); pointer-events:none;"></span>` : ''}
@@ -2293,7 +2314,7 @@
             <div style="display:flex; align-items:center; justify-content:space-between;">
               ${latestPhoto ? `
                 <button onclick="openPhotoDetail('${latestPhoto.id}', true)" style="width:48px; height:48px; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.32);">
-                  ${renderArtSVG(latestPhoto.art)}
+                  ${renderPhoto(latestPhoto)}
                 </button>
               ` : `<div style="width:48px; height:48px; border-radius:12px; border:1px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.08);"></div>`}
 
@@ -2392,7 +2413,7 @@
               return `
                 <button onclick="selectMapPin('${pin.key}')" style="position:absolute; left:${pin.x}; top:${pin.y}; transform:translate(-50%,-50%) scale(${isSel?1.12:1}); z-index:${isSel?20:10}; transition:transform .15s;">
                   <div style="width:48px; height:48px; border-radius:15px; overflow:hidden; border:2.5px solid ${isSel?c.gold:'#fff'}; box-shadow:0 8px 20px rgba(17,17,19,0.22); background:#fff;">
-                    ${cover ? renderArtSVG(cover.art) : ''}
+                    ${cover ? renderPhoto(cover) : ''}
                   </div>
                   <span style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${isSel?c.gold:c.accentBg}; color:${isSel?'#fff':c.accentText};">${cnt}</span>
                 </button>
@@ -2416,7 +2437,7 @@
             <div class="grid-3">
               ${activeList.map(p => `
                 <div onclick="openPhotoDetail('${p.id}')" class="square" style="border-radius:12px; border:1px solid ${c.border}; cursor:pointer;">
-                  ${renderArtSVG(p.art)}
+                  ${renderPhoto(p)}
                 </div>
               `).join('')}
             </div>
@@ -2498,7 +2519,7 @@
             <div style="width:40px; height:40px; border-radius:9px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center; border:1px solid ${c.border};">
               ${isLocked
                 ? `<span style="font-size:15px;">🔒</span>`
-                : (cover ? renderArtSVG(cover.art) : `<span style="font-size:11px; color:${c.muted};">${tr('空')}</span>`)}
+                : (cover ? renderPhoto(cover) : `<span style="font-size:11px; color:${c.muted};">${tr('空')}</span>`)}
             </div>
             <div style="flex:1; min-width:0;">
               <div class="truncate" style="font-size:13.5px; font-weight:600; color:${c.text};">${folderName(f)}</div>
@@ -2544,7 +2565,7 @@
               const isOcrHit = state.isPro && matchesOcr(p);
               return `
                 <div onclick="openPhotoDetail('${p.id}')" style="padding:9px 10px; border-radius:15px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:center; gap:11px; cursor:pointer;">
-                  <div style="width:50px; height:50px; border-radius:11px; overflow:hidden; flex-shrink:0;">${renderArtSVG(p.art)}</div>
+                  <div style="width:50px; height:50px; border-radius:11px; overflow:hidden; flex-shrink:0;">${renderPhoto(p)}</div>
                   <div style="min-width:0; flex:1;">
                     <div class="truncate" style="font-size:13px; font-weight:600;">${state.lang === 'zh' ? p.title : p.titleEn}</div>
                     <div class="truncate" style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${esc(p.memo || tr(p.locationName))}</div>
@@ -3303,7 +3324,7 @@
         <div onclick="${onCancel}" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" class="sheet-scroll" role="alertdialog" aria-labelledby="delete-confirm-title" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; text-align:center;">
             <div style="display:flex; justify-content:center; align-items:center; gap:6px;">
-              ${items.slice(0, 5).map(p => `<div style="width:46px; height:46px; border-radius:10px; overflow:hidden; border:1px solid ${c.border};">${renderArtSVG(p.art)}</div>`).join('')}
+              ${items.slice(0, 5).map(p => `<div style="width:46px; height:46px; border-radius:10px; overflow:hidden; border:1px solid ${c.border};">${renderPhoto(p)}</div>`).join('')}
               ${items.length > 5 ? `<span class="mono" style="font-size:12px; color:${c.muted};">+${items.length - 5}</span>` : ''}
             </div>
             <div>
@@ -3477,7 +3498,7 @@
             <div class="grid-2">
               ${items.map(p => `
                 <div style="border-radius:14px; overflow:hidden; border:1px solid ${c.border}; position:relative;">
-                  <div class="square">${renderArtSVG(p.art)}</div>
+                  <div class="square">${renderPhoto(p)}</div>
                   <div class="truncate" style="padding:8px 10px; font-size:12px; font-weight:500;">${state.lang === 'zh' ? p.title : p.titleEn}</div>
                   <span style="position:absolute; top:8px; right:8px; width:20px; height:20px; border-radius:999px; background:#EF4444; color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;">✓</span>
                 </div>
@@ -3513,7 +3534,7 @@
             <div class="grid-3">
               ${state.dupGroup.map(d => `
                 <button onclick="toggleDupCheck('${d.id}')" style="text-align:left; border-radius:14px; overflow:hidden; border:2px solid ${d.checkedDelete ? '#EF4444' : (d.sharpest ? c.gold : c.border)}; position:relative;">
-                  <div class="square">${renderArtSVG(d.art)}</div>
+                  <div class="square">${renderPhoto(d)}</div>
                   <div style="padding:6px; text-align:center; font-size:11.5px; font-weight:600;">${d.sharpest ? tr('建議保留') : tr(d.label)}</div>
                   <span style="position:absolute; top:6px; right:6px; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:700; background:${d.checkedDelete ? '#EF4444' : 'rgba(0,0,0,0.55)'}; color:#fff;">${d.checkedDelete ? tr('移除') : tr('保留')}</span>
                 </button>
@@ -3557,7 +3578,7 @@
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
             </div>
             <div style="border-radius:16px; border:1px solid ${c.border}; background:${c.surface2}; padding:10px; display:flex; align-items:center; gap:12px;">
-              <div style="width:76px; height:76px; border-radius:12px; overflow:hidden; flex-shrink:0;">${renderArtSVG(vid.art)}</div>
+              <div style="width:76px; height:76px; border-radius:12px; overflow:hidden; flex-shrink:0;">${renderPhoto(vid)}</div>
               <div style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
                 <div style="font-size:14px; font-weight:700;">${state.lang === 'zh' ? vid.title : vid.titleEn}</div>
                 <div style="color:${c.muted};">${vid.date} · ${vid.duration || '0:42'}</div>
@@ -3584,8 +3605,6 @@
       if (!p) return;
       const siblings = getDetailPhotos(id, fromCamera);
       const idx = siblings.findIndex(x => x.id === id);
-      const hasBox = !!state.markupBoxes[id];
-      const hasMosaic = !!state.markupMosaic[id];
       const prevId = idx > 0 ? siblings[idx - 1].id : null;
       const nextId = idx !== -1 && idx < siblings.length - 1 ? siblings[idx + 1].id : null;
       const folderObj = folders.find(f => f.id === p.folderId);
@@ -3625,9 +3644,7 @@
           <div style="flex:1; padding:4px 10px; display:flex; align-items:center; justify-content:center; position:relative; min-height:0;">
             ${prevId ? `<button onclick="openPhotoDetail('${prevId}', ${fromCamera})" style="position:absolute; left:14px; z-index:10; width:30px; height:30px; border-radius:999px; background:rgba(0,0,0,0.42); color:#fff;">‹</button>` : ''}
             <div class="square" style="width:100%; max-height:100%; border-radius:14px; box-shadow:0 16px 40px rgba(0,0,0,0.45);">
-              ${renderArtSVG(p.art)}
-              ${hasBox ? `<div style="position:absolute; top:48px; left:40px; width:144px; height:96px; border:3px solid #EF4444; border-radius:10px; pointer-events:none;"><span style="position:absolute; top:-24px; left:0; padding:2px 8px; border-radius:6px; background:#EF4444; font-size:11px; font-weight:700; color:#fff;">${tr('標示')}</span></div>` : ''}
-              ${hasMosaic ? `<div class="mosaic-blur" style="position:absolute; bottom:40px; left:32px; right:32px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,0.35); pointer-events:none;"></div>` : ''}
+              ${renderPhoto(p)}
               ${p.type === 'video' ? `
                 <button onclick="captureVideoFrame('${id}', ${fromCamera})" style="position:absolute; bottom:12px; left:50%; transform:translateX(-50%); padding:7px 14px; border-radius:999px; ${glassPill} font-size:12px; font-weight:600; color:#fff; white-space:nowrap;">
                   ${tr('擷取此畫面為照片')}
@@ -3644,7 +3661,7 @@
               const active = item.id === id;
               return `
                 <button ${active ? 'data-active' : ''} onclick="openPhotoDetail('${item.id}', ${fromCamera})" style="width:${active ? '36px' : '24px'}; height:36px; border-radius:6px; overflow:hidden; flex-shrink:0; margin:${active ? '0 5px' : '0'}; border:${active ? '2px solid #fff' : '1px solid rgba(255,255,255,0.18)'}; opacity:${active ? 1 : 0.72}; transition:all .15s;">
-                  ${renderArtSVG(item.art)}
+                  ${renderPhoto(item)}
                 </button>
               `;
             }).join('')}
@@ -3741,41 +3758,261 @@
       `);
     }
 
-    function toggleMarkupDraft(key, id, fromCam) {
-      state.markupDraft[key] = !state.markupDraft[key];
-      openMarkupEditor(id, fromCam, true);
+    // ---- Markup: pen, box, circle, mosaic and eraser, stored per photo and drawn wherever the photo is shown
+    const MARKUP_COLORS = [['#FF3B30', '紅色'], ['#FF9500', '橘色'], ['#FFCC00', '黃色'], ['#34C759', '綠色'], ['#0A84FF', '藍色'], ['#FFFFFF', '白色'], ['#111113', '黑色']];
+    const MARKUP_WIDTHS = [2, 3.5, 7];
+    const MARKUP_TOOLS = [
+      ['pen', '畫筆', '用手指直接在照片上畫', '<path d="M17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Z"/><path d="m14.5 5.5 4 4"/>'],
+      ['rect', '方框', '拖曳畫出方框，拉四角可調整大小', '<rect x="3.5" y="5" width="17" height="14" rx="2"/>'],
+      ['ellipse', '圓圈', '拖曳畫出圓圈，拉四角可調整大小', '<circle cx="12" cy="12" r="8.5"/>'],
+      ['mosaic', '馬賽克', '拖曳蓋住要遮的地方', '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9h5.7V3.5M14.8 3.5V9h5.7M9.2 9h5.6v6H9.2ZM3.5 15h5.7v5.5M14.8 20.5V15h5.7" fill="currentColor" stroke-width="1"/>'],
+      ['eraser', '橡皮擦', '點一下或劃過標示就能擦掉', '<path d="m7 20-4-4a2 2 0 0 1 0-2.8L12.8 3.4a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8L12 20Z"/><path d="m8 8.2 7.8 7.8M7 20h14"/>']
+    ];
+    const MOSAIC_CELL = 10; // block size, on a 240-wide photo: large enough that text underneath cannot be read
+    const mosaicColors = {}; // art -> averaged colour of every block; absent while loading, null if it cannot be read
+
+    // Works out the real block colours of a photo. Until they are known a mosaic is solid grey, never see-through.
+    function loadMosaic(art) {
+      if (art in mosaicColors) return Promise.resolve();
+      return new Promise(done => {
+        const img = new Image();
+        const finish = v => { mosaicColors[art] = v; done(); };
+        img.onerror = () => finish(null);
+        img.onload = () => {
+          try {
+            const cv = document.createElement('canvas'); cv.width = cv.height = 240;
+            const g = cv.getContext('2d'); g.drawImage(img, 0, 0, 240, 240);
+            const px = g.getImageData(0, 0, 240, 240).data, n = 240 / MOSAIC_CELL, out = [];
+            for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) {
+              const sum = [0, 0, 0];
+              for (let y = r * MOSAIC_CELL; y < (r + 1) * MOSAIC_CELL; y++) for (let x = q * MOSAIC_CELL; x < (q + 1) * MOSAIC_CELL; x++) for (let k = 0; k < 3; k++) sum[k] += px[(y * 240 + x) * 4 + k];
+              out.push(`rgb(${sum.map(v => Math.round(v / MOSAIC_CELL ** 2)).join(',')})`);
+            }
+            finish(out);
+          } catch (e) { finish(null); }
+        };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(renderArtSVG(art).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" '));
+      });
     }
-    function saveMarkup(id, fromCam) {
-      state.markupBoxes[id] = state.markupDraft.box;
-      state.markupMosaic[id] = state.markupDraft.mosaic;
-      openPhotoDetail(id, fromCam);
+
+    function markupItemSVG(m, art) {
+      const r1 = v => Math.round(v * 10) / 10;
+      if (m.type === 'pen') {
+        const p = m.pts;
+        let d = `M${p[0]}`;
+        if (p.length === 1) d += 'l0.01 0';
+        for (let i = 1; i < p.length - 1; i++) d += `Q${p[i]} ${r1((p[i][0] + p[i + 1][0]) / 2)},${r1((p[i][1] + p[i + 1][1]) / 2)}`;
+        if (p.length > 1) d += `L${p[p.length - 1]}`;
+        return `<path d="${d}" fill="none" stroke="${m.color}" stroke-width="${m.w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      if (m.type === 'rect') return `<rect x="${m.x}" y="${m.y}" width="${m.width}" height="${m.height}" rx="3" fill="none" stroke="${m.color}" stroke-width="${m.w}"/>`;
+      if (m.type === 'ellipse') return `<ellipse cx="${m.x + m.width / 2}" cy="${m.y + m.height / 2}" rx="${m.width / 2}" ry="${m.height / 2}" fill="none" stroke="${m.color}" stroke-width="${m.w}"/>`;
+      const x2 = m.x + m.width, y2 = m.y + m.height, cells = mosaicColors[art], n = 240 / MOSAIC_CELL;
+      let out = `<rect x="${m.x}" y="${m.y}" width="${m.width}" height="${m.height}" fill="#8E9096"/>`;
+      if (cells) for (let r = Math.floor(m.y / MOSAIC_CELL); r < Math.min(n, y2 / MOSAIC_CELL); r++) for (let q = Math.floor(m.x / MOSAIC_CELL); q < Math.min(n, x2 / MOSAIC_CELL); q++) {
+        const x = Math.max(m.x, q * MOSAIC_CELL), y = Math.max(m.y, r * MOSAIC_CELL);
+        out += `<rect x="${x}" y="${y}" width="${Math.min(x2, (q + 1) * MOSAIC_CELL) - x}" height="${Math.min(y2, (r + 1) * MOSAIC_CELL) - y}" fill="${cells[r * n + q]}"/>`;
+      }
+      return `<g shape-rendering="crispEdges">${out}</g>`;
     }
-    function openMarkupEditor(id, fromCam = false, keepDraft = false) {
+    // The photo as the user left it. Anything hidden by a mosaic has to stay hidden in thumbnails and share previews too.
+    function renderPhoto(p) {
+      const list = state.markups[p.id];
+      if (!list || !list.length) return renderArtSVG(p.art);
+      return `<div style="position:relative; width:100%; height:100%;">${renderArtSVG(p.art)}<svg class="markup-overlay" data-markup="${p.id}" viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice">${list.map(m => markupItemSVG(m, p.art)).join('')}</svg></div>`;
+    }
+
+    function openMarkupEditor(id, fromCam = false) {
       if (!state.isPro) { openPaywall(); return; }
       const p = photos.find(x => x.id === id);
-      if (!keepDraft) state.markupDraft = { box: !!state.markupBoxes[id], mosaic: !!state.markupMosaic[id] };
-      const hasBox = state.markupDraft.box;
-      const hasMosaic = state.markupDraft.mosaic;
+      state.markupDraft = { id, fromCam, art: p.art, items: JSON.parse(JSON.stringify(state.markups[id] || [])), undo: [], redo: [], sel: -1 };
+      const icon = path => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
       openModal(`
-        <div style="flex:1; display:flex; flex-direction:column; background:#0c0c0e; color:#fff;">
-          <div style="padding:calc(var(--safe-top) + 12px) 16px 12px; display:flex; align-items:center; justify-content:space-between; font-size:13px;">
-            <button onclick="openPhotoDetail('${id}', ${fromCam})" style="opacity:0.75;">${tr('取消')}</button>
-            <span style="font-weight:600;">${tr('標示與馬賽克')}</span>
-            <button onclick="saveMarkup('${id}', ${fromCam})" style="font-weight:600; color:#FCD34D;">${tr('完成')}</button>
+        <div data-markup-editor style="flex:1; min-height:0; display:flex; flex-direction:column; background:#0c0c0e; color:#fff;">
+          <div style="padding:calc(var(--safe-top) + 10px) 16px 10px; display:flex; align-items:center; justify-content:space-between; font-size:15px;">
+            <button onclick="closeMarkupEditor()" style="min-width:64px; padding:10px 0; text-align:left; opacity:0.8;">${tr('取消')}</button>
+            <div style="display:flex; gap:10px;">
+              <button id="markup-undo" class="markup-round" onclick="stepMarkup('undo', 'redo')" aria-label="${tr('上一步')}">${icon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}</button>
+              <button id="markup-redo" class="markup-round" onclick="stepMarkup('redo', 'undo')" aria-label="${tr('下一步')}">${icon('<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}</button>
+            </div>
+            <button onclick="saveMarkup()" style="min-width:64px; padding:10px 0; text-align:right; font-weight:600; color:#FCD34D;">${tr('完成')}</button>
           </div>
-          <div style="flex:1; padding:0 16px; display:flex; align-items:center; justify-content:center;">
-            <div class="square" style="width:100%; border-radius:16px;">
+          <div style="flex:1; min-height:0; padding:0 12px; display:flex; align-items:center; justify-content:center;">
+            <div id="markup-canvas" class="square" style="width:min(100%, calc(100vh - var(--safe-top) - 300px)); min-width:200px; border-radius:14px;">
               ${renderArtSVG(p.art)}
-              ${hasBox ? `<div style="position:absolute; top:48px; left:40px; width:144px; height:96px; border:3px solid #EF4444; border-radius:10px;"><span style="position:absolute; top:-24px; left:0; padding:2px 8px; border-radius:6px; background:#EF4444; font-size:11px; font-weight:700; color:#fff;">${tr('標示')}</span></div>` : ''}
-              ${hasMosaic ? `<div class="mosaic-blur" style="position:absolute; bottom:40px; left:32px; right:32px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,0.4);"></div>` : ''}
+              <svg id="markup-overlay" class="markup-overlay" viewBox="0 0 240 240"></svg>
             </div>
           </div>
-          <div style="padding:14px 20px 34px; display:flex; justify-content:center; gap:12px; font-size:13px;">
-            <button onclick="toggleMarkupDraft('box', '${id}', ${fromCam})" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasBox ? '#EF4444' : 'rgba(255,255,255,0.14)'}; color:#fff;">${tr('紅框標示')}</button>
-            <button onclick="toggleMarkupDraft('mosaic', '${id}', ${fromCam})" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasMosaic ? '#FBBF24' : 'rgba(255,255,255,0.14)'}; color:${hasMosaic ? '#000' : '#fff'};">${tr('馬賽克')}</button>
+          <div style="padding:10px 16px max(24px, calc(env(safe-area-inset-bottom) + 8px)); display:flex; flex-direction:column; gap:12px;">
+            <div id="markup-hint" style="text-align:center; font-size:12px; color:rgba(255,255,255,0.6);"></div>
+            <div id="markup-colors" class="markup-colors"></div>
+            <div class="markup-tools">
+              ${MARKUP_TOOLS.map(([key, name, , path]) => `<button data-tool="${key}" onclick="setMarkupTool('${key}')">${icon(path)}<span>${tr(name)}</span></button>`).join('')}
+            </div>
           </div>
         </div>
       `);
+      initMarkupCanvas(document.getElementById('markup-canvas'));
+      drawMarkup();
+      syncMarkupTools();
+      loadMosaic(p.art).then(() => { if (state.markupDraft && state.markupDraft.id === id) drawMarkup(); });
+    }
+    function closeMarkupEditor() {
+      const { id, fromCam } = state.markupDraft;
+      state.markupDraft = null;
+      openPhotoDetail(id, fromCam);
+    }
+    function saveMarkup() {
+      const { id, items } = state.markupDraft;
+      if (items.length) state.markups[id] = items; else delete state.markups[id];
+      closeMarkupEditor();
+    }
+
+    function drawMarkup() {
+      const d = state.markupDraft;
+      document.getElementById('markup-overlay').innerHTML = d.items.map((it, i) => `<g data-item="${i}">${markupItemSVG(it, d.art)}</g>`).join('') + `<g id="markup-handles">${markupHandles(d.items[d.sel])}</g>`;
+    }
+    function markupCorners(m) { return [[m.x, m.y], [m.x + m.width, m.y], [m.x + m.width, m.y + m.height], [m.x, m.y + m.height]]; }
+    function markupHandles(m) {
+      return m ? markupCorners(m).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="rgba(0,0,0,0.35)" stroke-width="0.8"/>`).join('') : '';
+    }
+    function syncMarkupTools() {
+      const d = state.markupDraft, prefs = state.markupPrefs, custom = !MARKUP_COLORS.some(([hex]) => hex === prefs.color);
+      document.querySelectorAll('.markup-tools button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === prefs.tool));
+      document.getElementById('markup-undo').disabled = !d.undo.length;
+      document.getElementById('markup-redo').disabled = !d.redo.length;
+      document.getElementById('markup-hint').textContent = tr(MARKUP_TOOLS.find(x => x[0] === prefs.tool)[2]);
+      const row = document.getElementById('markup-colors');
+      row.toggleAttribute('inert', prefs.tool === 'mosaic' || prefs.tool === 'eraser');
+      // The colour input stays in place while its picker is open: replacing it would close the iPhone colour picker
+      if (!row.children.length) row.innerHTML = MARKUP_COLORS.map(([hex, name]) => `<button class="markup-swatch" data-color="${hex}" onclick="setMarkupStyle('color', '${hex}')" aria-label="${tr(name)}"><span style="background:${hex};"></span></button>`).join('')
+        + `<label class="markup-swatch" data-color="custom"><span style="background:conic-gradient(#FF3B30, #FFCC00, #34C759, #0A84FF, #AF52DE, #FF3B30);"></span><input type="color" value="#AF52DE" oninput="setMarkupStyle('color', this.value)" aria-label="${tr('自訂顏色')}"></label>`
+        + `<button class="markup-round" id="markup-width" onclick="setMarkupStyle('width', MARKUP_WIDTHS[(MARKUP_WIDTHS.indexOf(state.markupPrefs.width) + 1) % MARKUP_WIDTHS.length])" aria-label="${tr('線條粗細')}" style="width:34px; height:34px; flex-shrink:0;"></button>`;
+      row.querySelectorAll('.markup-swatch').forEach(b => {
+        const on = b.dataset.color === 'custom' ? custom : b.dataset.color === prefs.color;
+        b.classList.toggle('is-on', on);
+        if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', on);
+      });
+      document.getElementById('markup-width').innerHTML = `<span style="width:20px; height:${prefs.width * 1.5}px; border-radius:999px; background:#fff; transform:rotate(-35deg);"></span>`;
+    }
+
+    function pushMarkupStep(before = JSON.stringify(state.markupDraft.items), kind = '') {
+      const d = state.markupDraft;
+      d.undo.push(before); d.redo = []; d.lastKind = kind;
+    }
+    function stepMarkup(from, to) {
+      const d = state.markupDraft;
+      if (!d[from].length) return;
+      d[to].push(JSON.stringify(d.items));
+      d.items = JSON.parse(d[from].pop());
+      d.sel = -1; d.lastKind = '';
+      drawMarkup(); syncMarkupTools();
+    }
+    function setMarkupTool(tool) {
+      state.markupPrefs.tool = tool;
+      state.markupDraft.sel = -1; state.markupDraft.lastKind = '';
+      drawMarkup(); syncMarkupTools();
+    }
+    // Sets the colour or line width for what is drawn next, and for the shape that is selected now
+    function setMarkupStyle(key, value) {
+      const d = state.markupDraft, m = d.items[d.sel], field = key === 'color' ? 'color' : 'w';
+      if (key === 'color') value = value.toUpperCase();
+      state.markupPrefs[key] = value;
+      if (m && m.type !== 'mosaic' && m[field] !== value) {
+        if (d.lastKind !== 'color-drag' || key !== 'color') pushMarkupStep(undefined, key === 'color' ? 'color-drag' : ''); // dragging in the picker is one step to undo
+        m[field] = value;
+        drawMarkup();
+      }
+      syncMarkupTools();
+    }
+
+    // Is (x, y) on this mark? For a mosaic the whole area counts, for the others only the line itself
+    function markupHit(m, x, y, inside = false) {
+      const tol = 9 + (m.w || 0) / 2;
+      if (m.type === 'pen') return m.pts.some(([bx, by], i) => {
+        const [ax, ay] = m.pts[i - 1] || [bx, by], dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+        const k = len ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
+        return Math.hypot(x - ax - k * dx, y - ay - k * dy) < tol;
+      });
+      const within = pad => x > m.x - pad && x < m.x + m.width + pad && y > m.y - pad && y < m.y + m.height + pad;
+      if (m.type === 'mosaic' || inside) return within(0);
+      if (m.type === 'rect') return within(tol) && !within(-tol);
+      const rx = m.width / 2, ry = m.height / 2;
+      return Math.abs(Math.hypot((x - m.x - rx) / rx, (y - m.y - ry) / ry) - 1) * Math.min(rx, ry) < tol;
+    }
+    function topMarkupAt(x, y, test = () => true, inside = false) {
+      return state.markupDraft.items.findLastIndex(m => test(m) && markupHit(m, x, y, inside));
+    }
+
+    function initMarkupCanvas(canvas) {
+      let drag = null;
+      const clamp = v => Math.round(Math.max(0, Math.min(240, v)) * 10) / 10;
+      const at = e => { const b = canvas.getBoundingClientRect(); return [clamp((e.clientX - b.left) / b.width * 240), clamp((e.clientY - b.top) / b.height * 240)]; };
+      const redraw = i => { // only the mark being changed, so long drawings stay smooth
+        const d = state.markupDraft, g = canvas.querySelector(`[data-item="${i}"]`);
+        if (!g) return drawMarkup();
+        g.innerHTML = markupItemSVG(d.items[i], d.art);
+        canvas.querySelector('#markup-handles').innerHTML = markupHandles(d.items[d.sel]);
+      };
+      const span = (m, [ax, ay], [bx, by]) => Object.assign(m, { x: Math.min(ax, bx), y: Math.min(ay, by), width: clamp(Math.abs(ax - bx)), height: clamp(Math.abs(ay - by)) });
+      const erase = (x, y, inside) => { const i = topMarkupAt(x, y, undefined, inside); if (i >= 0) { state.markupDraft.items.splice(i, 1); drag.changed = true; drawMarkup(); } };
+
+      canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // no text magnifier, no page scroll
+      canvas.addEventListener('pointerdown', e => {
+        if (drag || (e.pointerType === 'mouse' && e.button)) return;
+        const d = state.markupDraft, { tool, color, width } = state.markupPrefs, p = at(e);
+        canvas.setPointerCapture(e.pointerId);
+        drag = { pointer: e.pointerId, from: p, before: JSON.stringify(d.items), sel: d.sel, changed: false };
+        if (tool === 'eraser') { drag.mode = 'erase'; erase(...p); return; }
+        if (tool === 'pen') {
+          d.items.push({ type: 'pen', color, w: width, pts: [p] });
+          Object.assign(drag, { mode: 'pen', index: d.items.length - 1, changed: true });
+          return drawMarkup();
+        }
+        const m = d.items[d.sel];
+        if (m) { // pull a corner: the opposite one stays where it is
+          const c = markupCorners(m), dist = c.map(([x, y]) => Math.hypot(x - p[0], y - p[1])), k = dist.indexOf(Math.min(...dist));
+          if (dist[k] < 14) { Object.assign(drag, { mode: 'resize', index: d.sel, anchor: c[(k + 2) % 4], off: [c[k][0] - p[0], c[k][1] - p[1]] }); return; }
+        }
+        const hit = topMarkupAt(...p, x => x.type !== 'pen');
+        if (hit >= 0) { d.sel = hit; Object.assign(drag, { mode: 'move', index: hit, start: { ...d.items[hit] } }); return drawMarkup(); }
+        d.sel = -1;
+        d.items.push(span({ type: tool, ...(tool === 'mosaic' ? {} : { color, w: width }) }, p, p));
+        Object.assign(drag, { mode: 'new', index: d.items.length - 1 });
+        drawMarkup();
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!drag || e.pointerId !== drag.pointer) return;
+        const d = state.markupDraft, p = at(e), m = d.items[drag.index];
+        if (drag.mode === 'pen') {
+          const moves = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+          for (const q of (moves.length ? moves : [e]).map(at)) { const last = m.pts[m.pts.length - 1]; if (Math.hypot(q[0] - last[0], q[1] - last[1]) > 0.8) m.pts.push(q); }
+          return redraw(drag.index);
+        }
+        if (Math.hypot(p[0] - drag.from[0], p[1] - drag.from[1]) > 2) drag.moved = true;
+        if (!drag.moved) return;
+        if (drag.mode === 'erase') return erase(...p);
+        drag.changed = true;
+        if (drag.mode === 'new') span(m, drag.from, p);
+        else if (drag.mode === 'resize') span(m, drag.anchor, [clamp(p[0] + drag.off[0]), clamp(p[1] + drag.off[1])]);
+        else { m.x = Math.max(0, Math.min(240 - m.width, clamp(drag.start.x + p[0] - drag.from[0]))); m.y = Math.max(0, Math.min(240 - m.height, clamp(drag.start.y + p[1] - drag.from[1]))); }
+        redraw(drag.index);
+      });
+      const end = e => {
+        if (!drag || e.pointerId !== drag.pointer) return;
+        const d = state.markupDraft, m = d.items[drag.index];
+        if (drag.mode === 'erase' && !drag.changed && !drag.moved) erase(...drag.from, true); // a tap in the middle of a box or circle
+        if (e.type === 'pointercancel') { d.items = JSON.parse(drag.before); d.sel = drag.sel; drag.changed = false; }
+        else if (drag.mode === 'new' || drag.mode === 'resize') {
+          if (Math.max(m.width, m.height) < 6) { d.items = JSON.parse(drag.before); d.sel = -1; drag.changed = false; } // a tap, not a shape
+          else { m.width = Math.max(m.width, 4); m.height = Math.max(m.height, 4); d.sel = drag.index; }
+        }
+        if (drag.changed) pushMarkupStep(drag.before);
+        drag = null;
+        drawMarkup(); syncMarkupTools();
+      };
+      canvas.addEventListener('pointerup', end);
+      canvas.addEventListener('pointercancel', end);
     }
 
     function openPhotoInfoSheet(id, fromCam = false) {
@@ -3851,8 +4088,8 @@
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 2px;">
               <div style="display:flex; align-items:center; gap:12px; min-width:0;">
                 <div style="position:relative; width:46px; height:46px; flex-shrink:0;">
-                  ${second ? `<div style="position:absolute; top:-2px; left:4px; width:40px; height:40px; border-radius:9px; overflow:hidden; opacity:0.65; transform:rotate(6deg); border:1px solid ${c.border};">${renderArtSVG(second.art)}</div>` : ''}
-                  <div style="position:relative; width:44px; height:44px; border-radius:10px; overflow:hidden; border:1px solid ${c.border}; box-shadow:0 4px 10px rgba(0,0,0,0.12);">${renderArtSVG(first.art)}</div>
+                  ${second ? `<div style="position:absolute; top:-2px; left:4px; width:40px; height:40px; border-radius:9px; overflow:hidden; opacity:0.65; transform:rotate(6deg); border:1px solid ${c.border};">${renderPhoto(second)}</div>` : ''}
+                  <div style="position:relative; width:44px; height:44px; border-radius:10px; overflow:hidden; border:1px solid ${c.border}; box-shadow:0 4px 10px rgba(0,0,0,0.12);">${renderPhoto(first)}</div>
                 </div>
                 <div style="min-width:0;">
                   <div class="truncate" style="font-size:14.5px; font-weight:700;">${titleTxt}</div>
@@ -3921,6 +4158,7 @@
         locationKey: vid.locationKey, locationName: vid.locationName,
         memo: '自影片擷取之單幀畫面', ocrText: vid.ocrText, art: 'studio_desk'
       });
+      if (state.markups[id]) state.markups[newId] = state.markups[id];
       showToast('已擷取畫面並存為照片');
       openPhotoDetail(newId, fromCam);
     }

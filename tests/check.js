@@ -134,13 +134,55 @@ const results = [];
     const want = +(await p.evaluate(() => document.getElementById('screen-content').innerText.match(/未分類\s*(\d+) 張/)[1]));
     await p.evaluate(() => quickFilter('uncategorized')); const got = await p.locator('.photo-tile').count(); return { ok: want === got, info: `card says ${want}, list shows ${got}` };
   });
+  // Real finger strokes on the photo in the markup editor, in the photo's own 0–240 units
+  const finger = async p => {
+    const cdp = await p.context().newCDPSession(p);
+    return async (...pts) => {
+      const b = await p.locator('#markup-canvas').boundingBox(), at = ([x, y]) => ({ x: b.x + x / 240 * b.width, y: b.y + y / 240 * b.height });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(pts[0])] });
+      for (let i = 1; i < pts.length; i++) for (let k = 1; k <= 4; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at([0, 1].map(n => pts[i - 1][n] + (pts[i][n] - pts[i - 1][n]) * k / 4))] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+  };
+  const markupTool = (p, name) => p.locator('.markup-tools button', { hasText: name }).tap();
+  const near = (a, b, by = 2) => Math.abs(a - b) <= by;
   T('markup Cancel reverts', async p => {
-    await p.evaluate(() => openMarkupEditor('p1')); await p.locator('#modal-layer button', { hasText: '紅框標示' }).tap(); await p.locator('#modal-layer button', { hasText: '取消' }).tap();
-    const v = await p.evaluate(() => !!state.markupBoxes.p1); return { ok: !v, info: 'red box kept after cancel=' + v };
+    await p.evaluate(() => openMarkupEditor('p1')); const draw = await finger(p); await markupTool(p, '方框'); await draw([40, 40], [140, 120]); const drawn = await p.evaluate(() => state.markupDraft.items.length);
+    await p.locator('#modal-layer button', { hasText: '取消' }).tap(); const r = await p.evaluate(() => ({ kept: !!state.markups.p1, viewer: !!document.querySelector('[data-viewer="p1"]'), shown: document.querySelectorAll('[data-markup="p1"]').length }));
+    return { ok: drawn === 1 && !r.kept && r.viewer && !r.shown, info: JSON.stringify({ drawn, ...r }) };
   });
-  T('markup Done keeps', async p => {
-    await p.evaluate(() => openMarkupEditor('p1')); await p.locator('#modal-layer button', { hasText: '紅框標示' }).tap(); await p.locator('#modal-layer button', { hasText: '完成' }).tap();
-    const v = await p.evaluate(() => !!state.markupBoxes.p1); return { ok: v, info: 'kept=' + v };
+  T('markup: pen, box, circle and mosaic in the chosen colour, kept after Done and shown in the viewer and the grid', async p => {
+    await p.evaluate(() => { switchTab('library'); openMarkupEditor('p1'); }); const draw = await finger(p);
+    await markupTool(p, '畫筆'); await draw([20, 20], [60, 30], [100, 20]);
+    await p.locator('[data-color="#0A84FF"]').tap(); await markupTool(p, '方框'); await draw([30, 50], [110, 110]);
+    await p.locator('[data-color="#34C759"]').tap(); const recoloured = await p.evaluate(() => state.markupDraft.items[1].color); await markupTool(p, '圓圈'); await draw([130, 50], [210, 130]);
+    await markupTool(p, '馬賽克'); await draw([20, 180], [150, 210]);
+    const off = await p.locator('#markup-colors').evaluate(e => e.inert); await p.locator('#modal-layer button', { hasText: '完成' }).tap();
+    const items = await p.evaluate(() => state.markups.p1), viewer = await p.locator('[data-viewer] .square [data-markup="p1"]').count(); await p.evaluate(() => closeModal()); const grid = await p.locator('.photo-tile [data-markup="p1"]').count();
+    const [pen, box, circle, mosaic] = items; const ok = items.length === 4 && pen.type === 'pen' && pen.color === '#FF3B30' && pen.pts.length > 5 && recoloured === '#34C759' && box.type === 'rect' && near(box.x, 30) && near(box.width, 80) && circle.type === 'ellipse' && circle.color === '#34C759' && near(circle.height, 80) && mosaic.type === 'mosaic' && near(mosaic.width, 130) && off;
+    return { ok: ok && viewer === 1 && grid === 1, info: JSON.stringify({ n: items.length, recoloured, off, viewer, grid, box, circle }) };
+  });
+  T('markup: move, resize, undo, redo and erase', async p => {
+    await p.evaluate(() => openMarkupEditor('p1')); const draw = await finger(p), one = () => p.evaluate(() => { const m = state.markupDraft.items[0]; return m && [m.x, m.y, m.width, m.height]; }), is = (a, b) => !!a && a.every((v, i) => near(v, b[i]));
+    await markupTool(p, '方框'); await draw([40, 40], [120, 100]); const made = await one();
+    await draw([80, 40], [110, 70]); const moved = await one(); await draw([150, 130], [200, 180]); const sized = await one();
+    await p.tap('#markup-undo'); const undone = await one(); await p.tap('#markup-redo'); const redone = await one();
+    await draw([110, 110], [135, 140]); const inside = await p.evaluate(() => state.markupDraft.items.length); // drawing inside a box makes a new one
+    await markupTool(p, '橡皮擦'); await draw([70, 90], [70, 91]); const left = await p.evaluate(() => state.markupDraft.items.map(m => Math.round(m.width))); await p.tap('#markup-undo'); const back = await p.evaluate(() => state.markupDraft.items.length);
+    const ok = is(made, [40, 40, 80, 60]) && is(moved, [70, 70, 80, 60]) && is(sized, [70, 70, 130, 110]) && is(undone, moved) && is(redone, sized) && inside === 2 && left.length === 1 && near(left[0], 25) && back === 2;
+    return { ok, info: JSON.stringify({ made, moved, sized, undone, redone, inside, left, back }) };
+  });
+  T('mosaic is real blocks of colour, everywhere the photo is shown', async p => {
+    const r = await p.evaluate(async () => { state.markups.p1 = [{ type: 'mosaic', x: 0, y: 0, width: 240, height: 240 }]; const photo = photos.find(x => x.id === 'p1'), before = renderPhoto(photo).includes('#8E9096'); await loadMosaic(photo.art);
+      const box = document.createElement('div'); box.innerHTML = renderPhoto(photo); const blocks = [...box.querySelectorAll('[data-markup] rect')].slice(1), solid = blocks.every(b => /^rgb\(\d+,\d+,\d+\)$/.test(b.getAttribute('fill')));
+      const seen = {}, count = name => { seen[name] = document.querySelectorAll('[data-markup="p1"]').length; }; switchTab('library'); openPhotoDetail('p1'); count('viewer'); openSingleShare('p1'); count('share'); closeModal(); count('grid'); removePhotos(['p1']); switchTab('deleted'); count('deleted');
+      return { before, blocks: blocks.length, colours: new Set(blocks.map(b => b.getAttribute('fill'))).size, solid, seen }; });
+    return { ok: r.before && r.blocks === 576 && r.colours > 10 && r.solid && r.seen.viewer >= 2 && r.seen.share > r.seen.viewer && r.seen.grid >= 1 && r.seen.deleted === 1, info: JSON.stringify(r) };
+  });
+  T('markup controls all fit on a small iPhone', async p => {
+    await p.setViewportSize({ width: 320, height: 568 }); await p.evaluate(() => openMarkupEditor('p1'));
+    const r = await p.evaluate(() => { const c = document.getElementById('markup-canvas').getBoundingClientRect(), out = []; for (const e of document.querySelectorAll('[data-markup-editor] button, [data-markup-editor] label')) { const b = e.getBoundingClientRect(); if (b.left < 0 || b.right > 320 || b.top < 0 || b.bottom > 568 || b.width < 28 || (b.top < c.bottom && b.bottom > c.top)) out.push((e.ariaLabel || e.innerText || e.dataset.color) + ' ' + [b.left, b.right, b.top, b.bottom].map(Math.round)); } return { out, photo: Math.round(c.width) }; });
+    return { ok: !r.out.length && r.photo >= 200, info: JSON.stringify(r) };
   });
   T('Free: gibberish search not described as in-photo text', async p => {
     await p.evaluate(() => { setTier(false); switchTab('folders'); setSearchWord('zzzqqq'); }); const s = (await p.locator('#screen-content').innerText()); return { ok: !s.includes('此文字位於照片內容中'), info: s.includes('此文字位於照片內容中') ? 'claims text is inside a photo' : 'ok' };
