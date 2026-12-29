@@ -28,7 +28,7 @@ const results = [];
     await p.tap(tile('p1')); const seen = [];
     for (let i = 0; i < 20; i++) {
       seen.push(await p.evaluate(() => (document.querySelector('#modal-layer [aria-label="Share"]').getAttribute('onclick').match(/'(.+)'/)[1])));
-      const n = p.locator('#modal-layer button', { hasText: '›' }); if (!await n.count()) break; await n.first().tap();
+      const n = p.locator('#filmstrip [data-active] + button'); if (!await n.count()) break; await n.first().tap();
     }
     return { ok: !seen.includes('p3'), info: 'visited ' + seen.join(',') };
   });
@@ -38,7 +38,7 @@ const results = [];
     await p.tap(tile(grid[0])); const seen = [];
     for (let i = 0; i < 20; i++) {
       seen.push(await p.evaluate(() => (document.querySelector('#modal-layer [aria-label="Share"]').getAttribute('onclick').match(/'(.+)'/)[1])));
-      const n = p.locator('#modal-layer button', { hasText: '›' }); if (!await n.count()) break; await n.first().tap();
+      const n = p.locator('#filmstrip [data-active] + button'); if (!await n.count()) break; await n.first().tap();
     }
     return { ok: seen.join() === grid.join(), info: `grid=${grid} swiped=${seen}` };
   });
@@ -462,9 +462,24 @@ const results = [];
     const ids = await p.evaluate(() => { switchTab('library'); const l = getFilteredPhotos().map(x => x.id); openPhotoDetail(l[0]); return l; }); const y = 400, seen = [];
     const go = async (from, to, opt) => { await drag(p, [from, y], [to, y], opt); const n = await now(); seen.push(ids.indexOf(n.id) + (n.left || n.moved ? '!' : '')); };
     await go(120, 320); await go(300, 80); await go(300, 80); await go(120, 320); await go(300, 270, { hold: 200 }); // first photo; next; next; back one; a small nudge
-    await drag(p, [200, 300], [215, 560]); seen.push(ids.indexOf((await now()).id)); // straight down
     await p.evaluate(id => openPhotoDetail(id), ids[ids.length - 1]); await go(300, 80); const last = seen.pop();
-    return { ok: seen.join() === '0,1,2,1,1,1' && last === ids.length - 1 + '', info: JSON.stringify({ seen, last, n: ids.length }) };
+    return { ok: seen.join() === '0,1,2,1,1' && last === ids.length - 1 + '', info: JSON.stringify({ seen, last, n: ids.length }) };
+  });
+  T('viewer: pull down puts the photo back in the grid, a small pull springs back', async p => {
+    const look = () => p.evaluate(() => { const v = document.querySelector('#modal-layer > [data-viewer]'); return { open: !!v, bg: v && getComputedStyle(v).backgroundColor, moved: v && v.querySelector('.square').style.transform, hiddenTiles: [...document.querySelectorAll('.photo-tile')].filter(e => e.style.visibility).length, leaving: document.querySelectorAll('.viewer-leaving').length, tab: state.tab }; });
+    const id = await p.evaluate(() => { switchTab('library'); const l = getFilteredPhotos(); openPhotoDetail(l[l.length - 1].id); return l[l.length - 1].id; }); // its tile is far down the grid
+    await drag(p, [200, 300], [205, 350], { hold: 200 }); const small = await look(); const send = await drag(p, [200, 300], [210, 480], { lift: false }); const mid = await look(); await send('touchEnd'); await p.waitForTimeout(420); const done = await look();
+    const inView = await p.evaluate(id => { const b = document.querySelector(`[data-photo-id="${id}"]`).getBoundingClientRect(); return b.top > 40 && b.bottom < innerHeight - 100; }, id);
+    await p.evaluate(() => { switchTab('map'); openPhotoDetail('p1'); }); await drag(p, [200, 300], [200, 520]); const map = await look();
+    return { ok: small.open && !small.moved && small.bg === 'rgb(0, 0, 0)' && !small.hiddenTiles && mid.open && mid.hiddenTiles === 1 && mid.bg !== small.bg && !done.open && !done.hiddenTiles && !done.leaving && inView && !map.open && map.tab === 'map' && !map.leaving, info: JSON.stringify({ small, mid, done, inView, map }) };
+  });
+  T('viewer: swipe up opens the info, pulling a sheet down closes it', async p => {
+    const sheet = () => p.evaluate(() => document.querySelector('#sheet-layer textarea') ? 'info' : document.getElementById('sheet-layer') ? 'other' : document.querySelector('#modal-layer > [data-viewer]')?.dataset.viewer || 'closed'), seen = [];
+    await p.evaluate(() => { switchTab('library'); openPhotoDetail('p1'); }); await drag(p, [200, 500], [200, 330]); seen.push(await sheet()); const top = await p.evaluate(() => Math.round(document.querySelector('#sheet-layer > div > div').getBoundingClientRect().top));
+    await drag(p, [195, top + 30], [195, top + 60], { hold: 200 }); seen.push(await sheet()); await drag(p, [195, top + 30], [195, top + 260]); seen.push(await sheet());
+    await p.tap('#modal-layer [aria-label="Delete"]'); const y = await p.evaluate(() => Math.round(document.querySelector('#sheet-layer > div > div').getBoundingClientRect().top)); await drag(p, [195, y + 20], [195, y + 220]); seen.push(await sheet()); const kept = await p.evaluate(() => photos.some(x => x.id === 'p1'));
+    await p.evaluate(() => { closeModal(); openImportModal(); }); const m = await p.evaluate(() => Math.round(document.querySelector('#modal-layer > div > div').getBoundingClientRect().top)); const n = await p.evaluate(() => photos.length); await drag(p, [195, m + 20], [195, m + 300]); const imported = await p.evaluate(() => document.getElementById('modal-layer').classList.contains('hidden') && photos.length);
+    return { ok: seen.join() === 'info,info,p1,p1' && kept && imported === n, info: JSON.stringify({ seen, kept, imported, n }) };
   });
   T('viewer swipe: photo follows the finger, buttons switch with it at once', async p => {
     const ids = await p.evaluate(() => { switchTab('library'); const l = getFilteredPhotos().map(x => x.id); state.markups[l[2]] = [{ type: 'mosaic', x: 10, y: 10, width: 60, height: 60 }]; openPhotoDetail(l[1]); return l; });

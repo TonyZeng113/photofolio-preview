@@ -293,13 +293,13 @@
       pointer-events: none;
     }
     .header-row > * { pointer-events: auto; }
-    /* The app name is plain text. Photos scrolling underneath fade out towards the top, so it stays readable */
+    /* The app name is plain text. Photos scrolling underneath turn blurry, as in the iPhone's own apps, so it stays readable */
     .h1-title.app-logo { padding: 0 2px; font-size: 21px; overflow: visible; }
     .header-row.has-logo::before {
       content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-      background: var(--app-bg);
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.94) 55%, rgba(0,0,0,0.6) 80%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.94) 55%, rgba(0,0,0,0.6) 80%, transparent 100%);
+      background: color-mix(in srgb, var(--app-bg) 40%, transparent);
+      -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+      -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent); mask-image: linear-gradient(to bottom, #000 68%, transparent);
     }
     .glass-title-pill {
       display: inline-flex; align-items: center; gap: 7px;
@@ -461,6 +461,14 @@
     /* Swipe back: the page being left, sliding over the one underneath */
     .back-page { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; will-change: transform; box-shadow: -8px 0 28px rgba(0,0,0,0.18); }
     .back-dim { position: absolute; inset: 0; background: #000; pointer-events: none; will-change: opacity; }
+
+    /* Photo flying back to its place in the grid */
+    .viewer-leaving { position: absolute; inset: 0; z-index: 56; display: flex; flex-direction: column; pointer-events: none; }
+    .viewer-leaving .square { will-change: transform; }
+    .sheet-layer.rise > div { animation: sheetDim .3s linear; }
+    .sheet-layer.rise > div > div { animation: sheetRise .34s cubic-bezier(0.22, 0.8, 0.3, 1); }
+    @keyframes sheetDim { from { background-color: transparent; } }
+    @keyframes sheetRise { from { transform: translateY(100%); } }
 
     /* Where a new folder goes */
     .place-list { max-height: 190px; overflow-y: auto; border-radius: 14px; }
@@ -3629,14 +3637,23 @@
             </div>`;
     }
 
-    // Swiping the open photo left or right, with the photos before and after it attached on both sides
+    // Swiping the open photo: sideways to its neighbours, down to put it back in the grid, up for its info
     (function initViewerSwipe() {
       const layer = document.getElementById('modal-layer');
-      let finger = null, timer = 0;
+      const EASE = 'cubic-bezier(0.22, 0.8, 0.3, 1)';
+      let finger = null, timer = 0, settle = null;
+      const calm = (ms) => matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : ms;
       const place = (track, x, ms = 0) => {
-        track.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1)` : 'none';
+        track.style.transition = ms ? `transform ${ms}ms ${EASE}` : 'none';
         track.style.transform = `translate3d(${x}px, 0, 0)`;
       };
+      const dropNeighbours = (track) => {
+        clearTimeout(timer);
+        track.querySelectorAll('[data-beside]').forEach(el => el.remove());
+        track.style.transition = track.style.transform = '';
+      };
+
+      // ---- Sideways
       const addNeighbours = (stage) => {
         const track = stage.firstElementChild, fromCamera = stage.closest('[data-viewer]').dataset.fromCamera === 'true';
         if (!track.querySelector('[data-beside]')) [[stage.dataset.prev, '-100%'], [stage.dataset.next, '100%']].forEach(([id, left]) => {
@@ -3650,54 +3667,196 @@
         return track;
       };
       const glide = (track, from, speed) => {
-        const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.max(160, Math.min(320, Math.abs(from) / Math.max(Math.abs(speed), 1)));
+        const ms = calm(Math.max(160, Math.min(320, Math.abs(from) / Math.max(Math.abs(speed), 1))));
         place(track, from);
         track.getBoundingClientRect(); // start from here, not from where the browser last painted it
         place(track, 0, ms);
         clearTimeout(timer);
-        timer = setTimeout(() => { track.querySelectorAll('[data-beside]').forEach(el => el.remove()); track.style.transition = track.style.transform = ''; }, ms + 30);
+        timer = setTimeout(() => dropNeighbours(track), ms + 30);
       };
-      const release = (cancelled) => {
-        const f = finger;
-        finger = null;
-        if (!f || !f.track) return;
+      const turn = (f, cancelled) => {
         const to = f.at < 0 ? 'next' : 'prev', id = f.stage.dataset[to], way = f.at < 0 ? -1 : 1, speed = f.speed * way;
         if (cancelled || !id || !(speed > 0.3 || (Math.abs(f.at) > f.width * 0.4 && speed > -0.2))) return glide(f.track, f.shown, f.speed);
         // Switch right away, so the date, the star and Delete already belong to the photo that is sliding in
-        const strip = document.getElementById('filmstrip'), was = strip.scrollLeft;
+        const was = document.getElementById('filmstrip').scrollLeft;
         openPhotoDetail(id, f.stage.closest('[data-viewer]').dataset.fromCamera === 'true');
         glide(addNeighbours(layer.querySelector('[data-stage]')), f.shown - way * f.width, f.speed);
-        const strip2 = document.getElementById('filmstrip'), now = strip2.scrollLeft;
-        strip2.scrollLeft = was;
-        strip2.scrollTo({ left: now, behavior: 'smooth' });
+        const strip = document.getElementById('filmstrip'), now = strip.scrollLeft;
+        strip.scrollLeft = was;
+        strip.scrollTo({ left: now, behavior: 'smooth' });
       };
+
+      // ---- Down and up
+      const tileOf = (id) => document.querySelector(`#photo-grid [data-photo-id="${id}"]`);
+      // Brings the grid behind the photo up to date and scrolls to its tile, which stays empty while the photo is out
+      const showGrid = (id) => {
+        render();
+        const tile = tileOf(id), scroller = document.getElementById('screen-content');
+        if (!tile) return;
+        const view = scroller.getBoundingClientRect(), at = tile.getBoundingClientRect(), top = view.top + 64, bottom = view.bottom - 150;
+        if (at.top < top || at.bottom > bottom) scroller.scrollTop += (at.top + at.bottom - top - bottom) / 2;
+        tile.style.visibility = 'hidden';
+      };
+      const lift = (f) => {
+        if (settle) settle();
+        dropNeighbours(f.stage.firstElementChild);
+        f.viewer = f.stage.closest('[data-viewer]');
+        f.photo = f.stage.querySelector('.viewer-track > .square');
+        f.bars = [...f.viewer.children].filter(el => el !== f.stage);
+      };
+      const pull = (f, dx, dy) => {
+        const down = Math.max(0, dy);
+        if (down && !f.grid) { f.grid = true; showGrid(f.viewer.dataset.viewer); }
+        f.scale = 1 - 0.4 * Math.min(1, down / 420);
+        f.dx = down ? dx : 0; f.dy = down ? dy : dy * 0.35; // upwards it only gives a little: the info sheet follows
+        f.photo.style.transform = `translate3d(${f.dx}px, ${f.dy}px, 0) scale(${f.scale})`;
+        f.viewer.style.background = `rgba(0, 0, 0, ${1 - Math.min(1, down / 260)})`;
+        f.bars.forEach(el => { el.style.opacity = 1 - Math.min(1, down / 90); });
+      };
+      const spring = (f) => {
+        const ms = calm(240), all = [f.photo, f.viewer, ...f.bars];
+        all.forEach(el => { el.style.transition = `transform ${ms}ms ${EASE}, background-color ${ms}ms linear, opacity ${ms}ms linear`; });
+        pull(f, 0, 0);
+        const wait = setTimeout(() => settle(), ms + 30);
+        settle = () => {
+          clearTimeout(wait); settle = null;
+          all.forEach(el => { el.style.transition = ''; });
+          f.photo.style.transform = ''; f.viewer.style.background = '#000';
+          f.bars.forEach(el => { el.style.opacity = ''; });
+          const tile = tileOf(f.viewer.dataset.viewer);
+          if (tile) tile.style.visibility = '';
+        };
+      };
+      // Closes the viewer at once and lets a copy that cannot be touched fly to the tile
+      const putBack = (f) => {
+        const id = f.viewer.dataset.viewer, now = f.photo.getBoundingClientRect(), strip = f.viewer.querySelector('#filmstrip'), was = strip.scrollLeft, ms = calm(280);
+        const page = document.createElement('div');
+        page.className = 'viewer-leaving';
+        page.append(f.viewer);
+        document.getElementById('phone-screen').append(page);
+        strip.scrollLeft = was;
+        strip.removeAttribute('id');
+        closeModal();
+        const tile = tileOf(id);
+        let x = f.dx, y = f.dy + 160, scale = f.scale * 0.5;
+        if (tile) {
+          const to = tile.getBoundingClientRect();
+          x += (to.left + to.right - now.left - now.right) / 2; y = f.dy + (to.top + to.bottom - now.top - now.bottom) / 2; scale = to.width / (now.width / f.scale);
+          tile.style.visibility = 'hidden';
+        }
+        f.photo.getBoundingClientRect();
+        f.photo.style.transition = `transform ${ms}ms ${EASE}, border-radius ${ms}ms linear, opacity ${ms}ms linear`;
+        f.viewer.style.transition = `background-color ${ms * 0.7}ms linear`;
+        f.bars.forEach(el => { el.style.transition = `opacity ${ms * 0.4}ms linear`; el.style.opacity = 0; });
+        f.photo.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+        f.photo.style.borderRadius = tile ? `${parseFloat(getComputedStyle(tile).borderRadius) / scale}px` : '';
+        f.photo.style.opacity = tile ? 1 : 0;
+        f.viewer.style.background = 'rgba(0, 0, 0, 0)';
+        setTimeout(() => { page.remove(); if (tile) tile.style.visibility = ''; }, ms + 20);
+      };
+      const drop = (f, cancelled) => {
+        const { at, speed } = f;
+        if (!cancelled && at > 0 && (speed > 0.4 || (at > 110 && speed > -0.2))) return putBack(f);
+        spring(f);
+        if (cancelled || at >= 0 || !(speed < -0.4 || at < -70)) return;
+        openPhotoInfoSheet(f.viewer.dataset.viewer, f.viewer.dataset.fromCamera === 'true');
+        document.getElementById('sheet-layer').classList.add('rise');
+      };
+
       layer.addEventListener('touchstart', (e) => {
-        if (finger && finger.track) return;
+        if (finger && finger.way) return;
         const stage = e.target.closest('[data-stage]');
         finger = null;
         if (!stage || e.touches.length !== 1 || backSwipe) return;
         const { identifier, clientX: x, clientY: y } = e.touches[0];
-        finger = { id: identifier, stage, x, y, edge: x - stage.getBoundingClientRect().left <= 28, width: stage.clientWidth, at: 0, shown: 0, speed: 0, time: e.timeStamp };
+        finger = { id: identifier, stage, x, y, edge: x - stage.getBoundingClientRect().left <= 28, width: stage.clientWidth, way: null, at: 0, shown: 0, speed: 0, time: e.timeStamp };
       }, { passive: true });
       layer.addEventListener('touchmove', (e) => {
         const f = finger, touch = f && [...e.touches].find(x => x.identifier === f.id);
         if (!touch) return;
-        if (!f.track) {
-          const dx = touch.clientX - f.x, dy = Math.abs(touch.clientY - f.y);
-          if (e.touches.length > 1 || (dy > 10 && dy > Math.abs(dx)) || (f.edge && dx > 6)) { finger = null; return; } // from the left edge, right is "back"
-          if (Math.abs(dx) < 8 || Math.abs(dx) < dy) return;
-          clearTimeout(timer);
-          f.track = addNeighbours(f.stage);
-          f.x = touch.clientX - new DOMMatrix(getComputedStyle(f.track).transform).m41; // catch a photo that is still sliding
+        if (!f.way) {
+          const dx = touch.clientX - f.x, dy = touch.clientY - f.y, sideways = Math.abs(dx) >= Math.abs(dy);
+          if (e.touches.length > 1 || (sideways && f.edge && dx > 6)) { finger = null; return; } // from the left edge, right is "back"
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+          f.way = sideways ? 'x' : 'y';
+          if (sideways) {
+            if (settle) settle();
+            clearTimeout(timer);
+            f.track = addNeighbours(f.stage);
+            f.x = touch.clientX - new DOMMatrix(getComputedStyle(f.track).transform).m41; // catch a photo that is still sliding
+          } else {
+            lift(f);
+            f.x = touch.clientX; f.y = touch.clientY;
+          }
         }
         if (e.cancelable) e.preventDefault();
-        const at = touch.clientX - f.x, dt = e.timeStamp - f.time;
+        const dx = touch.clientX - f.x, dy = touch.clientY - f.y, at = f.way === 'x' ? dx : dy, dt = e.timeStamp - f.time;
         if (dt > 0) f.speed = f.speed * 0.4 + (at - f.at) / dt * 0.6;
         f.at = at; f.time = e.timeStamp;
+        if (f.way === 'y') return pull(f, dx, dy);
         f.shown = f.stage.dataset[at < 0 ? 'next' : 'prev'] ? at : at * 0.3; // the first and last photo pull back
         place(f.track, f.shown);
       }, { passive: false });
-      const lifted = (e) => { if (finger && [...e.changedTouches].some(x => x.identifier === finger.id)) release(e.type === 'touchcancel'); };
+      const lifted = (e) => {
+        const f = finger;
+        if (!f || ![...e.changedTouches].some(x => x.identifier === f.id)) return;
+        finger = null;
+        if (f.way) (f.way === 'x' ? turn : drop)(f, e.type === 'touchcancel');
+      };
+      layer.addEventListener('touchend', lifted, { passive: true });
+      layer.addEventListener('touchcancel', lifted, { passive: true });
+    })();
+
+    // Any sheet at the bottom can be pulled down to close it, the same as tapping beside it
+    (function initSheetPull() {
+      const layer = document.getElementById('modal-layer');
+      let pull = null;
+      const scrolled = (el, panel) => { for (; el; el = el === panel ? null : el.parentElement) if (el.scrollTop > 0) return true; return false; };
+      layer.addEventListener('touchstart', (e) => {
+        if (pull && pull.on) return;
+        pull = null;
+        const panel = e.target.closest('[onclick="event.stopPropagation()"]'), back = panel && panel.parentElement;
+        if (!back || e.touches.length !== 1 || !back.hasAttribute('onclick') || back.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom > 48 || e.target.closest('textarea, input:not([type="radio"])')) return;
+        const { identifier, clientX: x, clientY: y } = e.touches[0];
+        pull = { id: identifier, panel, back, from: e.target, x, y, dy: 0, speed: 0, time: e.timeStamp, on: false };
+      }, { passive: true });
+      layer.addEventListener('touchmove', (e) => {
+        const f = pull, touch = f && [...e.touches].find(x => x.identifier === f.id);
+        if (!touch) return;
+        let dy = touch.clientY - f.y;
+        if (!f.on) {
+          const dx = Math.abs(touch.clientX - f.x);
+          if (e.touches.length > 1 || dy < -4 || (dx > 8 && dx > dy) || (dy > 0 && scrolled(f.from, f.panel))) { pull = null; return; }
+          if (dy > dx && e.cancelable) e.preventDefault(); // before the browser starts to scroll the sheet
+          if (dy < 8) return;
+          f.on = true; f.y = touch.clientY; dy = 0;
+          f.color = getComputedStyle(f.back).backgroundColor.match(/[\d.]+/g).map(Number);
+          f.panel.style.transition = f.back.style.transition = 'none';
+        }
+        if (e.cancelable) e.preventDefault();
+        const dt = e.timeStamp - f.time;
+        if (dt > 0) f.speed = f.speed * 0.4 + (dy - f.dy) / dt * 0.6;
+        f.dy = dy; f.time = e.timeStamp;
+        show(f, Math.max(0, dy));
+      }, { passive: false });
+      const show = (f, y) => {
+        const [r, g, b, a = 1] = f.color;
+        f.panel.style.transform = `translate3d(0, ${y}px, 0)`;
+        f.back.style.backgroundColor = `rgba(${r}, ${g}, ${b}, ${a * (1 - Math.min(1, y / f.panel.offsetHeight))})`;
+      };
+      const lifted = (e) => {
+        const f = pull;
+        if (!f || ![...e.changedTouches].some(x => x.identifier === f.id)) return;
+        pull = null;
+        if (!f.on) return;
+        const close = e.type === 'touchend' && (f.speed > 0.5 || (f.dy > f.panel.offsetHeight * 0.35 && f.speed > -0.2));
+        const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 220;
+        f.panel.style.transition = f.back.style.transition = `transform ${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1), background-color ${ms}ms linear`;
+        show(f, close ? f.panel.offsetHeight + 40 : 0);
+        if (!close) return;
+        f.back.style.pointerEvents = 'none';
+        setTimeout(() => { if (f.back.isConnected) f.back.click(); }, ms);
+      };
       layer.addEventListener('touchend', lifted, { passive: true });
       layer.addEventListener('touchcancel', lifted, { passive: true });
     })();
@@ -3743,10 +3902,8 @@
           </div>
 
           <!-- Full Bleed Photo Canvas -->
-          <div data-stage data-prev="${prevId || ''}" data-next="${nextId || ''}" style="flex:1; display:flex; align-items:center; position:relative; min-height:0; touch-action:pan-y;">
+          <div data-stage data-prev="${prevId || ''}" data-next="${nextId || ''}" style="flex:1; display:flex; align-items:center; position:relative; min-height:0; touch-action:none;">
             <div class="viewer-track">${viewerSlide(p, fromCamera)}</div>
-            ${prevId ? `<button onclick="openPhotoDetail('${prevId}', ${fromCamera})" style="position:absolute; left:14px; z-index:10; width:30px; height:30px; border-radius:999px; background:rgba(0,0,0,0.42); color:#fff;">‹</button>` : ''}
-            ${nextId ? `<button onclick="openPhotoDetail('${nextId}', ${fromCamera})" style="position:absolute; right:14px; z-index:10; width:30px; height:30px; border-radius:999px; background:rgba(0,0,0,0.42); color:#fff;">›</button>` : ''}
           </div>
 
           <!-- Native-style Mini Filmstrip Scrubber -->
