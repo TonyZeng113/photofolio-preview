@@ -447,7 +447,8 @@ const results = [];
     const r = { top, a, b: b === 'f_daan', said, inside, c, order: /大安微笑牙醫.*12 月場勘.*B1.*信義美學牙醫.*C1.*CBCT/.test(order), d: d && d !== 'f_daan', moved }; return { ok: top === '最上層' && a === null && r.b && said.includes('大安微笑牙醫') && inside === '信義美學牙醫' && c === 'f_xinyi' && r.order && r.d && moved === 'D1', info: JSON.stringify(r) };
   });
   T('app name stands alone in the header', async p => {
-    const n = await p.locator('.header-row .glass-title-pill > *').count(); return { ok: n === 1, info: 'elements in the title pill: ' + n };
+    const r = await p.evaluate(() => { const e = document.querySelector('.header-row .app-logo'), s = getComputedStyle(e), up = getComputedStyle(e.parentElement); return { text: e.innerText, alone: e.parentElement.children.length === 1, plain: [s, up].every(x => x.backgroundColor === 'rgba(0, 0, 0, 0)' && x.borderTopWidth === '0px' && x.boxShadow === 'none') }; });
+    return { ok: r.text === 'Shotfile!' && r.alone && r.plain, info: JSON.stringify(r) };
   });
   T('new folder: free plan keeps subfolders for Pro', async p => {
     await p.evaluate(() => { setTier(false); switchTab('folders'); openNewFolderModal(); }); await p.locator('.place-row', { hasText: '大安微笑牙醫' }).tap(); const s = await p.locator('#modal-layer').innerText(); return { ok: s.includes('Shotfile Pro'), info: s.slice(0, 30).replace(/\s+/g, ' ') };
