@@ -350,6 +350,8 @@
       padding: 2px 6px; border-radius: 5px; background: #B5785A; color: #FFFFFF;
     }
 
+    .is-pro .pro-tag:not(.keep) { display: none; } /* nothing left to unlock */
+
     /* Photo Tile & Swipe-to-Select */
     .photo-tile {
       border-radius: var(--tile-radius, 7px);
@@ -441,7 +443,7 @@
 
     /* Toast, Popover, Modal */
     .toast {
-      position: absolute; top: 54px; left: 16px; right: 16px; z-index: 70;
+      position: absolute; top: 54px; left: 16px; right: 16px; z-index: 70; pointer-events: none; /* never in the way of a button */
       padding: 10px 14px; border-radius: 14px; font-size: 12px; font-weight: 500;
       text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.22);
     }
@@ -462,8 +464,8 @@
     body.studio-dark .sheet-layer > div[onclick] {
       backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
     }
-    body.studio-dark .modal-layer > div[onclick] > div[onclick],
-    body.studio-dark .sheet-layer > div[onclick] > div[onclick] {
+    body.studio-dark .modal-layer > div[onclick] > [onclick],
+    body.studio-dark .sheet-layer > div[onclick] > [onclick] {
       border: 1px solid rgba(255,255,255,0.18) !important;
       box-shadow: 0 24px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.08);
     }
@@ -479,6 +481,22 @@
     .sheet-layer.rise > div > div { animation: sheetRise .34s cubic-bezier(0.22, 0.8, 0.3, 1); }
     @keyframes sheetDim { from { background-color: transparent; } }
     @keyframes sheetRise { from { transform: translateY(100%); } }
+
+    /* Folder rows: swipe left for Pin and Delete, hold for the menu */
+    .folder-row { position: relative; overflow: hidden; touch-action: pan-y; }
+    .folder-row > button { position: relative; width: 100%; padding: 10px 13px; display: flex; align-items: center; gap: 11px; text-align: left; transition: transform .28s cubic-bezier(0.22, 0.8, 0.3, 1); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .folder-row.open > button { transform: translate3d(-148px, 0, 0); }
+    .folder-row.dragging > button { transition: none; }
+    .folder-row.pressing > button { transform: scale(0.97); transition: transform .3s ease-out .12s; }
+    .folder-actions { position: absolute; top: 0; right: 0; bottom: 0; width: 148px; display: flex; visibility: hidden; transition: visibility 0s .28s; }
+    .folder-row.open .folder-actions, .folder-row.dragging .folder-actions { visibility: visible; transition: none; }
+    .folder-actions button { flex: 1; color: #fff; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+    .context-row { position: absolute; border-radius: 16px; overflow: hidden; pointer-events: none; box-shadow: 0 18px 44px rgba(0,0,0,0.28); animation: contextRow .24s cubic-bezier(0.22, 0.8, 0.3, 1); }
+    .context-menu { position: absolute; width: 230px; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 52px rgba(0,0,0,0.3); animation: contextMenu .24s cubic-bezier(0.22, 0.8, 0.3, 1); }
+    .menu-item { width: 100%; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-size: 13px; }
+    @keyframes contextRow { from { transform: scale(0.97); } }
+    @keyframes contextMenu { from { transform: scale(0.6); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .context-row, .context-menu { animation: none; } }
 
     /* Where a new folder goes */
     .place-list { max-height: 190px; overflow-y: auto; border-radius: 14px; }
@@ -671,7 +689,7 @@
       isPro: true,
       tab: 'library',
       activeFolderId: null,
-      folderReturnTab: 'library',
+      folderReturnTab: 'folders',
       filterReturnTab: null,
       settingsReturn: null,
       selectedTags: [],
@@ -712,13 +730,14 @@
       markups: {},        // photo id -> [{ type: 'pen' | 'rect' | 'ellipse' | 'mosaic', … }], in the photo's own 240 x 240 units
       markupDraft: null,
       markupPrefs: { tool: 'pen', color: '#FF3B30', width: 3.5 },
-      paywallPlan: 'lifetime'
+      paywallPlan: 'lifetime',
+      proPlan: 'lifetime' // the plan that was bought
     };
 
     // Everything on the Settings screen is remembered on this device. Photos are demo data and reset on reload.
     const PREFS_KEY = 'photofolio-prefs';
-    const PREF_KEYS = ['themePref', 'lang', 'isPro', 'startupPage', 'videoQuality', 'silentShutter', 'gridLines', 'stripGpsOnShare', 'faceIdAppLock', 'spaceSaver'];
-    const PREF_CHOICES = { themePref: ['system', 'light', 'dark'], lang: ['zh', 'en'], startupPage: ['library', 'camera'], videoQuality: ['1080p', '4K'] };
+    const PREF_KEYS = ['themePref', 'lang', 'isPro', 'startupPage', 'videoQuality', 'silentShutter', 'gridLines', 'stripGpsOnShare', 'faceIdAppLock', 'spaceSaver', 'proPlan'];
+    const PREF_CHOICES = { themePref: ['system', 'light', 'dark'], lang: ['zh', 'en'], startupPage: ['library', 'camera'], videoQuality: ['1080p', '4K'], proPlan: ['lifetime', 'yearly'] };
     function loadPrefs() {
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch (e) { /* storage blocked or damaged: keep the defaults */ }
@@ -828,6 +847,45 @@
     const t = (k) => i18n[state.lang][k] || k;
     // English for text that is written in Chinese in place: tr('中文'). showToast() uses it too.
     const EN = {
+      '自影片擷取之單幀畫面': 'A frame taken from a video',
+      '1 個項目的標籤': 'Tags for 1 item',
+      '{n} 個項目的標籤': 'Tags for {n} items',
+      '編輯標籤': 'Edit Tags',
+      '新增標籤': 'New tag',
+      '輸入新標籤名稱': 'New tag name',
+      '標籤名稱': 'Tag name',
+      '新增': 'Add',
+      '刪除標籤': 'Delete Tag',
+      '還沒有標籤': 'No tags yet',
+      '點標籤名稱就能改名，照片上的標籤會一起更新。': 'Tap a name to rename it. Photos with that tag are updated too.',
+      '已經有「#{n}」了': '“#{n}” already exists',
+      '要刪除「#{n}」標籤嗎？': 'Delete the tag “#{n}”?',
+      '會從所有照片上拿掉這個標籤，照片不會刪除。': 'It is removed from every photo. No photos are deleted.',
+      '已刪除「#{n}」標籤': 'Deleted the tag “#{n}”',
+      '釘選': 'Pin',
+      '取消釘選': 'Unpin',
+      '釘選在最上面': 'Pin to Top',
+      '已釘選「{n}」': 'Pinned “{n}”',
+      '已取消釘選「{n}」': 'Unpinned “{n}”',
+      '重新命名': 'Rename',
+      '重新命名資料夾': 'Rename Folder',
+      '儲存': 'Save',
+      '選擇封面圖': 'Choose a Cover',
+      '設為資料夾封面': 'Use as Folder Cover',
+      '已設為「{n}」的封面': 'Set as the cover of “{n}”',
+      '刪除資料夾': 'Delete Folder',
+      '要刪除「{n}」資料夾嗎？': 'Delete the folder “{n}”?',
+      '裡面的照片不會刪除，會移到「{n}」。': 'Its photos are kept and move to “{n}”.',
+      '資料夾裡沒有照片。': 'There are no photos in it.',
+      '子資料夾也會一起刪除。': 'Its subfolders are deleted too.',
+      '原本上鎖的照片，之後不用解鎖就看得到。': 'Locked photos will no longer need unlocking.',
+      '已刪除「{n}」': 'Deleted “{n}”',
+      '將 {n} 個項目移至資料夾': 'Move {n} items to a folder',
+      '還沒有記錄位置的照片': 'No photos with a location yet',
+      '這個資料夾還沒有照片': 'No photos in this folder yet',
+      '還沒有照片': 'No photos yet',
+      '沒有符合條件的照片': 'No matching photos',
+      '已啟用年度方案': 'Yearly plan active',
       '/ 年': '/ yr',
       'App 內工作相簿': 'In-app work album',
       'Face ID 上鎖': 'Face ID Lock',
@@ -842,7 +900,6 @@
       '取消 Face ID 上鎖': 'Turn Off Face ID Lock',
       '依原有相簿名稱，整本建立資料夾並匯入': 'Import whole albums as folders, keeping their names',
       '依拍攝地點快速查找診所與案場照片': 'Find clinic and site photos by location',
-      '依拍攝地點於地圖查找': 'Find photos by location on a map',
       '保留': 'Keep',
       '最近刪除': 'Recently Deleted',
       '全選': 'Select All',
@@ -911,11 +968,6 @@
       '選取資料夾或壓縮檔，保留原有分類結構與標籤': 'Choose a folder or ZIP file and keep its structure and tags',
       '地圖 →': 'Map →',
       '地圖檢視': 'Map View',
-      '多層子資料夾與自訂封面': 'Nested subfolders and custom covers',
-      '搜尋影像內文字（離線 OCR）': 'Search text in photos (offline OCR)',
-      '照片標示與馬賽克遮蔽': 'Photo markup and mosaic',
-      '整理相似照片與大型影片': 'Clean up similar photos and large videos',
-      '最佳化儲存空間與 ZIP 封存匯出': 'Optimized storage and ZIP export',
       '大型影片（{n} MB）': 'Large Video ({n} MB)',
       '大型影片已處理 ✓': 'Large video handled ✓',
       '沒有大型影片': 'No Large Videos',
@@ -983,7 +1035,6 @@
       '資料夾管理': 'Manage Folder',
       '自訂封面圖': 'Custom Cover',
       '重新上鎖': 'Lock Again',
-      '標示與馬賽克': 'Markup & Mosaic',
       '馬賽克': 'Mosaic',
       '畫筆': 'Pen',
       '方框': 'Box',
@@ -1022,7 +1073,6 @@
       '已解鎖 Shotfile Pro': 'Shotfile Pro unlocked',
       '已選取資料夾，正在還原分類…': 'Folder selected, restoring structure…',
       '已重新上鎖': 'Locked again',
-      '已開啟自訂封面選擇': 'Cover picker opened',
       '於原相簿選取 → 分享 → 選擇本 App 即可整批匯入': 'Select photos in the other album → Share → choose this app',
       '直接用手指滑過多張照片試試看！': 'Try sliding your finger across several photos!',
       '請選擇備份檔進行還原': 'Choose a backup file to restore',
@@ -1056,6 +1106,7 @@
       '離線本機': '100% Offline',
       '零廣告免帳號': 'No Ads · No Login',
       '立即解鎖全部功能': 'Unlock Everything Now',
+      '已解鎖全部功能': 'Everything Unlocked',
       '大安 8': 'Da-an 8',
       '信義 5': 'Xinyi 5',
       '南港 4': 'Nangang 4',
@@ -1067,7 +1118,28 @@
     const tr = (zh) => state.lang === 'zh' ? zh : (EN[zh] || zh);
     // User-entered text must be escaped before it goes into innerHTML / attributes
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-    const folderName = (f) => esc(state.lang === 'zh' ? f.name : f.nameEn);
+    const folderLabel = (f) => state.lang === 'zh' ? f.name : f.nameEn; // plain text, for showToast()
+    const folderName = (f) => esc(folderLabel(f));
+    const tagName = (tg) => esc(state.lang === 'zh' ? tg.zh : tg.en);
+
+    const icon = (shapes) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">${shapes}</svg>`;
+    const ICONS = {
+      tag: icon('<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.6" cy="7.6" r="1.2"/>'),
+      pin: icon('<path d="M12 17v5"/><path d="M8 3h8l-1 6 3 3.5V15H6v-2.5L9 9z"/>'),
+      pencil: icon('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+      image: icon('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'),
+      lock: icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+      folder: icon('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),
+      trash: icon('<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/>')
+    };
+
+    // Ids and capture times for anything made in the app. Two photos in the same millisecond still get different ids.
+    let lastId = 0;
+    const newId = (prefix) => prefix + (lastId = Math.max(Date.now(), lastId + 1));
+    const timeNow = () => {
+      const d = new Date(), two = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${two(d.getMonth() + 1)}/${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+    };
 
     let folders = [
       { id: 'f_daan', parentId: null, name: '大安微笑牙醫', nameEn: 'Da-an Dental', locked: false, coverId: 'p1' },
@@ -1413,6 +1485,7 @@
           <circle cx="120" cy="105" r="10" fill="#B5785A"/>
         </svg>`
       };
+      if (kind === 'expo_still') return svgs.video_expo.replace(/<circle[^>]*>\s*<polygon[^>]*>/, ''); // a frame of the video, without the play button
       return svgs[kind] || svgs.clinic_room;
     }
 
@@ -1496,9 +1569,15 @@
       return list.find(p => p.id === f.coverId) || list[0] || null;
     }
 
+    // The folders directly inside another one (null: the top level), pinned ones first
+    function getSubfolders(parentId) {
+      const list = folders.filter(f => f.parentId === parentId);
+      return [...list.filter(f => f.pinned), ...list.filter(f => !f.pinned)];
+    }
+
     // Every folder in display order, each one followed by its own subfolders
     function getFolderTree(parentId = null, depth = 0) {
-      return folders.filter(f => f.parentId === parentId).flatMap(f => [{ f, depth }, ...getFolderTree(f.id, depth + 1)]);
+      return getSubfolders(parentId).flatMap(f => [{ f, depth }, ...getFolderTree(f.id, depth + 1)]);
     }
 
     // Folder id plus every descendant folder id (any depth)
@@ -1511,16 +1590,17 @@
     }
 
     // Visible photos within the current folder and media filter (tags not applied)
-    // keepId stays in the starred list after its star is removed, until the user leaves that photo
+    // keepId is the open photo: it stays in the list after its star, folder, tag or memo is changed, until the user leaves it
     function getScopedPhotos(keepId = null) {
       const treeIds = state.activeFolderId ? getFolderTreeIds(state.activeFolderId) : null;
       return getVisiblePhotos().filter(p => {
+        if (p.id === keepId) return true;
         if (treeIds && !treeIds.includes(p.folderId)) return false;
         if (state.mediaFilter === 'photo' && p.type !== 'photo') return false;
         if (state.mediaFilter === 'video' && p.type !== 'video') return false;
         if (state.mediaFilter === 'uncategorized' && p.folderId !== null) return false;
         if (state.mediaFilter === 'memo' && !p.memo) return false;
-        if (state.mediaFilter === 'starred' && !p.starred && p.id !== keepId) return false;
+        if (state.mediaFilter === 'starred' && !p.starred) return false;
         return true;
       });
     }
@@ -1568,7 +1648,8 @@
       back.sort((a, b) => b.batch - a.batch || a.index - b.index).forEach(d => {
         if (d.dup) { // similar photos go back to the group they came from
           state.dupGroup = [...state.dupGroup, { ...d.dup, checkedDelete: false }].sort((a, b) => a.id.localeCompare(b.id));
-          state.dupCleaned = false;
+          state.dupCleaned = state.dupGroup.length < 2; // one photo alone is not similar to anything
+          state.dupFreedMB -= d.dup.sizeMB;
           return;
         }
         photos.splice(Math.min(d.index, photos.length), 0, d.photo);
@@ -1651,7 +1732,7 @@
 
     function getFilteredPhotos(keepId = null) {
       let list = getScopedPhotos(keepId).filter(p => {
-        if (state.selectedTags.length > 0) {
+        if (state.selectedTags.length > 0 && p.id !== keepId) {
           if (state.tagMode === 'AND') {
             if (!state.selectedTags.every(tg => p.tags.includes(tg))) return false;
           } else {
@@ -1891,6 +1972,7 @@
       const showLogicPill = state.selectedTags.length >= 2;
 
       rail.innerHTML = `
+        <button id="edit-tags" onclick="openTagManager()" aria-label="${tr('編輯標籤')}" class="pill-btn glass-btn" style="background:${glassBg}; color:${c.text}; border-color:${glassBd}; width:33px; height:33px; padding:0; justify-content:center; flex-shrink:0;">${ICONS.tag}</button>
         <button onclick="clearTags()" class="pill-btn glass-btn"
           style="background:${!hasTags ? c.accentBg : glassBg}; color:${!hasTags ? c.accentText : c.text}; border-color:${!hasTags ? 'transparent' : glassBd}; font-weight:${!hasTags ? 700 : 500}; padding:6.5px 12px;">
           ${t('f_all')}
@@ -1908,7 +1990,7 @@
           return `
             <button onclick="toggleTag('${tg.id}')" class="pill-btn glass-btn"
               style="background:${isSel ? c.accentBg : glassBg}; color:${isSel ? c.accentText : c.text}; border-color:${isSel ? 'transparent' : glassBd}; opacity:${dim ? 0.38 : 1}; font-weight:${isSel ? 700 : 500}; padding:6.5px 11.5px;">
-              #${state.lang === 'zh' ? tg.zh : tg.en}
+              #${tagName(tg)}
             </button>
           `;
         }).join('')}
@@ -1935,6 +2017,9 @@
     }
 
     function render() {
+      // Selecting belongs to the photo wall, subfolders to Pro
+      if (state.tab !== 'library') finishSelecting();
+      for (let f; !state.isPro && (f = folders.find(x => x.id === state.activeFolderId)) && f.parentId;) state.activeFolderId = f.parentId;
       savePrefs();
       syncStatusStrip();
       updateStudioControls();
@@ -1948,6 +2033,7 @@
       const scrubber = document.getElementById('timeline-scrubber');
       const isCam = state.tab === 'camera';
 
+      screen.classList.toggle('is-pro', state.isPro);
       screen.style.setProperty('--accent-dot', c.gold);
       screen.style.background = isCam ? '#000000' : c.bg;
       screen.style.color = isCam ? '#FFFFFF' : c.text;
@@ -2009,7 +2095,7 @@
       const c = ph();
       const dark = state.theme === 'dark';
       const activeFolder = folders.find(f => f.id === state.activeFolderId);
-      const childFolders = activeFolder ? folders.filter(f => f.parentId === state.activeFolderId) : [];
+      const childFolders = activeFolder ? getSubfolders(activeFolder.id) : [];
       const filtered = getFilteredPhotos();
       const folderTitle = activeFolder ? folderName(activeFolder) : t('app_name');
       const glassSurface = dark ? 'rgba(36,40,49,0.84)' : 'rgba(255,255,255,0.78)';
@@ -2041,24 +2127,7 @@
           </div>
           ${childFolders.length > 0 ? `
             <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:15px; overflow:hidden;">
-              ${childFolders.map((f, idx) => {
-                const treeIds = getFolderTreeIds(f.id);
-                const count = getVisiblePhotos().filter(p => treeIds.includes(p.folderId)).length;
-                const cover = getFolderCover(f);
-                const isLocked = f.locked && !state.unlockedFolders[f.id];
-                const subLocked = !state.isPro;
-                return `
-                  <button onclick="openFolder('${f.id}')" style="width:100%; padding:9px 12px; display:flex; align-items:center; gap:10px; text-align:left; ${idx > 0 ? 'border-top:1px solid ' + c.border + ';' : ''}">
-                    <div style="width:36px; height:36px; border-radius:8px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center;">
-                      ${isLocked ? '<span style="font-size:14px;">🔒</span>' : cover ? renderPhoto(cover) : `<span style="font-size:10px; color:${c.muted};">${tr('空')}</span>`}
-                    </div>
-                    <span class="truncate" style="flex:1; font-size:13px; font-weight:600; color:${c.text};">${folderName(f)}</span>
-                    ${subLocked ? `<span class="pro-tag">PRO</span>` : ''}
-                    <span class="mono" style="font-size:12px; color:${c.muted};">${count}</span>
-                    <span style="color:${c.muted}; opacity:0.6; font-size:15px;">›</span>
-                  </button>
-                `;
-              }).join('')}
+              ${childFolders.map(renderFolderRow).join('')}
             </div>
           ` : ''}
         </div>
@@ -2073,9 +2142,7 @@
           <div style="display:flex; align-items:center; justify-content:space-between; padding:0 2px; margin-bottom:7px; gap:6px;">
             <span class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.04em;">${gridSectionLabel}</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              ${hasTags ? `
-                <button onclick="clearTags()" style="font-size:11.5px; font-weight:600; color:${c.gold};">${state.lang === 'zh' ? '清除篩選' : 'Clear'}</button>
-              ` : (state.selectMode ? `
+              ${hasTags ? '' : (state.selectMode ? `
                 <span style="font-size:11px; color:${c.gold}; font-weight:600;">${t('swipe_hint')}</span>
               ` : `
                 <button onclick="openImportModal()" class="list-add" style="color:${c.text}; background:${c.surface}; border:1px solid ${c.border};">＋ ${t('import_btn')}</button>
@@ -2084,7 +2151,7 @@
           </div>
           ${filtered.length === 0 ? `
             <div style="padding:44px 16px; text-align:center; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px;">
-              ${state.mediaFilter === 'starred' && !hasTags ? t('no_starred') : state.lang === 'zh' ? '沒有符合條件的照片' : 'No matching photos'}
+              ${hasTags || !['all', 'starred'].includes(state.mediaFilter) ? tr('沒有符合條件的照片') : state.mediaFilter === 'starred' ? t('no_starred') : activeFolder ? tr('這個資料夾還沒有照片') : tr('還沒有照片')}
             </div>
           ` : `
             <div class="grid-stack"><div id="photo-grid" class="grid-photos">
@@ -2111,6 +2178,8 @@
           <span id="select-count-label" class="truncate" style="font-weight:600;">${state.selectedPhotoIds.length > 0 ? t('share_order_hint').replace('{n}', state.selectedPhotoIds.length) : ''}</span>
           <div style="display:flex; gap:8px; flex-shrink:0;">
             <button onclick="openShareSheet()" style="padding:6px 14px; border-radius:10px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
+            <button onclick="openQuickFolderPicker(null)" aria-label="${tr('移至資料夾')}" style="padding:6px 4px; display:flex; align-items:center;">${ICONS.folder}</button>
+            <button onclick="openSelectedTags()" aria-label="${tr('標籤')}" style="padding:6px 4px; display:flex; align-items:center;">${ICONS.tag}</button>
             <button onclick="confirmBulkDelete()" style="padding:6px 8px; border-radius:10px; font-weight:500; color:${c.danger};">${t('delete')}</button>
           </div>
         </div>
@@ -2172,14 +2241,7 @@
       const activeFolder = folders.find(f => f.id === state.activeFolderId);
       const folderActions = activeFolder ? `
         <div style="padding:7px 14px; font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:${c.gold}; background:${secBand};">${tr('資料夾管理')}</div>
-        <button onclick="toggleFolderLock('${activeFolder.id}')" style="width:100%; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid ${c.border}; text-align:left; font-size:12.5px; font-weight:500;">
-          <span>${activeFolder.locked ? tr('取消 Face ID 上鎖') : tr('使用 Face ID 上鎖')}</span>
-          <span style="width:22px; height:22px; border-radius:7px; background:rgba(181,120,90,0.14); color:${c.gold}; display:inline-flex; align-items:center; justify-content:center; font-size:12px;">${activeFolder.locked ? '🔓' : '🔒'}</span>
-        </button>
-        <button onclick="closeAppleMenu(); if(!state.isPro){openPaywall();}else{showToast('已開啟自訂封面選擇');}" style="width:100%; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid ${c.border}; text-align:left; font-size:12.5px;">
-          <span>${tr('自訂封面圖')}</span>
-          ${!state.isPro ? `<span class="pro-tag">PRO</span>` : `<span style="color:#5C7D99; font-size:13px;">▣</span>`}
-        </button>
+        ${renderFolderMenuItems(activeFolder)}
         <div style="height:6px; background:${secBand};"></div>
       ` : '';
 
@@ -2256,20 +2318,16 @@
       if (state.filterReturnTab) { state.tab = state.filterReturnTab; state.filterReturnTab = null; }
       render();
     }
-    function relockFolder(id) { delete state.unlockedFolders[id]; state.activeFolderId = null; showToast('已重新上鎖'); render(); }
+    // Up to the folder above, or back to the page it was opened from
+    function leaveFolder(id) { state.activeFolderId = id; goBackFolder(); }
+    function relockFolder(id) { delete state.unlockedFolders[id]; leaveFolder(id); showToast('已重新上鎖'); }
     function toggleFolderLock(id) {
       const f = folders.find(x => x.id === id);
       if (!f) return;
-      closeAppleMenu();
       f.locked = !f.locked;
-      if (f.locked) {
-        delete state.unlockedFolders[id];
-        state.activeFolderId = null;
-        showToast(tr('已以 Face ID 鎖定「{n}」').replace('{n}', () => state.lang === 'zh' ? f.name : f.nameEn));
-      } else {
-        showToast(tr('已取消「{n}」鎖定').replace('{n}', () => state.lang === 'zh' ? f.name : f.nameEn));
-      }
-      render();
+      if (f.locked) delete state.unlockedFolders[id];
+      if (f.locked && getFolderTreeIds(id).includes(state.activeFolderId)) leaveFolder(id); else render();
+      showToast((f.locked ? tr('已以 Face ID 鎖定「{n}」') : tr('已取消「{n}」鎖定')).replace('{n}', () => folderLabel(f)));
     }
 
     // ====== 2. CAMERA ======
@@ -2418,14 +2476,14 @@
         ? 'doc_scan'
         : captureArtPool[photos.length % captureArtPool.length];
       photos.unshift({
-        id: 'p_new_' + Date.now(),
+        id: newId('p_new_'),
         type: state.cameraMode === 'video' ? 'video' : 'photo',
         duration: state.cameraMode === 'video' ? '0:08' : undefined,
         folderId: state.cameraTargetFolderId,
         tags: [],
         title: state.cameraMode === 'scan' ? '掃描文件' : '新照片',
         titleEn: state.cameraMode === 'scan' ? 'Scanned Doc' : 'New Photo',
-        date: '2026/12/28 19:15',
+        date: timeNow(),
         sizeMB: state.spaceSaver ? 0.8 : 3.2,
         starred: false,
         locationKey: 'daan',
@@ -2438,6 +2496,7 @@
     }
 
     // ====== 3. MAP ======
+    const getMapPhotos = (keepId = null) => getVisiblePhotos().filter(p => p.locationKey === state.selectedMapPin || p.id === keepId);
     function renderMap() {
       const c = ph();
       const dark = state.theme === 'dark';
@@ -2448,8 +2507,10 @@
         { key: 'daan', label: '大安區 · 仁愛路', labelEn: 'Da-an', x: '34%', y: '56%' },
         { key: 'xinyi', label: '信義區 · 松仁路', labelEn: 'Xinyi', x: '62%', y: '50%' },
         { key: 'nangang', label: '南港展覽館', labelEn: 'Nangang', x: '78%', y: '28%' }
-      ];
-      const activeList = visible.filter(p => p.locationKey === state.selectedMapPin);
+      ].filter(pin => visible.some(p => p.locationKey === pin.key));
+      // The photos at the chosen place may all have been deleted or locked: go to one that still has some
+      if (pins.length && !pins.some(x => x.key === state.selectedMapPin)) state.selectedMapPin = pins[0].key;
+      const activeList = getMapPhotos();
       const activePinObj = pins.find(x => x.key === state.selectedMapPin);
 
       return `
@@ -2492,6 +2553,7 @@
             ` : ''}
           </div>
 
+          ${!activePinObj ? `<div style="padding:26px 24px 152px; text-align:center; font-size:12.5px; color:${c.muted};">${tr('還沒有記錄位置的照片')}</div>` : !state.isPro ? '' : `
           <div style="padding:14px 14px 152px; flex:1;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:12.5px;">
               <span style="font-weight:600;">📍 ${state.lang === 'zh' ? activePinObj.label : activePinObj.labelEn}</span>
@@ -2499,12 +2561,12 @@
             </div>
             <div class="grid-3">
               ${activeList.map(p => `
-                <div onclick="openPhotoDetail('${p.id}')" class="square" style="border-radius:12px; border:1px solid ${c.border}; cursor:pointer;">
+                <div onclick="openPhotoDetail('${p.id}')" data-photo-id="${p.id}" class="square" style="border-radius:12px; border:1px solid ${c.border}; cursor:pointer;">
                   ${renderPhoto(p)}
                 </div>
               `).join('')}
             </div>
-          </div>
+          </div>`}
         </div>
       `;
     }
@@ -2563,44 +2625,181 @@
       return getVisiblePhotos().filter(p => p.type === 'video' && p.sizeMB >= 100).sort((a, b) => b.sizeMB - a.sizeMB)[0] || null;
     }
 
+    // One row in any list of folders. Swipe left: Pin and Delete. Hold (or right click): the menu.
+    function renderFolderRow(f, idx = 0) {
+      const c = ph();
+      const subFolders = getSubfolders(f.id), ids = getFolderTreeIds(f.id);
+      const isLocked = f.locked && !state.unlockedFolders[f.id];
+      const count = photos.filter(p => ids.includes(p.folderId) && (isLocked || !isPhotoHiddenByLock(p))).length;
+      const cover = getFolderCover(f);
+      return `
+          <div class="folder-row" data-folder="${f.id}" style="${idx > 0 ? `border-top:1px solid ${c.border};` : ''}">
+            <div class="folder-actions">
+              <button onclick="togglePin('${f.id}')" style="background:#E0912F;">${ICONS.pin}<span>${f.pinned ? tr('取消釘選') : tr('釘選')}</span></button>
+              <button onclick="confirmDeleteFolder('${f.id}')" style="background:#EF4444;">${ICONS.trash}<span>${tr('刪除')}</span></button>
+            </div>
+            <button onclick="openFolder('${f.id}')" style="background:${c.surface};">
+              <div style="width:40px; height:40px; border-radius:9px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center; border:1px solid ${c.border};">
+                ${isLocked
+                  ? `<span style="font-size:15px;">🔒</span>`
+                  : (cover ? renderPhoto(cover) : `<span style="font-size:11px; color:${c.muted};">${tr('空')}</span>`)}
+              </div>
+              <div style="flex:1; min-width:0;">
+                <div class="truncate" style="font-size:13.5px; font-weight:600; color:${c.text};">${folderName(f)}</div>
+                ${subFolders.length > 0 ? `<div style="font-size:11px; color:${c.muted}; margin-top:1px;">${subFolders.length} ${state.lang === 'zh' ? '個子資料夾' : (subFolders.length === 1 ? 'subfolder' : 'subfolders')}</div>` : ''}
+              </div>
+              ${f.parentId && !state.isPro ? `<span class="pro-tag">PRO</span>` : ''}
+              ${f.pinned ? `<span data-pinned style="color:#E0912F; display:flex;">${ICONS.pin}</span>` : ''}
+              ${f.locked && !isLocked ? `<span style="font-size:11.5px; color:${c.gold}; opacity:0.9;">🔓</span>` : ''}
+              <span class="mono" style="font-size:12.5px; color:${c.muted};">${count}</span>
+              <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
+            </button>
+          </div>
+        `;
+    }
+
+    // The same actions in the "…" menu of an open folder and in the menu that appears when a row is held
+    function renderFolderMenuItems(f) {
+      const c = ph(), shut = f.locked && !state.unlockedFolders[f.id];
+      const item = (label, icon, action, { pro = false, danger = false } = {}) => `
+        <button onclick="closeMenus(); ${action}" class="menu-item" style="border-top:1px solid ${c.border}; font-weight:500; ${danger ? `color:${c.danger};` : ''}">
+          <span>${label}</span>${pro && !state.isPro ? '<span class="pro-tag">PRO</span>' : icon}
+        </button>`;
+      return [
+        item(f.pinned ? tr('取消釘選') : tr('釘選在最上面'), ICONS.pin, `togglePin('${f.id}')`),
+        item(tr('重新命名'), ICONS.pencil, `openRenameFolder('${f.id}')`),
+        shut ? '' : item(tr('自訂封面圖'), ICONS.image, `openCoverPicker('${f.id}')`, { pro: true }),
+        item(f.locked ? tr('取消 Face ID 上鎖') : tr('使用 Face ID 上鎖'), ICONS.lock, `toggleFolderLock('${f.id}')`),
+        item(tr('刪除資料夾'), ICONS.trash, `confirmDeleteFolder('${f.id}')`, { danger: true })
+      ].join('');
+    }
+    function closeMenus() {
+      closeAppleMenu();
+      if (!document.getElementById('modal-layer').classList.contains('hidden')) closeModal();
+    }
+    // The row stays where it is, everything behind it blurs, and the menu opens next to it
+    function openFolderMenu(id) {
+      const f = folders.find(x => x.id === id), row = document.querySelector(`#screen-content [data-folder="${id}"]`);
+      if (!f || !row) return;
+      const c = ph(), dark = state.theme === 'dark', items = renderFolderMenuItems(f);
+      const screen = document.getElementById('phone-screen').getBoundingClientRect(), at = row.getBoundingClientRect();
+      const top = at.top - screen.top, left = at.left - screen.left, tall = (items.split('<button').length - 1) * 42;
+      const below = top + at.height + 10 + tall < screen.height - 64;
+      openModal(`
+        <div onclick="closeModal()" style="flex:1; position:relative; background:rgba(20,26,22,0.32); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);">
+          <div class="context-row" style="top:${top}px; left:${left}px; width:${at.width}px;">${renderFolderRow(f)}</div>
+          <div onclick="event.stopPropagation()" id="folder-menu" class="context-menu" style="${below ? `top:${top + at.height + 10}px; transform-origin:20% 0;` : `bottom:${screen.height - top + 10}px; transform-origin:20% 100%;`} left:${left}px; background:${dark ? '#222630' : '#FCFCFD'}; color:${c.text};">${items}</div>
+        </div>
+      `);
+      document.querySelector('#folder-menu button').style.borderTop = 0;
+    }
+
+    function togglePin(id) {
+      const f = folders.find(x => x.id === id);
+      f.pinned = !f.pinned;
+      render();
+      showToast((f.pinned ? tr('已釘選「{n}」') : tr('已取消釘選「{n}」')).replace('{n}', () => folderLabel(f)));
+    }
+    function openRenameFolder(id) {
+      const c = ph(), dark = state.theme === 'dark', f = folders.find(x => x.id === id);
+      openModal(`
+        <div onclick="closeModal()" style="flex:1; background:${dark ? 'rgba(0,0,0,0.68)' : 'rgba(20,26,22,0.48)'}; display:flex; align-items:center; justify-content:center; padding:20px;">
+          <form onclick="event.stopPropagation()" onsubmit="event.preventDefault(); renameFolder('${id}', this.elements[0].value);" style="width:100%; border-radius:24px; padding:20px; background:${dark ? '#222630' : c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
+            <div style="font-size:15px; font-weight:700;">${tr('重新命名資料夾')}</div>
+            <input id="rename-folder" type="text" value="${folderName(f)}" autocomplete="off" enterkeyhint="done" placeholder="${tr('輸入資料夾名稱')}" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
+            <div style="display:flex; gap:8px;">
+              <button type="button" onclick="closeModal()" style="flex:1; padding:10px; border-radius:13px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
+              <button type="submit" style="flex:1; padding:10px; border-radius:13px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">${tr('儲存')}</button>
+            </div>
+          </form>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('rename-folder')?.select(), 60);
+    }
+    function renameFolder(id, text) {
+      const f = folders.find(x => x.id === id), name = text.trim();
+      if (name && name !== folderLabel(f)) f.name = f.nameEn = name; // an empty name keeps the old one
+      closeModal();
+    }
+    function openCoverPicker(id) {
+      if (!state.isPro) { openPaywall(); return; }
+      const c = ph(), f = folders.find(x => x.id === id), ids = getFolderTreeIds(id), now = getFolderCover(f);
+      const list = getVisiblePhotos().filter(p => ids.includes(p.folderId));
+      if (!list.length) { showToast('這個資料夾還沒有照片'); return; }
+      openModal(`
+        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+          <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:15px; font-weight:700;">${tr('選擇封面圖')}</span>
+              <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
+            </div>
+            <div id="cover-choices" class="grid-3">
+              ${list.map(p => `
+                <button onclick="closeModal(); setFolderCover('${id}', '${p.id}')" class="square" style="border-radius:14px; border:2px solid ${p === now ? c.accentBg : 'transparent'};">
+                  ${renderPhoto(p)}
+                  ${p === now ? `<span style="position:absolute; bottom:6px; right:6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${c.accentBg}; color:${c.accentText}; border:1.5px solid #fff;">✓</span>` : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+    function setFolderCover(id, photoId) {
+      const f = folders.find(x => x.id === id);
+      f.coverId = photoId;
+      render();
+      showToast(tr('已設為「{n}」的封面').replace('{n}', () => folderLabel(f)));
+    }
+
+    // Deleting a folder never deletes photos: they move to the folder above, or to Uncategorized
+    function confirmDeleteFolder(id) {
+      const f = folders.find(x => x.id === id), tree = getFolderTreeIds(id), above = folders.find(x => x.id === f.parentId);
+      const some = photos.some(p => tree.includes(p.folderId));
+      let lockedAbove = false;
+      for (let x = above; x; x = folders.find(y => y.id === x.parentId)) lockedAbove = lockedAbove || x.locked;
+      openConfirmSheet({
+        title: tr('要刪除「{n}」資料夾嗎？').replace('{n}', () => folderName(f)),
+        text: [
+          some ? tr('裡面的照片不會刪除，會移到「{n}」。').replace('{n}', () => above ? folderName(above) : tr('未分類')) : tr('資料夾裡沒有照片。'),
+          tree.length > 1 ? tr('子資料夾也會一起刪除。') : '',
+          some && !lockedAbove && folders.some(x => tree.includes(x.id) && x.locked) ? tr('原本上鎖的照片，之後不用解鎖就看得到。') : ''
+        ].join(state.lang === 'zh' ? '' : ' '),
+        yes: tr('刪除資料夾'), onYes: `deleteFolder('${id}')`, onNo: 'closeModal()'
+      });
+    }
+    function deleteFolder(id) {
+      const f = folders.find(x => x.id === id), tree = getFolderTreeIds(id);
+      if (tree.includes(state.activeFolderId)) leaveFolder(id);
+      [...photos, ...state.deletedPhotos.map(d => d.photo)].forEach(p => { if (tree.includes(p.folderId)) p.folderId = f.parentId; });
+      if (tree.includes(state.cameraTargetFolderId)) state.cameraTargetFolderId = f.parentId;
+      folders = folders.filter(x => !tree.includes(x.id));
+      tree.forEach(x => delete state.unlockedFolders[x]);
+      closeModal();
+      showToast(tr('已刪除「{n}」').replace('{n}', () => folderLabel(f)));
+    }
+
+    // Tags are shown as #tag, so "#tag" has to find them too
+    const searchWord = () => state.searchQuery.trim().replace(/^[#＃]\s*/, '').toLowerCase();
+    const matchesOcr = (p, q) => p.ocrText.toLowerCase().includes(q);
+    function searchPhotos(keepId = null) {
+      const q = searchWord();
+      if (!q) return [];
+      const tagText = (id) => { const tg = allTags.find(x => x.id === id); return tg ? tg.zh + ' ' + tg.en : ''; };
+      return getVisiblePhotos().filter(p => p.id === keepId || (state.isPro && matchesOcr(p, q))
+        || [p.title, p.titleEn, p.memo, ...p.tags.map(tagText), p.locationName, EN[p.locationName]].join(' ').toLowerCase().includes(q));
+    }
+
     function renderSearchResults() {
       const c = ph();
+      const dark = state.theme === 'dark';
       const visible = getVisiblePhotos();
-      const q = state.searchQuery.trim().toLowerCase();
-
-      const folderListRow = (f, idx) => {
-        const subFolders = folders.filter(sf => sf.parentId === f.id);
-        const ids = getFolderTreeIds(f.id);
-        const isLocked = f.locked && !state.unlockedFolders[f.id];
-        const count = photos.filter(p => ids.includes(p.folderId) && (isLocked || !isPhotoHiddenByLock(p))).length;
-        const cover = getFolderCover(f);
-        return `
-          <button onclick="openFolder('${f.id}')" style="width:100%; padding:10px 13px; display:flex; align-items:center; gap:11px; text-align:left; ${idx > 0 ? 'border-top:1px solid ' + c.border + ';' : ''}">
-            <div style="width:40px; height:40px; border-radius:9px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center; border:1px solid ${c.border};">
-              ${isLocked
-                ? `<span style="font-size:15px;">🔒</span>`
-                : (cover ? renderPhoto(cover) : `<span style="font-size:11px; color:${c.muted};">${tr('空')}</span>`)}
-            </div>
-            <div style="flex:1; min-width:0;">
-              <div class="truncate" style="font-size:13.5px; font-weight:600; color:${c.text};">${folderName(f)}</div>
-              ${subFolders.length > 0 ? `<div style="font-size:11px; color:${c.muted}; margin-top:1px;">${subFolders.length} ${state.lang === 'zh' ? '個子資料夾' : (subFolders.length === 1 ? 'subfolder' : 'subfolders')}</div>` : ''}
-            </div>
-            ${f.locked ? `<span style="font-size:11.5px; color:${c.gold}; opacity:0.9;">🔒</span>` : ''}
-            <span class="mono" style="font-size:12.5px; color:${c.muted};">${count}</span>
-            <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
-          </button>
-        `;
-      };
+      const q = searchWord();
 
       if (q) {
-        const tagText = (id) => { const tg = allTags.find(x => x.id === id); return tg ? tg.zh + ' ' + tg.en : id; };
-        const matchesOcr = (p) => p.ocrText.toLowerCase().includes(q);
         const folderHits = folders.filter(f => !isPhotoHiddenByLock({ folderId: f.id }) && (f.name + ' ' + f.nameEn).toLowerCase().includes(q));
-        const photoHits = visible.filter(p => {
-          const basicMatch = [p.title, p.titleEn, p.memo, ...p.tags.map(tagText), p.locationName].join(' ').toLowerCase().includes(q);
-          return basicMatch || (state.isPro && matchesOcr(p));
-        });
-        const needsProForOcr = !state.isPro && photoHits.length === 0 && visible.some(matchesOcr);
+        const photoHits = searchPhotos();
+        const needsProForOcr = !state.isPro && photoHits.length === 0 && visible.some(p => matchesOcr(p, q));
 
         return `
         <!-- Search Results: Folders + Photos / OCR -->
@@ -2609,7 +2808,7 @@
             <div>
               <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; margin-bottom:6px; letter-spacing:0.05em;">${t('folders')} · ${folderHits.length}</div>
               <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:16px; overflow:hidden;">
-                ${folderHits.map((f, idx) => folderListRow(f, idx)).join('')}
+                ${folderHits.map(renderFolderRow).join('')}
               </div>
             </div>
           ` : ''}
@@ -2622,10 +2821,10 @@
                 ${needsProForOcr ? `<div style="margin-top:10px;"><button onclick="openPaywall()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">${tr('升級 Pro')}</button></div>` : ''}
               </div>
             ` : photoHits.map(p => {
-              const isOcrHit = state.isPro && matchesOcr(p);
+              const isOcrHit = state.isPro && matchesOcr(p, q);
               return `
                 <div onclick="openPhotoDetail('${p.id}')" style="padding:9px 10px; border-radius:15px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:center; gap:11px; cursor:pointer;">
-                  <div style="width:50px; height:50px; border-radius:11px; overflow:hidden; flex-shrink:0;">${renderPhoto(p)}</div>
+                  <div data-photo-id="${p.id}" style="width:50px; height:50px; border-radius:11px; overflow:hidden; flex-shrink:0;">${renderPhoto(p)}</div>
                   <div style="min-width:0; flex:1;">
                     <div class="truncate" style="font-size:13px; font-weight:600;">${state.lang === 'zh' ? p.title : p.titleEn}</div>
                     <div class="truncate" style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${esc(p.memo || tr(p.locationName))}</div>
@@ -2639,9 +2838,26 @@
         `;
       }
 
-      const rootFolders = folders.filter(f => !f.parentId);
+      const rootFolders = getSubfolders(null);
       const bigVideo = getBigVideo();
+      const views = [
+        ['starred', t('f_starred'), '#E0A22E', '<polygon fill="currentColor" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>', visible.filter(p => p.starred).length],
+        ['uncategorized', t('uncategorized'), dark ? '#D08C69' : '#B5785A', '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>', visible.filter(p => !p.folderId).length],
+        ['video', t('f_video'), dark ? '#B08FAF' : '#8B6B8A', '<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3.5v11L16 14"/>', visible.filter(p => p.type === 'video').length]
+      ];
       return `
+        <!-- Collections that fill themselves, above the folders the user makes -->
+        <div id="quick-views" style="background:${c.surface}; border:1px solid ${c.border}; border-radius:16px; overflow:hidden;">
+          ${views.map(([id, label, color, shapes, count], i) => `
+            <button id="open-${id}" onclick="quickFilter('${id}')" style="width:100%; padding:12px 13px; display:flex; align-items:center; gap:11px; text-align:left; ${i ? `border-top:1px solid ${c.border};` : ''}">
+              <span style="width:40px; display:flex; justify-content:center; flex-shrink:0; color:${color};"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg></span>
+              <span style="flex:1; font-size:13.5px; font-weight:600;">${label}</span>
+              <span class="mono" style="font-size:12.5px; color:${c.muted};">${count}</span>
+              <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
+            </button>
+          `).join('')}
+        </div>
+
         <!-- Style 06 Precision Single-Line Folder List (Unlimited folders without squashing Photo Wall!) -->
         <div>
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; padding:0 2px;">
@@ -2649,38 +2865,8 @@
             <button onclick="openNewFolderModal()" class="list-add" style="color:${c.text}; background:${c.surface}; border:1px solid ${c.border};">＋ ${tr('新增資料夾')}</button>
           </div>
           <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:16px; overflow:hidden;">
-            ${rootFolders.map((f, idx) => folderListRow(f, idx)).join('')}
+            ${rootFolders.map(renderFolderRow).join('')}
           </div>
-        </div>
-
-        <!-- Quick Views -->
-        <button id="open-starred" onclick="quickFilter('starred')" style="width:100%; padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; gap:10px;">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="#E0A22E" stroke="#E0A22E" stroke-width="1.6" stroke-linejoin="round" style="flex-shrink:0;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          <span style="flex:1; font-size:13px; font-weight:600;">${t('f_starred')}</span>
-          <span class="mono" style="font-size:12px; color:${c.muted};">${visible.filter(p => p.starred).length}</span>
-          <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
-        </button>
-        <div class="grid-2">
-          <button onclick="quickFilter('uncategorized')" style="padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; justify-content:space-between;">
-            <div>
-              <div style="font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px;">
-                <span style="width:7px; height:7px; border-radius:999px; background:#B5785A;"></span>
-                <span>${tr('未分類')}</span>
-              </div>
-              <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => !p.folderId).length}${state.lang === 'zh' ? ' 張' : ''}</div>
-            </div>
-            <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
-          </button>
-          <button onclick="quickFilter('video')" style="padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; justify-content:space-between;">
-            <div>
-              <div style="font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px;">
-                <span style="width:7px; height:7px; border-radius:999px; background:#8B6B8A;"></span>
-                <span>${tr('影片')}</span>
-              </div>
-              <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => p.type === 'video').length}${state.lang === 'zh' ? ' 支' : ''}</div>
-            </div>
-            <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
-          </button>
         </div>
 
         <!-- Smart Storage Cleanup -->
@@ -2779,7 +2965,7 @@
           <button onclick="openPaywall()" style="width:100%; text-align:left; padding:16px; border-radius:16px; background:linear-gradient(135deg, #212226, #111113); color:#F5F5F7; border:1px solid rgba(181,120,90,0.42); display:flex; align-items:center; justify-content:space-between;">
             <div>
               <div style="font-size:13px; font-weight:700; color:#D89F80;">Shotfile Pro</div>
-              <div style="font-size:12px; opacity:0.86; margin-top:3px;">${state.isPro ? tr('已啟用終身版') : tr('早鳥終身版 NT$490')}</div>
+              <div style="font-size:12px; opacity:0.86; margin-top:3px;">${state.isPro ? proPlanName() : tr('早鳥終身版 NT$490')}</div>
             </div>
             <span style="opacity:0.75;">→</span>
           </button>
@@ -2827,6 +3013,66 @@
     }
 
     // ====== Interactions ======
+    // Folder rows: swipe left shows Pin and Delete, holding a row opens its menu
+    (function initFolderRows() {
+      const content = document.getElementById('screen-content'), WIDTH = 148;
+      let finger = null, swallow = false;
+      const openRow = () => content.querySelector('.folder-row.open');
+      const letGo = (f) => { clearTimeout(f.timer); f.row.classList.remove('pressing'); };
+      content.addEventListener('touchstart', (e) => {
+        if (finger) { letGo(finger); finger = null; }
+        const row = e.target.closest('.folder-row'), open = openRow();
+        swallow = !!open && !e.target.closest('.folder-row.open .folder-actions'); // that tap only puts the row back
+        if (open && open !== row) { open.classList.remove('open'); return; }
+        if (!row || e.touches.length !== 1 || e.target.closest('.folder-actions')) return;
+        const { identifier, clientX: x, clientY: y } = e.touches[0];
+        finger = { id: identifier, row, main: row.lastElementChild, x, y, from: open ? -WIDTH : 0, at: 0, speed: 0, time: e.timeStamp, on: false, held: false };
+        if (open) return;
+        row.classList.add('pressing');
+        const f = finger;
+        f.timer = setTimeout(() => { f.held = true; row.classList.remove('pressing'); openFolderMenu(row.dataset.folder); }, 450);
+      }, { passive: true });
+      content.addEventListener('touchmove', (e) => {
+        const f = finger, touch = f && [...e.touches].find(t => t.identifier === f.id);
+        if (!touch) return;
+        if (f.held) { if (e.cancelable) e.preventDefault(); return; }
+        const dx = touch.clientX - f.x, dy = touch.clientY - f.y;
+        if (!f.on) {
+          if (Math.hypot(dx, dy) < 8) return;
+          letGo(f);
+          if (e.touches.length > 1 || Math.abs(dy) > Math.abs(dx) || (dx > 0 && !f.from)) { finger = null; return; }
+          f.on = true; f.x = touch.clientX; f.at = f.from;
+          f.row.classList.add('dragging');
+        }
+        if (e.cancelable) e.preventDefault();
+        const x = f.from + touch.clientX - f.x, dt = e.timeStamp - f.time;
+        if (dt > 0) f.speed = f.speed * 0.4 + (x - f.at) / dt * 0.6;
+        f.at = x; f.time = e.timeStamp;
+        f.main.style.transform = `translate3d(${x > 0 ? 0 : x < -WIDTH ? -WIDTH + (x + WIDTH) * 0.25 : x}px, 0, 0)`;
+      }, { passive: false });
+      const lifted = (e) => {
+        const f = finger;
+        if (!f || ![...e.changedTouches].some(t => t.identifier === f.id)) return;
+        finger = null;
+        letGo(f);
+        if (f.held) { if (e.cancelable) e.preventDefault(); return; } // no click on what the menu now covers
+        if (!f.on) { if (f.from) f.row.classList.remove('open'); return; }
+        f.row.classList.remove('dragging');
+        f.row.classList.toggle('open', e.type === 'touchend' && (f.speed < -0.3 || (f.at < -WIDTH / 2 && f.speed < 0.3)));
+        f.main.getBoundingClientRect(); // start the slide from under the finger
+        f.main.style.transform = '';
+      };
+      content.addEventListener('touchend', lifted, { passive: false });
+      content.addEventListener('touchcancel', lifted, { passive: false });
+      content.addEventListener('click', (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+      content.addEventListener('contextmenu', (e) => {
+        const row = e.target.closest('.folder-row');
+        if (!row) return;
+        e.preventDefault();
+        if (!finger) openFolderMenu(row.dataset.folder); // right click; a finger is handled above
+      });
+    })();
+
     // Settings and Recently Deleted go back to the screen they were opened from
     function goBackPage() {
       const from = state.tab === 'settings' && state.settingsReturn;
@@ -2836,7 +3082,9 @@
     }
     function switchTab(name) {
       const settingsFrom = ['library', 'map'].includes(state.tab)
-        ? { tab: state.tab, activeFolderId: state.activeFolderId, mediaFilter: state.mediaFilter, filterReturnTab: state.filterReturnTab } : null;
+        ? { tab: state.tab, activeFolderId: state.activeFolderId, mediaFilter: state.mediaFilter, filterReturnTab: state.filterReturnTab, selectedTags: [...state.selectedTags] } : null;
+      // A filter chosen inside a folder, or a view opened from the folder page, ends there: "Photos" shows everything again
+      if (state.tab === 'library' && name !== 'library' && (state.activeFolderId || state.filterReturnTab)) { state.mediaFilter = 'all'; state.selectedTags = []; }
       if (name === 'library' && state.tab === 'library') {
         state.activeFolderId = null;
         state.mediaFilter = 'all';
@@ -2861,6 +3109,7 @@
       if (!state.selectMode) state.selectedPhotoIds = [];
       render();
     }
+    function finishSelecting() { state.selectMode = false; state.selectedPhotoIds = []; }
     function openFolder(id) {
       const f = folders.find(x => x.id === id);
       if (!f) return;
@@ -2883,6 +3132,8 @@
       } else {
         state.activeFolderId = null;
         state.tab = state.folderReturnTab || 'folders';
+        state.mediaFilter = 'all';
+        state.selectedTags = [];
       }
       render();
     }
@@ -3112,10 +3363,8 @@
     // Starts at the left edge; inside folders, Settings and Recently Deleted it may start anywhere.
     function getBackStep() {
       const layer = document.getElementById('modal-layer');
-      if (!layer.classList.contains('hidden')) {
-        const viewer = layer.querySelector(':scope > [data-viewer]');
-        return viewer && !document.getElementById('sheet-layer') ? { go: closeModal, viewer, edgeOnly: true } : null;
-      }
+      // Looking at a photo: sideways only goes to the next one, pulling it down closes it
+      if (!layer.classList.contains('hidden') || document.querySelector('.folder-row.open')) return null;
       if (!document.getElementById('apple-menu-popover').classList.contains('hidden')) return null;
       if (state.tab === 'camera') return state.cameraFolderMenuOpen ? null : { go: () => switchTab('library'), edgeOnly: true };
       if (state.tab === 'settings' || state.tab === 'deleted') return { go: goBackPage };
@@ -3137,21 +3386,17 @@
       const page = document.createElement('div'), dim = document.createElement('div');
       page.className = 'back-page';
       dim.className = 'back-dim';
-      let old = null;
-      if (step.viewer) page.append(step.viewer);
-      else {
-        old = container.cloneNode(false);
-        old.removeAttribute('id');
-        old.append(...container.childNodes);
-        page.append(old);
-        page.style.paddingTop = container.offsetTop + 'px';
-        page.style.background = screen.style.background;
-      }
-      // Folders and Settings slide under the tab bar; the camera and the viewer cover it
-      page.style.zIndex = dim.style.zIndex = step.viewer ? 56 : wasCamera ? 31 : 29;
-      const under = step.viewer || wasCamera ? null : container;
+      const old = container.cloneNode(false);
+      old.removeAttribute('id');
+      old.append(...container.childNodes);
+      page.append(old);
+      page.style.paddingTop = container.offsetTop + 'px';
+      page.style.background = screen.style.background;
+      // Folders and Settings slide under the tab bar; the camera covers it
+      page.style.zIndex = dim.style.zIndex = wasCamera ? 31 : 29;
+      const under = wasCamera ? null : container;
       screen.append(dim, page);
-      if (old) old.scrollTop = scrollTop;
+      old.scrollTop = scrollTop;
       step.go();
       strip.style.backgroundColor = stripColor;
 
@@ -3175,7 +3420,6 @@
             if (under) under.style.transform = under.style.transition = '';
             backSwipe = null;
             if (leave) { syncStatusStrip(); return; }
-            if (step.viewer) { openPhotoDetail(step.viewer.dataset.viewer, step.viewer.dataset.fromCamera === 'true'); return; }
             Object.assign(state, keep);
             render();
             container.scrollTop = scrollTop;
@@ -3206,9 +3450,9 @@
         if (e.touches.length !== 1 || backSwipe) return;
         const touch = e.touches[0], x = touch.clientX - screen.getBoundingClientRect().left, edge = x <= EDGE;
         const step = getBackStep();
+        // In a Safari tab a swipe from the outermost edge would leave the site; this keeps it for the app
+        if (x <= 12 && (step || e.target.closest('[data-stage]')) && e.cancelable && !document.documentElement.classList.contains('standalone') && !e.target.closest('button, input, textarea, label')) e.preventDefault();
         if (!step || (!edge && (step.edgeOnly || !e.target.closest('#screen-content') || e.target.closest('input, textarea') || scrollsSideways(e.target)))) return;
-        // In a Safari tab the same swipe would leave the site; this keeps the outermost edge for the app
-        if (x <= 12 && e.cancelable && !document.documentElement.classList.contains('standalone') && !e.target.closest('button, input, textarea, label')) e.preventDefault();
         track = { step, edge, x: touch.clientX, y: touch.clientY, dx: 0, speed: 0, at: e.timeStamp, swipe: null };
       }, { passive: false });
       screen.addEventListener('touchmove', (e) => {
@@ -3387,19 +3631,29 @@
       const title = forever
         ? (items.length === 1 ? tr('要永久刪除這個項目嗎？') : tr('要永久刪除這 {n} 個項目嗎？'))
         : (items.length === 1 ? tr('要刪除這個項目嗎？') : tr('要刪除這 {n} 個項目嗎？'));
-      openSheet(`
-        <div onclick="${onCancel}" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
-          <div onclick="event.stopPropagation()" class="sheet-scroll" role="alertdialog" aria-labelledby="delete-confirm-title" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; text-align:center;">
+      openConfirmSheet({
+        title: title.replace('{n}', items.length), text: forever ? tr('刪除後無法復原。') : tr('會移至「最近刪除」，30 天內可復原。'),
+        yes: forever ? tr('永久刪除') : tr('刪除'), onYes: onConfirm, onNo: onCancel,
+        top: `
             <div style="display:flex; justify-content:center; align-items:center; gap:6px;">
               ${items.slice(0, 5).map(p => `<div style="width:46px; height:46px; border-radius:10px; overflow:hidden; border:1px solid ${c.border};">${renderPhoto(p)}</div>`).join('')}
               ${items.length > 5 ? `<span class="mono" style="font-size:12px; color:${c.muted};">+${items.length - 5}</span>` : ''}
-            </div>
+            </div>`
+      });
+    }
+    // onYes / onNo are inline handlers, title and text are HTML
+    function openConfirmSheet({ title, text, yes, onYes, onNo, top = '' }) {
+      const c = ph();
+      openSheet(`
+        <div onclick="${onNo}" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+          <div onclick="event.stopPropagation()" class="sheet-scroll" role="alertdialog" aria-labelledby="delete-confirm-title" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; text-align:center;">
+            ${top}
             <div>
-              <div id="delete-confirm-title" style="font-size:15px; font-weight:700;">${title.replace('{n}', items.length)}</div>
-              <div style="font-size:12px; color:${c.muted}; margin-top:4px;">${forever ? tr('刪除後無法復原。') : tr('會移至「最近刪除」，30 天內可復原。')}</div>
+              <div id="delete-confirm-title" style="font-size:15px; font-weight:700;">${title}</div>
+              <div style="font-size:12px; line-height:1.5; color:${c.muted}; margin-top:4px; text-wrap:balance;">${text}</div>
             </div>
-            <button onclick="${onConfirm}" style="width:100%; padding:13px; border-radius:14px; background:#EF4444; color:#fff; font-size:13.5px; font-weight:600;">${forever ? tr('永久刪除') : tr('刪除')}</button>
-            <button onclick="${onCancel}" style="width:100%; padding:13px; border-radius:14px; background:${c.surface2}; font-size:13.5px; font-weight:500;">${tr('取消')}</button>
+            <button onclick="${onYes}" style="width:100%; padding:13px; border-radius:14px; background:#EF4444; color:#fff; font-size:13.5px; font-weight:600;">${yes}</button>
+            <button onclick="${onNo}" style="width:100%; padding:13px; border-radius:14px; background:${c.surface2}; font-size:13.5px; font-weight:500;">${tr('取消')}</button>
           </div>
         </div>
       `);
@@ -3450,12 +3704,12 @@
     }
 
     // The new folder starts in the folder you are looking at; the list below the name can change that.
-    // photoId: opened from "Move to Folder", so the photo goes into the new folder.
+    // photoId: opened from "Move to Folder", so that photo goes into the new folder; 'selected' means every selected photo.
     function openNewFolderModal(fromCamera = false, photoId = null) {
       const here = !fromCamera && !photoId && state.tab === 'library' ? state.activeFolderId : null;
       if (here && !state.isPro) { openPaywall(); return; }
       const c = ph();
-      const cancel = photoId ? `openQuickFolderPicker('${photoId}', ${fromCamera})` : 'closeSheet()';
+      const cancel = photoId ? `openQuickFolderPicker(${photoId === 'selected' ? null : `'${photoId}'`}, ${fromCamera})` : 'closeSheet()';
       const place = (id, depth, icon, name) => {
         const needsPro = id && !state.isPro;
         return `
@@ -3468,7 +3722,7 @@
       const dark = state.theme === 'dark';
       openSheet(`
         <div onclick="${cancel}" style="flex:1; background:${dark ? 'rgba(0,0,0,0.68)' : 'rgba(20,26,22,0.48)'}; display:flex; align-items:center; justify-content:center; padding:20px;">
-          <div onclick="event.stopPropagation()" style="width:100%; border-radius:24px; padding:20px; background:${dark ? '#222630' : c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
+          <form onclick="event.stopPropagation()" onsubmit="event.preventDefault(); createNewFolder(${fromCamera}, ${photoId ? `'${photoId}'` : null});" style="width:100%; border-radius:24px; padding:20px; background:${dark ? '#222630' : c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="font-size:15px; font-weight:700;">${tr('新增資料夾')}</div>
             <input id="new-folder-name" type="text" placeholder="${tr('輸入資料夾名稱')}" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
             <div>
@@ -3483,10 +3737,10 @@
               <input id="new-folder-lock" type="checkbox" style="width:17px; height:17px; accent-color:${c.accentBg};" />
             </label>
             <div style="display:flex; gap:8px;">
-              <button onclick="${cancel}" style="flex:1; padding:10px; border-radius:13px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
-              <button onclick="createNewFolder(${fromCamera}, ${photoId ? `'${photoId}'` : null})" style="flex:1; padding:10px; border-radius:13px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">${tr('建立')}</button>
+              <button type="button" onclick="${cancel}" style="flex:1; padding:10px; border-radius:13px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
+              <button type="submit" style="flex:1; padding:10px; border-radius:13px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">${tr('建立')}</button>
             </div>
-          </div>
+          </form>
         </div>
       `);
       const list = document.getElementById('new-folder-places'), chosen = list.querySelector('input:checked').parentElement;
@@ -3499,14 +3753,13 @@
       const parentId = document.querySelector('#new-folder-places input:checked').value || null;
       const parent = folders.find(f => f.id === parentId);
       const here = state.tab === 'library' ? state.activeFolderId : null;
-      const newId = 'f_' + Date.now();
-      folders.push({ id: newId, parentId, name, nameEn: name, locked, coverId: null });
+      const id = newId('f_');
+      folders.push({ id, parentId, name, nameEn: name, locked, coverId: null });
       if (photoId) {
-        assignPhotoFolder(photoId, newId, fromCamera);
-        showToast(tr('已移至「{n}」').replace('{n}', name));
+        assignPhotoFolder(photoId === 'selected' ? null : photoId, id, fromCamera);
         return;
       }
-      if (fromCamera) state.cameraTargetFolderId = newId;
+      if (fromCamera) state.cameraTargetFolderId = id;
       closeModal();
       if (parent && parentId !== here) showToast(tr('已新增至「{n}」').replace('{n}', state.lang === 'zh' ? parent.name : parent.nameEn));
     }
@@ -3518,9 +3771,8 @@
     ];
     function importPhotos(removeOriginals) {
       const folderId = state.tab === 'library' ? state.activeFolderId : null;
-      const stamp = Date.now();
-      photos.unshift(...importSamples.map((x, i) => ({
-        id: `p_import_${stamp}_${i}`, type: 'photo', folderId, tags: [],
+      photos.unshift(...importSamples.map(x => ({
+        id: newId('p_import_'), type: 'photo', folderId, tags: [],
         title: x.title, titleEn: x.titleEn,
         date: '2026/12/28 18:30', sizeMB: 2.4, starred: false,
         locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
@@ -3558,10 +3810,7 @@
       openModal(`
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
-            <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="font-size:15px; font-weight:700;">${tr('移除暫存照片')}</span>
-              <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
-            </div>
+            <div style="font-size:15px; font-weight:700;">${tr('移除暫存照片')}</div>
             <div style="font-size:12px; color:${c.muted};">${tr('僅自 iPhone「照片」移除，App 內原檔將完整保留。')}</div>
             <div class="grid-2">
               ${items.map(p => `
@@ -3595,10 +3844,7 @@
       openModal(`
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
-            <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="font-size:15px; font-weight:700;">${tr('整理相似照片')}</span>
-              <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
-            </div>
+            <div style="font-size:15px; font-weight:700;">${tr('整理相似照片')}</div>
             <div class="grid-3">
               ${state.dupGroup.map(d => `
                 <button onclick="toggleDupCheck('${d.id}')" style="text-align:left; border-radius:14px; overflow:hidden; border:2px solid ${d.checkedDelete ? '#EF4444' : (d.sharpest ? c.gold : c.border)}; position:relative;">
@@ -3624,7 +3870,7 @@
     }
     function confirmDupDelete() {
       const removed = state.dupGroup.filter(d => d.checkedDelete);
-      state.dupFreedMB = removed.reduce((sum, d) => sum + d.sizeMB, 0);
+      state.dupFreedMB = Math.max(0, state.dupFreedMB) + removed.reduce((sum, d) => sum + d.sizeMB, 0);
       state.dupGroup = state.dupGroup.filter(d => !d.checkedDelete);
       state.deletedPhotos.unshift(...removed.map(d => ({
         photo: { id: 'dup_' + d.id, type: 'photo', folderId: null, title: '相似照片 ' + d.id.slice(1), titleEn: 'Similar photo ' + d.id.slice(1), art: d.art },
@@ -3641,10 +3887,7 @@
       openModal(`
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
-            <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="font-size:15px; font-weight:700;">${tr('檢視大型影片')}</span>
-              <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
-            </div>
+            <div style="font-size:15px; font-weight:700;">${tr('檢視大型影片')}</div>
             <div style="border-radius:16px; border:1px solid ${c.border}; background:${c.surface2}; padding:10px; display:flex; align-items:center; gap:12px;">
               <div style="width:76px; height:76px; border-radius:12px; overflow:hidden; flex-shrink:0;">${renderPhoto(vid)}</div>
               <div style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
@@ -3662,9 +3905,10 @@
       `);
     }
 
-    // Photos you can swipe through: same order as the grid, never those in locked folders
+    // Photos you can swipe through: the ones on the screen the photo was opened from, never those in locked folders
     function getDetailPhotos(id, fromCamera) {
-      const list = (!fromCamera && state.tab === 'library') ? getFilteredPhotos(id) : getVisiblePhotos();
+      const from = fromCamera ? null : { library: getFilteredPhotos, map: getMapPhotos, folders: searchPhotos }[state.tab];
+      const list = from ? from(id) : [];
       return list.some(x => x.id === id) ? list : getVisiblePhotos();
     }
 
@@ -3731,7 +3975,7 @@
       };
 
       // ---- Down and up
-      const tileOf = (id) => document.querySelector(`#photo-grid [data-photo-id="${id}"]`);
+      const tileOf = (id) => document.querySelector(`#screen-content [data-photo-id="${id}"]`);
       // Brings the grid behind the photo up to date and scrolls to its tile, which stays empty while the photo is out
       const showGrid = (id) => {
         render();
@@ -3813,14 +4057,14 @@
         finger = null;
         if (!stage || e.touches.length !== 1 || backSwipe) return;
         const { identifier, clientX: x, clientY: y } = e.touches[0];
-        finger = { id: identifier, stage, x, y, edge: x - stage.getBoundingClientRect().left <= 28, width: stage.clientWidth, way: null, at: 0, shown: 0, speed: 0, time: e.timeStamp };
+        finger = { id: identifier, stage, x, y, width: stage.clientWidth, way: null, at: 0, shown: 0, speed: 0, time: e.timeStamp };
       }, { passive: true });
       layer.addEventListener('touchmove', (e) => {
         const f = finger, touch = f && [...e.touches].find(x => x.identifier === f.id);
         if (!touch) return;
         if (!f.way) {
           const dx = touch.clientX - f.x, dy = touch.clientY - f.y, sideways = Math.abs(dx) >= Math.abs(dy);
-          if (e.touches.length > 1 || (sideways && f.edge && dx > 6)) { finger = null; return; } // from the left edge, right is "back"
+          if (e.touches.length > 1) { finger = null; return; }
           if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
           f.way = sideways ? 'x' : 'y';
           if (sideways) {
@@ -3914,8 +4158,8 @@
       const nextId = idx !== -1 && idx < siblings.length - 1 ? siblings[idx + 1].id : null;
       const folderObj = folders.find(f => f.id === p.folderId);
       const folderLabel = folderObj ? folderName(folderObj) : t('uncategorized');
-      const parts = p.date.split(' ');
-      const dateStr = parts[0] ? (state.lang === 'zh' ? parts[0].replace(/^2026\//, '').replace('/', '月') + '日' : formatScrubDate(parts[0]).replace(/ .*/, ' ') + +parts[0].split('/')[2]) : p.date;
+      const parts = p.date.split(' '), [year, month, day] = parts[0].split('/').map(Number), thisYear = year === new Date().getFullYear();
+      const dateStr = state.lang === 'zh' ? `${thisYear ? '' : year + '年'}${month}月${day}日` : `${formatScrubDate(parts[0]).split(' ')[0]} ${day}${thisYear ? '' : ', ' + year}`;
       const timeStr = parts[1] || '';
       const glassPill = VIEWER_GLASS;
 
@@ -3929,16 +4173,13 @@
             </button>
 
             <!-- Center: Date/Time + Quick Folder Pill (Like iPhone, evolved for Work!) -->
-            <button onclick="openQuickFolderPicker('${id}', ${fromCamera})" style="flex:1; max-width:196px; padding:6px 14px; border-radius:999px; ${glassPill} display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0;">
+            <button onclick="openQuickFolderPicker('${id}', ${fromCamera})" aria-label="Move to Folder" style="flex:1; max-width:220px; padding:6px 14px; border-radius:999px; ${glassPill} display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0;">
               <span style="font-size:12.5px; font-weight:600; line-height:1.2;">${dateStr} <span style="font-weight:400; opacity:0.75;">${timeStr}</span></span>
-              <span class="truncate" style="font-size:10.5px; color:#E5C185; max-width:165px; margin-top:1px;">📁 ${folderLabel} ▾</span>
+              <span class="truncate" style="font-size:10.5px; color:#E5C185; max-width:188px; margin-top:1px;">📁 ${folderLabel} ▾</span>
             </button>
 
-            <!-- Right: All Albums Jump (Stacked Photos Icon) + More (...) -->
-            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-              <button onclick="closeModal(); switchTab('library');" aria-label="All Albums" title="${t('tab_library')}" style="width:40px; height:40px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center;">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="12" rx="2.5"/><path d="M7 7V5.5A2.5 2.5 0 0 1 9.5 3h9A2.5 2.5 0 0 1 21 5.5v9A2.5 2.5 0 0 1 18.5 17H17"/></svg>
-              </button>
+            <!-- Right: More (...) -->
+            <div style="flex-shrink:0;">
               <button onclick="openPhotoMoreMenu('${id}', ${fromCamera})" aria-label="More" style="width:40px; height:40px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center; font-size:18px; letter-spacing:1px;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
               </button>
@@ -3971,16 +4212,13 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
             </button>
 
-            <!-- Center Unified Glass Pill: Star | Info & Memo | Quick Folder Assign -->
+            <!-- Center Unified Glass Pill: Star | Info & Memo (the folder is at the top) -->
             <div style="height:46px; padding:0 18px; border-radius:999px; ${glassPill} display:flex; align-items:center; gap:26px;">
               <button onclick="toggleStar('${id}', ${fromCamera})" aria-label="Star" style="color:${p.starred ? '#FBBF24' : '#FFFFFF'}; display:flex; align-items:center; justify-content:center;">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="${p.starred ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
               </button>
               <button onclick="openPhotoInfoSheet('${id}', ${fromCamera})" aria-label="Info" style="display:flex; align-items:center; justify-content:center;">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="16" x2="12" y2="11.5"/><circle cx="12" cy="8.2" r="0.8" fill="currentColor"/></svg>
-              </button>
-              <button onclick="openQuickFolderPicker('${id}', ${fromCamera})" aria-label="Move to Folder" style="color:${p.folderId ? '#E5C185' : '#FFFFFF'}; display:flex; align-items:center; justify-content:center;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
               </button>
             </div>
 
@@ -3996,23 +4234,27 @@
       if (cur) strip.scrollLeft += cur.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - cur.offsetWidth) / 2;
     }
 
+    // id: the photo on the screen; null: every selected photo
     function openQuickFolderPicker(id, fromCam = false) {
-      const p = photos.find(x => x.id === id);
+      const ids = id ? [id] : state.selectedPhotoIds;
+      const places = new Set(photos.filter(x => ids.includes(x.id)).map(x => x.folderId));
+      const at = places.size === 1 ? [...places][0] : undefined; // the ✓, when they are all in the same place
       const c = ph();
+      const back = id ? `openPhotoDetail('${id}', ${fromCam})` : 'closeModal()', who = id ? `'${id}'` : null;
       openSheet(`
-        <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+        <div onclick="${back}" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:10px; font-size:13px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:15px; font-weight:700;">${tr('移至資料夾')}</span>
-              <button onclick="openPhotoDetail('${id}', ${fromCam})" style="color:${c.muted};">✕</button>
+              <span style="font-size:15px; font-weight:700;">${ids.length > 1 ? tr('將 {n} 個項目移至資料夾').replace('{n}', ids.length) : tr('移至資料夾')}</span>
+              <button onclick="${back}" style="color:${c.muted};">✕</button>
             </div>
-            <button onclick="openNewFolderModal(${fromCam}, '${id}')" style="width:100%; padding:12px 14px; border-radius:14px; border:1px dashed ${c.border}; color:${c.gold}; text-align:left; font-weight:600;">＋ ${tr('新增資料夾')}</button>
-            <button onclick="assignPhotoFolder('${id}', null, ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${!p.folderId?600:400};">
-              <span>${tr('未分類')}</span><span>${!p.folderId ? '✓' : ''}</span>
+            <button onclick="openNewFolderModal(${fromCam}, ${who || "'selected'"})" style="width:100%; padding:12px 14px; border-radius:14px; border:1px dashed ${c.border}; color:${c.gold}; text-align:left; font-weight:600;">＋ ${tr('新增資料夾')}</button>
+            <button onclick="assignPhotoFolder(${who}, null, ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${at === null ? 600 : 400};">
+              <span>${tr('未分類')}</span><span>${at === null ? '✓' : ''}</span>
             </button>
-            ${getFolderTree().filter(({ f }) => state.isPro || !f.parentId || f.id === p.folderId).map(({ f, depth }) => `
-              <button onclick="assignPhotoFolder('${id}', '${f.id}', ${fromCam})" style="width:100%; padding:12px 14px; padding-left:${14 + depth * 22}px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${p.folderId===f.id?600:400};">
-                <span>${f.locked ? '🔒 ' : f.parentId ? '↳ ' : '📁 '}${folderName(f)}</span><span>${p.folderId===f.id ? '✓' : ''}</span>
+            ${getFolderTree().filter(({ f }) => state.isPro || !f.parentId || f.id === at).map(({ f, depth }) => `
+              <button onclick="assignPhotoFolder(${who}, '${f.id}', ${fromCam})" style="width:100%; padding:12px 14px; padding-left:${14 + depth * 22}px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; gap:8px; font-weight:${at === f.id ? 600 : 400};">
+                <span class="truncate">${f.locked ? '🔒 ' : f.parentId ? '↳ ' : '📁 '}${folderName(f)}</span><span>${at === f.id ? '✓' : ''}</span>
               </button>
             `).join('')}
           </div>
@@ -4020,9 +4262,13 @@
       `);
     }
     function assignPhotoFolder(id, fid, fromCam) {
-      const p = photos.find(x => x.id === id);
-      if (p) p.folderId = fid;
-      openPhotoDetail(id, fromCam);
+      const ids = id ? [id] : state.selectedPhotoIds, to = folders.find(f => f.id === fid);
+      const moved = photos.filter(p => ids.includes(p.id) && p.folderId !== fid);
+      moved.forEach(p => { p.folderId = fid; });
+      // A photo that went into a locked folder can no longer be shown
+      if (id && !isPhotoHiddenByLock(photos.find(p => p.id === id))) openPhotoDetail(id, fromCam);
+      else { if (!id) finishSelecting(); closeModal(); }
+      if (moved.length) showToast(tr('已移至「{n}」').replace('{n}', () => to ? folderLabel(to) : tr('未分類')));
     }
     function toggleStar(id, fromCam) { const p = photos.find(x => x.id === id); if (p) p.starred = !p.starred; openPhotoDetail(id, fromCam); }
     function deleteSinglePhoto(id) { removePhotos([id]); closeModal(); showToast('已移至最近刪除'); }
@@ -4030,24 +4276,20 @@
     function openPhotoMoreMenu(id, fromCam = false) {
       const c = ph();
       const folder = folders.find(f => f.id === photos.find(p => p.id === id)?.folderId);
-      const folderLabel = folder ? folderName(folder) : tr('未分類');
       openSheet(`
         <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end; padding:16px 16px 32px;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:22px; overflow:hidden; border:1px solid ${c.border}; background:${c.surface}; color:${c.text}; font-size:13px;">
-            <button onclick="openQuickFolderPicker('${id}', ${fromCam})" style="width:100%; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid ${c.border}; font-weight:500;">
-              <span style="flex-shrink:0;">${tr('移至資料夾')}</span>
-              <span class="truncate" style="font-weight:400; color:${c.muted};">${folderLabel} ›</span>
-            </button>
             <button onclick="openMarkupEditor('${id}', ${fromCam})" style="width:100%; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; font-weight:500;">
               <span>${tr('標示與馬賽克')}</span>
               <span class="pro-tag">PRO</span>
             </button>
-            <button onclick="state.shareIds=['${id}']; tempBridgeSelected();" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
-              ${tr('暫存至系統「照片」')}
-            </button>
             <button onclick="closeSheet(); showToast('已儲存至系統「照片」');" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
               ${tr('匯出至系統「照片」')}
             </button>
+            ${folder ? `
+            <button onclick="closeSheet(); if (state.isPro) setFolderCover('${folder.id}', '${id}'); else openPaywall();" style="width:100%; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; font-weight:500;">
+              <span>${tr('設為資料夾封面')}</span><span class="pro-tag">PRO</span>
+            </button>` : ''}
             <button onclick="openPhotoDetail('${id}', ${fromCam})" style="width:100%; padding:14px 16px; text-align:center; font-weight:600; color:${c.muted};">${tr('取消')}</button>
           </div>
         </div>
@@ -4316,7 +4558,7 @@
       const c = ph();
       openSheet(`
         <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
-          <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px; font-size:12.5px;">
+          <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px; font-size:12.5px;">
             <div style="width:38px; height:4px; border-radius:999px; margin:0 auto; background:${c.muted}; opacity:0.3;"></div>
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:15px; font-weight:700;">${state.lang === 'zh' ? p.title : p.titleEn}</span>
@@ -4327,13 +4569,11 @@
               <textarea oninput="updateMemo('${id}', this.value)" rows="2" placeholder="${tr('輸入備註…')}" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:12.5px; outline:none;">${esc(p.memo)}</textarea>
             </div>
             <div>
-              <div style="font-weight:600; color:${c.muted}; margin-bottom:6px;">${tr('標籤')}</div>
-              <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                ${allTags.map(tg => {
-                  const has = p.tags.includes(tg.id);
-                  return `<button onclick="togglePhotoTag('${id}','${tg.id}', ${fromCam})" style="padding:5px 11px; border-radius:999px; font-size:12px; background:${has ? c.accentBg : c.surface2}; color:${has ? c.accentText : c.text};">#${state.lang === 'zh' ? tg.zh : tg.en}</button>`;
-                }).join('')}
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-weight:600; color:${c.muted};">${tr('標籤')}</span>
+                <button onclick="openTagManager(() => openPhotoInfoSheet('${id}', ${fromCam}))" style="padding:4px 0 4px 16px; font-weight:600; color:${c.gold};">${tr('編輯標籤')}</button>
               </div>
+              ${renderTagPicker([id], () => openPhotoInfoSheet(id, fromCam))}
             </div>
             <div style="padding:11px 13px; border-radius:12px; background:${c.surface2}; display:flex; justify-content:space-between; align-items:center;">
               <span>📍 ${tr(p.locationName)}</span>
@@ -4344,12 +4584,130 @@
       `);
     }
     function updateMemo(id, v) { const p = photos.find(x => x.id === id); if (p) p.memo = v; }
-    function togglePhotoTag(id, tg, fromCam) {
-      const p = photos.find(x => x.id === id);
-      if (!p) return;
-      const i = p.tags.indexOf(tg);
-      if (i === -1) p.tags.push(tg); else p.tags.splice(i, 1);
-      openPhotoInfoSheet(id, fromCam);
+
+    // ====== Tags ======
+    const cleanTagName = (v) => [...v.replace(/^[#＃\s]+/, '').replace(/\s+/g, ' ').trim()].slice(0, 20).join('');
+    const findTag = (name) => allTags.find(tg => [tg.zh, tg.en].some(n => n.toLowerCase() === name.toLowerCase()));
+    // Returns the tag with this name, made now if there is none yet
+    function addTag(text) {
+      const name = cleanTagName(text);
+      if (!name) return null;
+      let tg = findTag(name);
+      if (!tg) allTags.push(tg = { id: newId('tag_'), zh: name, en: name });
+      return tg;
+    }
+
+    // The tags of one photo, or of every selected photo together. show() draws the sheet again after a change.
+    let tagTarget = { ids: [], show: () => {} };
+    const taggedPhotos = () => photos.filter(p => tagTarget.ids.includes(p.id));
+    function renderTagPicker(ids, show) {
+      tagTarget = { ids, show };
+      const c = ph(), list = taggedPhotos();
+      return `
+              <div id="tag-picker" style="display:flex; flex-wrap:wrap; gap:6px;">
+                ${allTags.map(tg => {
+                  const n = list.filter(p => p.tags.includes(tg.id)).length, all = n > 0 && n === list.length;
+                  return `<button onclick="togglePickedTag('${tg.id}')" aria-pressed="${all ? 'true' : n ? 'mixed' : 'false'}" style="padding:5px 11px; border-radius:999px; font-size:12px; border:1px ${n && !all ? 'dashed' : 'solid'} ${n ? c.accentBg : c.surface2}; background:${all ? c.accentBg : c.surface2}; color:${all ? c.accentText : c.text};">#${tagName(tg)}${n && !all ? ` ${n}` : ''}</button>`;
+                }).join('')}
+                <input id="tag-add" type="text" maxlength="24" enterkeyhint="done" autocomplete="off" placeholder="＋ ${tr('新增標籤')}" onchange="addPickedTag(this)" style="width:106px; padding:5px 11px; border-radius:999px; font-size:12px; border:1px dashed ${c.border}; background:transparent; color:${c.text}; outline:none;" />
+              </div>`;
+    }
+    function togglePickedTag(id) {
+      const list = taggedPhotos(), all = list.every(p => p.tags.includes(id));
+      list.forEach(p => { p.tags = p.tags.filter(x => x !== id); if (!all) p.tags.push(id); });
+      tagTarget.show();
+    }
+    function addPickedTag(input) {
+      const tg = addTag(input.value);
+      input.value = '';
+      if (!tg) return;
+      taggedPhotos().forEach(p => { if (!p.tags.includes(tg.id)) p.tags.push(tg.id); });
+      // Not at once: the tap that ended the typing may still be on its way to a button in this sheet
+      setTimeout(() => { if (input.isConnected) tagTarget.show(); }, 40);
+    }
+    function openSelectedTags() {
+      const c = ph(), ids = [...state.selectedPhotoIds];
+      openModal(`
+        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+          <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px; font-size:12.5px;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:15px; font-weight:700;">${(ids.length === 1 ? tr('1 個項目的標籤') : tr('{n} 個項目的標籤')).replace('{n}', ids.length)}</span>
+              <button onclick="openTagManager(openSelectedTags)" style="padding:4px 0 4px 16px; font-weight:600; color:${c.gold};">${tr('編輯標籤')}</button>
+            </div>
+            ${renderTagPicker(ids, openSelectedTags)}
+            <button onclick="finishSelecting(); closeModal();" style="width:100%; padding:12px; border-radius:14px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">${t('done')}</button>
+          </div>
+        </div>
+      `);
+    }
+
+    // Add, rename and delete tags. back() is where closing it leads.
+    let leaveTagManager = () => closeSheet();
+    function openTagManager(back = () => closeSheet()) {
+      leaveTagManager = back;
+      const c = ph(), visible = getVisiblePhotos();
+      openSheet(`
+        <div onclick="leaveTagManager()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+          <div id="tag-manager" onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px; font-size:13px;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:15px; font-weight:700;">${tr('編輯標籤')}</span>
+              <button onclick="leaveTagManager()" style="padding:4px 0 4px 16px; font-weight:600; color:${c.gold};">${t('done')}</button>
+            </div>
+            <form onsubmit="event.preventDefault(); addManagedTag(this);" style="display:flex; gap:8px;">
+              <input type="text" maxlength="24" enterkeyhint="done" autocomplete="off" aria-label="${tr('新增標籤')}" placeholder="${tr('輸入新標籤名稱')}" style="flex:1; min-width:0; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
+              <button type="submit" style="padding:10px 16px; border-radius:12px; background:${c.accentBg}; color:${c.accentText}; font-weight:600; flex-shrink:0;">${tr('新增')}</button>
+            </form>
+            ${allTags.length ? `
+              <div style="border-radius:14px; border:1px solid ${c.border}; background:${c.surface2}; overflow:hidden;">
+                ${allTags.map((tg, i) => `
+                  <div data-tag="${tg.id}" style="display:flex; align-items:center; gap:4px; padding-left:13px; ${i ? `border-top:1px solid ${c.border};` : ''}">
+                    <span style="color:${c.muted};">#</span>
+                    <input type="text" value="${tagName(tg)}" maxlength="24" enterkeyhint="done" autocomplete="off" aria-label="${tr('標籤名稱')}" onchange="renameTag('${tg.id}', this)" onkeydown="if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) this.blur()" style="flex:1; min-width:0; padding:12px 0; border:0; background:transparent; color:${c.text}; font-size:13.5px; font-weight:500; outline:none;" />
+                    <span class="mono" style="font-size:12px; color:${c.muted};">${visible.filter(p => p.tags.includes(tg.id)).length}</span>
+                    <button onclick="confirmDeleteTag('${tg.id}')" aria-label="${tr('刪除標籤')}" style="padding:12px 13px 12px 10px; color:${c.danger}; display:flex;">${ICONS.trash}</button>
+                  </div>
+                `).join('')}
+              </div>
+              <div style="font-size:11.5px; color:${c.muted};">${tr('點標籤名稱就能改名，照片上的標籤會一起更新。')}</div>
+            ` : `<div style="padding:18px; text-align:center; color:${c.muted};">${tr('還沒有標籤')}</div>`}
+          </div>
+        </div>
+      `);
+    }
+    function addManagedTag(form) {
+      const name = cleanTagName(form.elements[0].value);
+      if (!name) return;
+      const old = findTag(name);
+      if (old) showToast(tr('已經有「#{n}」了').replace('{n}', () => state.lang === 'zh' ? old.zh : old.en));
+      else { addTag(name); render(); }
+      openTagManager(leaveTagManager);
+      if (!old) document.querySelector('#tag-manager [data-tag]:last-child').scrollIntoView({ block: 'nearest' });
+    }
+    function renameTag(id, input) {
+      const tg = allTags.find(x => x.id === id), name = cleanTagName(input.value), same = name && findTag(name);
+      const shown = state.lang === 'zh' ? tg.zh : tg.en;
+      if (same && same !== tg) showToast(tr('已經有「#{n}」了').replace('{n}', () => name));
+      if (!name || name === shown || (same && same !== tg)) { input.value = shown; return; }
+      tg.zh = tg.en = input.value = name;
+      render();
+    }
+    function confirmDeleteTag(id) {
+      const tg = allTags.find(x => x.id === id);
+      openConfirmSheet({
+        title: tr('要刪除「#{n}」標籤嗎？').replace('{n}', () => tagName(tg)), text: tr('會從所有照片上拿掉這個標籤，照片不會刪除。'),
+        yes: tr('刪除標籤'), onYes: `deleteTag('${id}')`, onNo: 'openTagManager(leaveTagManager)'
+      });
+    }
+    function deleteTag(id) {
+      const i = allTags.findIndex(x => x.id === id);
+      if (i < 0) return;
+      const [tg] = allTags.splice(i, 1);
+      // Also from photos in Recently Deleted, so it does not come back with them
+      [...photos, ...state.deletedPhotos.map(d => d.photo)].forEach(p => { if (p.tags) p.tags = p.tags.filter(x => x !== id); });
+      state.selectedTags = state.selectedTags.filter(x => x !== id);
+      render();
+      openTagManager(leaveTagManager);
+      showToast(tr('已刪除「#{n}」標籤').replace('{n}', () => state.lang === 'zh' ? tg.zh : tg.en));
     }
 
     const getShareIds = () => state.shareIds || state.selectedPhotoIds;
@@ -4435,10 +4793,12 @@
     function openSingleShare(id) { state.shareIds = [id]; openShareSheet(); }
     function tempBridgeSelected() {
       getShareIds().forEach(id => { if (!state.tempPhotoIds.includes(id)) state.tempPhotoIds.push(id); });
+      if (!state.shareIds) finishSelecting();
       closeSheet(); showToast('已暫存至系統「照片」'); render();
     }
     function finishShare(ch) {
       if (ch === 'ZIP' && !state.isPro) { openPaywall(); return; }
+      if (!state.shareIds) finishSelecting();
       closeSheet();
       showToast(ch === '剪貼簿' ? tr('已拷貝照片') : tr('已透過 {n} 分享').replace('{n}', tr(ch)));
     }
@@ -4446,17 +4806,17 @@
     function captureVideoFrame(id, fromCam = false) {
       const vid = photos.find(x => x.id === id);
       if (!vid) return;
-      const newId = 'p_frame_' + Date.now();
+      const frameId = newId('p_frame_');
       photos.unshift({
-        id: newId, type: 'photo', folderId: vid.folderId, tags: [...vid.tags],
+        id: frameId, type: 'photo', folderId: vid.folderId, tags: [...vid.tags],
         title: vid.title + '（擷取）', titleEn: vid.titleEn + ' (Frame)',
-        date: '2026/12/28 19:45', sizeMB: 2.1, starred: false,
+        date: vid.date, sizeMB: 2.1, // the moment that was filmed, so it sits next to its video starred: false,
         locationKey: vid.locationKey, locationName: vid.locationName,
-        memo: '自影片擷取之單幀畫面', ocrText: vid.ocrText, art: 'studio_desk'
+        memo: tr('自影片擷取之單幀畫面'), ocrText: vid.ocrText, art: vid.art === 'video_expo' ? 'expo_still' : vid.art
       });
-      if (state.markups[id]) state.markups[newId] = state.markups[id];
+      if (state.markups[id]) state.markups[frameId] = state.markups[id];
       showToast('已擷取畫面並存為照片');
-      openPhotoDetail(newId, fromCam);
+      openPhotoDetail(frameId, fromCam);
     }
 
     function openBackupModal() {
@@ -4506,6 +4866,7 @@
       `);
     }
 
+    const proPlanName = () => state.proPlan === 'yearly' ? tr('已啟用年度方案') : tr('已啟用終身版');
     function openPaywall() {
       const c = ph();
       const dark = state.theme === 'dark';
@@ -4657,7 +5018,7 @@
             </div>
 
             <!-- Horizontal Visual Feature Showcase Carousel -->
-            <div class="no-scrollbar" style="display:flex; gap:10px; overflow-x:auto; margin:0 -16px; padding:2px 16px 4px;">
+            <div class="no-scrollbar" style="flex-shrink:0; display:flex; gap:10px; overflow-x:auto; margin:0 -16px; padding:2px 16px 4px;">
               ${showcaseCards.map(sc => `
                 <div style="width:228px; flex-shrink:0; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; padding:10px; display:flex; flex-direction:column; gap:8px; box-shadow:0 8px 22px rgba(0,0,0,${dark?0.24:0.06});">
                   ${sc.visual}
@@ -4687,8 +5048,8 @@
               `).join('')}
             </div>
 
-            <!-- Pricing Plans -->
-            <div style="display:flex; flex-direction:column; gap:9px; padding-top:2px;">
+            <!-- Pricing Plans (not for someone who already paid) -->
+            ${state.isPro ? '' : `<div style="display:flex; flex-direction:column; gap:9px; padding-top:2px;">
               <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="width:100%; text-align:left; padding:13px 14px; border-radius:18px; background:${isLife ? cardGlow : c.surface}; border:2px solid ${isLife ? c.gold : c.border}; position:relative; transition:all .15s;">
                 <span style="position:absolute; top:-10px; right:12px; padding:2.5px 9px; border-radius:999px; font-size:10px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 3px 10px rgba(181,120,90,0.35);">${tr('早鳥優惠 · 省 NT$200')}</span>
                 <div style="display:flex; align-items:center; gap:10px;">
@@ -4714,7 +5075,7 @@
                   <div class="mono" style="font-size:15.5px; font-weight:700; flex-shrink:0;">NT$290 <span style="font-size:10.5px; font-weight:400; color:${c.muted};">${tr('/ 年')}</span></div>
                 </div>
               </button>
-            </div>
+            </div>`}
           </div>
 
           <!-- Anchored Bottom Conversion Dock -->
@@ -4724,11 +5085,12 @@
               <span>·</span>
               <span>🚫 ${tr('零廣告免帳號')}</span>
               <span>·</span>
-              <span>⚡ ${tr('立即解鎖全部功能')}</span>
+              <span>⚡ ${state.isPro ? tr('已解鎖全部功能') : tr('立即解鎖全部功能')}</span>
             </div>
-            <button onclick="state.isPro=true; closeSheet(); showToast('已解鎖 Shotfile Pro'); render();" style="width:100%; padding:14px; border-radius:16px; font-size:14px; font-weight:700; background:linear-gradient(135deg, #C98C6D 0%, #A96B4D 100%); color:#FFFFFF; box-shadow:0 8px 22px rgba(181,120,90,0.38);">
+            ${state.isPro ? `<div style="padding:14px; border-radius:16px; text-align:center; font-size:14px; font-weight:700; border:1px solid ${c.border};">✓ ${proPlanName()}</div>` : `
+            <button onclick="state.isPro=true; state.proPlan=state.paywallPlan; closeSheet(); showToast('已解鎖 Shotfile Pro'); render();" style="width:100%; padding:14px; border-radius:16px; font-size:14px; font-weight:700; background:linear-gradient(135deg, #C98C6D 0%, #A96B4D 100%); color:#FFFFFF; box-shadow:0 8px 22px rgba(181,120,90,0.38);">
               ${isLife ? tr('以 NT$490 永久解鎖') : tr('開始 7 天免費試用')}
-            </button>
+            </button>`}
             <div style="text-align:center; font-size:11px; color:${c.muted};">${tr('恢復購買 · 隱私權政策')}</div>
           </div>
         </div>
@@ -4782,13 +5144,13 @@
     }
     function demoMultiTag() {
       state.tab = 'library'; state.activeFolderId = null;
-      state.selectedTags = ['場勘', 'CBCT']; state.tagMode = 'AND';
+      state.selectedTags = allTags.slice(0, 2).map(tg => tg.id); state.tagMode = 'AND';
       state.mediaFilter = 'all'; state.selectMode = false; state.selectedPhotoIds = [];
       closeModal(); render();
     }
     function demoMap() { state.isPro = true; state.tab = 'map'; closeModal(); render(); }
     function demoOCR() { state.isPro = true; state.tab = 'folders'; state.searchQuery = 'Planmeca'; closeModal(); render(); }
-    function demoMarkup() { state.isPro = true; state.tab = 'library'; closeModal(); render(); openMarkupEditor('p3'); }
+    function demoMarkup() { state.isPro = true; state.tab = 'library'; closeModal(); const p = getVisiblePhotos()[0]; if (p) openMarkupEditor(p.id); }
 
     loadPrefs();
     applyThemePref();
