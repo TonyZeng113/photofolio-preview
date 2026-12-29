@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <!-- Not black-translucent: that puts the page behind the status bar, and iOS 26+ then blurs the top of it.
+       iPhone reads this when the icon is added to the home screen, so a change needs the icon added again. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Shotfile!" />
   <title>Shotfile! — 工作相簿互動試用版</title>
   <style>
@@ -176,7 +178,7 @@
         display: block;
         position: fixed;
         top: 0; left: 0; right: 0;
-        height: var(--safe-top);
+        height: max(var(--safe-top), 16px); /* iOS ignores very thin elements */
         z-index: 60;
         background-color: var(--app-bg);
       }

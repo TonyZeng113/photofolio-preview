@@ -44,6 +44,7 @@
 | 計算資料夾內容用 `getFolderTreeIds(id)` | 涵蓋所有層級的子資料夾 |
 | 新增介面文字時用 `tr('中文')`，並在 `EN` 補上英文 | 否則切到英文時會混到中文 |
 | `#status-strip` 要維持固定、滿版、不透明，不可移除或包進其他容器 | iOS 26 起，主畫面開啟的 App 頂端少了它就會被系統模糊 |
+| 狀態列樣式維持 `default`，不可改回 `black-translucent` | 內容延伸到狀態列底下，iOS 26 起就會被模糊；改動後要重新加入主畫面才生效 |
 | 頂端留白用 `var(--safe-top)`，浮動操作列的位置用 `var(--bar-bottom)`，不寫死數字 | 否則會被瀏海或相機按鈕擋住 |
 | 切換深淺色用 `setThemePref()`，不直接改 `state.theme` | 使用者可能選「跟隨系統」 |
 | 看照片時跳出的選單用 `openSheet()` / `closeSheet()`，不用 `openModal()` / `closeModal()` | 照片要留在背景，關掉後回到同一張 |

@@ -315,6 +315,14 @@ const results = [];
       return bad; });
     return { ok: !r.length, info: r.slice(0, 3).join(' | ') || 'ok' };
   });
+  T('home screen: page starts below the status bar, so iOS has nothing to blur', async p => {
+    await p.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })); await (await p.context().newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 34 } }); await p.setViewportSize({ width: 390, height: 797 }); await p.reload();
+    const r = await p.evaluate(() => { const strip = document.getElementById('status-strip'), bad = [];
+      const look = name => { const b = strip.getBoundingClientRect(); if (b.top !== 0 || b.width !== 390 || b.height < 16 || document.elementFromPoint(195, 2) !== strip) bad.push(`${name}: strip ${b.width}x${b.height}`); for (const e of document.querySelectorAll('#phone-screen button')) { const q = e.getBoundingClientRect(); if (q.width && q.bottom > 0 && q.top < b.height && q.top >= 0 && !e.closest('.no-scrollbar .photo-tile')) bad.push(`${name}: ${e.innerText.trim() || e.ariaLabel}@${Math.round(q.top)}`); } };
+      for (const x of ['library', 'folders', 'map', 'settings', 'deleted', 'camera']) { switchTab(x); look(x); } switchTab('library'); openPhotoDetail('p1'); look('viewer'); openPaywall(); look('paywall'); closeModal(); openOnboarding(); look('onboarding'); closeModal();
+      return { bad, style: document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content, bottom: Math.round(document.getElementById('phone-screen').getBoundingClientRect().bottom) }; });
+    return { ok: !r.bad.length && r.style === 'default' && r.bottom === 797, info: JSON.stringify(r) };
+  });
   T('home screen: nothing to tap sits under the status bar, app reaches the bottom', async p => {
     await home(p);
     const r = await p.evaluate(() => {
