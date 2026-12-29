@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Shotfile! 拍檔 — 品牌識別規範與 App Icon 提案（Brand CI）</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <style>
     *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     :root {
@@ -419,9 +421,9 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    let selectedId = '01';
+    let selectedId = '02';
     let hsMode = 'light';
-    const favs = new Set();
+    const favs = new Set(['02']);
 
     let _svgUid = 0;
     const uid = (p) => `${p}_${++_svgUid}`;
@@ -451,7 +453,7 @@
     const iconsData = [
       {
         id: '01',
-        badge: '★ 首推・最平衡直覺',
+        badge: '經典檔案夾',
         name: '快門檔案夾',
         en: 'Shutter Folder',
         desc: '黑曜精密底色＋鈦銀幾何資料夾，中央鑲嵌相機鏡頭光圈，右上角點亮一顆赤銅快門燈。深色模式採高亮度拉絲銀資料夾配深鈦金屬底，絕不被黑底吃掉。',
@@ -479,7 +481,7 @@
       },
       {
         id: '02',
-        badge: '辨識度最強',
+        badge: '★ 已定案・官方 Icon',
         name: '取景驚嘆號',
         en: 'Aperture Bang (!)',
         desc: '把 Shotfile! 的「!」化為超級符號：四個相機對焦角標框住極簡豎條與下方赤銅色實體快門圓點。深色模式強化金屬底階與銀白角標亮度，夜間桌面依然超銳利。',

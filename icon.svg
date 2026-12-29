@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    .bg-light { display: block; }
+    .bg-dark { display: none; }
+    .corner { stroke: #111113; opacity: 0.36; }
+    .bar { fill: #111113; }
+    .dot { fill: #B5785A; }
+    @media (prefers-color-scheme: dark) {
+      .bg-light { display: none; }
+      .bg-dark { display: block; }
+      .corner { stroke: #C8CDD8; opacity: 0.72; }
+      .bar { fill: #FFFFFF; }
+      .dot { fill: #EA9F78; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="dp" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3A3E4A"/>
+      <stop offset="100%" stop-color="#1E2128"/>
+    </linearGradient>
+    <linearGradient id="dr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+    </linearGradient>
+  </defs>
+  <rect class="bg-light" width="120" height="120" rx="27" fill="#EAEBED"/>
+  <g class="bg-dark">
+    <rect width="120" height="120" rx="27" fill="url(#dp)"/>
+    <rect x="1.5" y="1.5" width="117" height="117" rx="25.5" fill="none" stroke="url(#dr)" stroke-width="2.2"/>
+  </g>
+  <g class="corner" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M24 39 V25 H38"/>
+    <path d="M82 25 H96 V39"/>
+    <path d="M96 81 V95 H82"/>
+    <path d="M38 95 H24 V81"/>
+  </g>
+  <rect class="bar" x="52" y="29" width="16" height="40" rx="8"/>
+  <circle class="dot" cx="60" cy="85" r="9.8"/>
+</svg>
