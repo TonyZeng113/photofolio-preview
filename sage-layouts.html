@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PhotoFolio — 靜謐鼠尾草綠 × 10 種排版提案</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang TC", "Noto Sans TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: #E9EDE7;
+      color: #1E2620;
+      overflow-x: hidden;
+      transition: background .2s, color .2s;
+    }
+    body.dark-page { background: #0E120F; color: #ECF0EC; }
+    button { font-family: inherit; cursor: pointer; border: none; background: transparent; color: inherit; padding: 0; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .page { max-width: 1240px; margin: 0 auto; padding: 26px 18px 88px; }
+
+    /* Hero */
+    .hero { max-width: 780px; margin-bottom: 22px; }
+    .eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: #5F7464; margin-bottom: 8px;
+    }
+    body.dark-page .eyebrow { color: #8CA893; }
+    .hero h1 {
+      font-size: clamp(23px, 4vw, 33px); font-weight: 700; letter-spacing: -0.03em;
+      margin: 0 0 10px; line-height: 1.22;
+    }
+    .hero p {
+      font-size: 14px; color: #5B675E; margin: 0; line-height: 1.65;
+    }
+    body.dark-page .hero p { color: #8C9A8F; }
+
+    /* Palette & Mode Bar */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 24px;
+      padding: 14px 16px; border-radius: 20px;
+      background: #FAFBF9; border: 1px solid rgba(30,38,32,0.08);
+      box-shadow: 0 8px 24px rgba(30,38,32,0.04);
+    }
+    body.dark-page .toolbar {
+      background: #1A201B; border-color: rgba(228,236,229,0.09);
+    }
+    .swatches { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .swatch {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px 4px 5px; border-radius: 999px;
+      background: #F2F4F1; font-size: 10.5px; color: #4A574D;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+    body.dark-page .swatch { background: #232C25; color: #B7C8BA; }
+    .swatch-dot { width: 13px; height: 13px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.14); }
+
+    .mode-seg {
+      display: inline-flex; padding: 3px; border-radius: 12px;
+      background: #E4EAE2;
+    }
+    body.dark-page .mode-seg { background: #232C25; }
+    .mode-seg button {
+      padding: 6px 13px; border-radius: 9px; font-size: 12px; font-weight: 600;
+      color: #5A685D; transition: all .15s;
+    }
+    body.dark-page .mode-seg button { color: #8C9A8F; }
+    .mode-seg button.active { background: #5F7464; color: #FFFFFF; }
+    body.dark-page .mode-seg button.active { background: #7A9480; color: #0F1410; }
+
+    /* Showcase Grid */
+    .lookbook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 24px;
+    }
+    @media (max-width: 420px) { .lookbook-grid { grid-template-columns: 1fr; } }
+
+    .style-card {
+      background: #FAFBF9;
+      border: 1px solid rgba(30,38,32,0.08);
+      border-radius: 26px;
+      padding: 18px;
+      display: flex; flex-direction: column; gap: 13px;
+      box-shadow: 0 10px 30px rgba(30,38,32,0.05);
+      transition: transform .2s, box-shadow .2s;
+    }
+    body.dark-page .style-card {
+      background: #1A201B; border-color: rgba(228,236,229,0.09);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .style-card:hover { transform: translateY(-2px); box-shadow: 0 18px 42px rgba(30,38,32,0.09); }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .style-num { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #5F7464; }
+    body.dark-page .style-num { color: #8CA893; }
+    .style-name { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+    .style-en { font-size: 12px; color: #728075; font-weight: 500; }
+    body.dark-page .style-en { color: #8C9A8F; }
+    .fav-btn {
+      width: 34px; height: 34px; border-radius: 999px;
+      border: 1px solid rgba(30,38,32,0.10);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0; transition: all .15s;
+    }
+    body.dark-page .fav-btn { border-color: rgba(228,236,229,0.14); }
+    .fav-btn.liked { background: #5F7464; color: #FFFFFF; border-color: #5F7464; }
+
+    .style-desc { font-size: 12.5px; color: #5B675E; line-height: 1.55; margin: 0; }
+    body.dark-page .style-desc { color: #95A398; }
+
+    /* Phone Frame */
+    .phone-frame {
+      width: 100%;
+      aspect-ratio: 9 / 17.6;
+      max-height: 580px;
+      border-radius: 36px;
+      padding: 8px;
+      background: #1B1F1C;
+      box-shadow: 0 18px 40px rgba(20,28,22,0.18);
+      position: relative;
+      cursor: pointer;
+    }
+    .phone-inner {
+      width: 100%; height: 100%;
+      border-radius: 29px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      position: relative;
+    }
+    .p-status {
+      padding: 10px 18px 6px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px; font-weight: 600; flex-shrink: 0;
+    }
+    .p-island { width: 68px; height: 18px; border-radius: 999px; background: #000; }
+    .p-body { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+    .card-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 2px; font-size: 11.5px; color: #728075;
+    }
+    body.dark-page .card-foot { color: #8C9A8F; }
+    .zoom-btn {
+      font-size: 12px; font-weight: 600; color: #3B4A3E;
+      padding: 6px 13px; border-radius: 999px; background: #E4EAE2;
+    }
+    body.dark-page .zoom-btn { background: #232E26; color: #B7C8BA; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(14, 18, 15, 0.8);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px;
+    }
+    .lightbox.hidden { display: none; }
+    .lb-box {
+      width: 100%; max-width: 420px; max-height: 94dvh;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .lb-head {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      color: #fff; font-size: 14px; font-weight: 600;
+    }
+    .lb-close {
+      width: 34px; height: 34px; border-radius: 999px; background: rgba(255,255,255,0.16);
+      color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .lb-phone {
+      width: 344px; max-width: 100%; height: 690px; max-height: 82dvh;
+      border-radius: 44px; padding: 10px; background: #1B1F1C;
+      border: 2px solid rgba(255,255,255,0.16);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    }
+
+    /* Favorites Dock */
+    .fav-dock {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #1E2620; color: #FAFBF9;
+      padding: 10px 18px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 500;
+      box-shadow: 0 14px 36px rgba(18,26,20,0.34);
+      display: flex; align-items: center; gap: 10px; z-index: 80;
+      max-width: 92vw;
+    }
+    .fav-dock.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="hero">
+      <div class="eyebrow">STYLE 05 PALETTE × 10 LAYOUT ARCHETYPES</div>
+      <h1>靜謐鼠尾草綠 × 10 種排版提案</h1>
+      <p>統一鎖定你選的 <strong>05 號「靜謐鼠尾草綠（Sage Calm）」</strong>低飽和色票，完整套進 10 種截然不同的資料夾與相簿排版，讓你專心比較<strong>哪一種架構、留白與操作感最順眼</strong>。上方還能一鍵切換「淺色霧綠／深霧松林」對照！</p>
+    </div>
+
+    <div class="toolbar">
+      <div id="palette-bar" class="swatches"></div>
+      <div class="mode-seg">
+        <button id="btn-light" class="active" onclick="setMode('light')">淺色霧綠</button>
+        <button id="btn-dark" onclick="setMode('dark')">深霧松林</button>
+      </div>
+    </div>
+
+    <div id="grid" class="lookbook-grid"></div>
+  </div>
+
+  <div id="lightbox" class="lightbox hidden" onclick="closeZoom()">
+    <div class="lb-box" onclick="event.stopPropagation()">
+      <div class="lb-head">
+        <span id="lb-title"></span>
+        <button class="lb-close" onclick="closeZoom()">✕</button>
+      </div>
+      <div id="lb-phone" class="lb-phone"></div>
+    </div>
+  </div>
+
+  <div id="fav-dock" class="fav-dock hidden"></div>
+
+  <script>
+    let mode = 'light';
+    const favorites = new Set();
+
+    function tok() {
+      const dark = mode === 'dark';
+      return {
+        dark,
+        bg: dark ? '#121613' : '#F2F4F1',
+        bg2: dark ? '#161C18' : '#E9EFE7',
+        surface: dark ? '#1A201B' : '#FAFBF9',
+        soft: dark ? '#232C25' : '#E4EAE2',
+        softText: dark ? '#B7C8BA' : '#3B4A3E',
+        border: dark ? 'rgba(228,236,229,0.09)' : 'rgba(30,38,32,0.08)',
+        text: dark ? '#ECF0EC' : '#1E2620',
+        muted: dark ? '#8C9A8F' : '#728075',
+        accent: dark ? '#7A9480' : '#5F7464',
+        accentText: dark ? '#0F1410' : '#FFFFFF',
+        glass: dark ? 'rgba(24,30,26,0.78)' : 'rgba(250,251,249,0.82)',
+        glassBorder: dark ? 'rgba(228,236,229,0.14)' : 'rgba(255,255,255,0.9)',
+        gold: dark ? '#C9AE82' : '#9D8259',
+        swatches: dark
+          ? ['#121613', '#1A201B', '#232C25', '#ECF0EC', '#7A9480']
+          : ['#F2F4F1', '#FAFBF9', '#E4EAE2', '#1E2620', '#5F7464']
+      };
+    }
+
+    function photoArt(kind) {
+      const arts = {
+        clinic_arch: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <defs>
+            <linearGradient id="ca1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E2E6DF"/><stop offset="100%" stop-color="#C1C9BE"/></linearGradient>
+            <linearGradient id="ca2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5F7F3"/><stop offset="100%" stop-color="#CFD6CC"/></linearGradient>
+          </defs>
+          <rect width="240" height="240" fill="url(#ca1)"/>
+          <polygon points="0,0 148,0 120,240 0,240" fill="url(#ca2)" opacity="0.72"/>
+          <rect x="136" y="42" width="66" height="118" rx="4" fill="#7C8A7E" opacity="0.4"/>
+          <rect x="44" y="96" width="84" height="106" rx="10" fill="#F0F3EE"/>
+          <rect x="64" y="64" width="44" height="58" rx="8" fill="#323C35"/>
+          <circle cx="86" cy="92" r="11" fill="#6B7F70"/>
+          <line x1="0" y1="196" x2="240" y2="196" stroke="#5A695E" stroke-width="1" opacity="0.32"/>
+        </svg>`,
+        white_chair: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <defs><linearGradient id="wc1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ECF0EA"/><stop offset="100%" stop-color="#CBD4C9"/></linearGradient></defs>
+          <rect width="240" height="240" fill="url(#wc1)"/>
+          <rect x="0" y="0" width="240" height="135" fill="#F6F8F5" opacity="0.65"/>
+          <ellipse cx="122" cy="186" rx="76" ry="18" fill="#92A194" opacity="0.35"/>
+          <path d="M54 156 Q120 112 186 146 L172 178 Q120 156 68 178 Z" fill="#FAFBF9"/>
+          <rect x="150" y="44" width="12" height="92" rx="6" fill="#465449"/>
+          <circle cx="122" cy="60" r="22" fill="#FAFBF9" stroke="#5F7464" stroke-width="2"/>
+          <circle cx="122" cy="60" r="8" fill="#C9B48E"/>
+        </svg>`,
+        cbct_dark: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <defs><linearGradient id="cd1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2B362E"/><stop offset="100%" stop-color="#141A16"/></linearGradient></defs>
+          <rect width="240" height="240" fill="url(#cd1)"/>
+          <circle cx="165" cy="68" r="78" fill="#5F7464" opacity="0.24"/>
+          <rect x="84" y="38" width="72" height="164" rx="14" fill="#232C26" stroke="#4D5E52" stroke-width="1.5"/>
+          <rect x="98" y="60" width="44" height="36" rx="6" fill="#D5DDD3" opacity="0.9"/>
+          <circle cx="120" cy="138" r="20" fill="#161C18" stroke="#7A9480" stroke-width="2"/>
+          <circle cx="120" cy="138" r="7" fill="#C9AE82"/>
+        </svg>`,
+        blueprint: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <rect width="240" height="240" fill="#D5DFD8"/>
+          <path d="M0 60 H240 M0 120 H240 M0 180 H240 M60 0 V240 M120 0 V240 M180 0 V240" stroke="#FFFFFF" stroke-width="0.8" opacity="0.45"/>
+          <rect x="36" y="42" width="168" height="156" rx="4" fill="#F6F8F5" opacity="0.9"/>
+          <path d="M58 84 H182 M58 148 H150 M116 84 V172" stroke="#4F6354" stroke-width="2.5"/>
+          <circle cx="116" cy="148" r="11" fill="#4F6354"/>
+          <circle cx="116" cy="148" r="4" fill="#DCE5DD"/>
+        </svg>`,
+        spec_sheet: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <rect width="240" height="240" fill="#DFE3DC"/>
+          <rect x="38" y="24" width="164" height="192" rx="4" fill="#FAFBF9"/>
+          <rect x="58" y="48" width="72" height="10" rx="2" fill="#232D26"/>
+          <rect x="58" y="72" width="124" height="5" rx="2" fill="#9AA89C"/>
+          <rect x="58" y="86" width="102" height="5" rx="2" fill="#C4CEC5"/>
+          <line x1="58" y1="110" x2="182" y2="110" stroke="#E2E7E0"/>
+          <rect x="58" y="126" width="54" height="54" rx="6" fill="#CED8CE"/>
+          <rect x="124" y="128" width="58" height="6" rx="2" fill="#5F7464"/>
+          <rect x="124" y="144" width="42" height="6" rx="2" fill="#A2B0A4"/>
+          <rect x="124" y="160" width="52" height="6" rx="2" fill="#A2B0A4"/>
+        </svg>`,
+        metal_plate: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <defs><linearGradient id="mp1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8B968D"/><stop offset="100%" stop-color="#5B665D"/></linearGradient></defs>
+          <rect width="240" height="240" fill="#273029"/>
+          <rect x="28" y="64" width="184" height="112" rx="10" fill="url(#mp1)"/>
+          <rect x="46" y="88" width="96" height="9" rx="2" fill="#1C241E" opacity="0.75"/>
+          <rect x="46" y="110" width="136" height="6" rx="2" fill="#1C241E" opacity="0.45"/>
+          <rect x="46" y="132" width="110" height="18" rx="2" fill="#1C241E" opacity="0.65"/>
+        </svg>`
+      };
+      return arts[kind] || arts.clinic_arch;
+    }
+
+    const layouts = [
+      {
+        id: '01',
+        name: '無框滿版藝廊',
+        en: 'Borderless Gallery',
+        tag: '資料夾滿版照片＋底部柔暗角壓字',
+        desc: '拿掉所有卡片邊框，資料夾直接以滿版照片呈現，名稱用低飽和深霧綠漸層浮在左下角，像精品攝影展牆。',
+        render: (c) => `
+          <div class="phone-inner" style="background:${c.bg}; color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:4px 14px 0; position:relative;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="font-size:20px; font-weight:700; letter-spacing:-0.03em;">相簿</div>
+                <div style="display:flex; gap:6px;">
+                  <span style="padding:4px 10px; border-radius:999px; background:${c.soft}; color:${c.softText}; font-size:10.5px; font-weight:600;">選取</span>
+                  <span style="width:26px; height:26px; border-radius:999px; background:${c.soft}; color:${c.softText}; display:flex; align-items:center; justify-content:center; font-size:12px;">⋯</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:5px; margin-bottom:12px; font-size:10px;">
+                <span style="padding:4px 10px; border-radius:999px; background:${c.accent}; color:${c.accentText}; font-weight:600;">全部</span>
+                <span style="padding:4px 10px; border-radius:999px; background:${c.surface}; color:${c.muted};">#場勘</span>
+                <span style="padding:4px 10px; border-radius:999px; background:${c.surface}; color:${c.muted};">#CBCT</span>
+                <span style="padding:4px 10px; border-radius:999px; background:${c.surface}; color:${c.muted};">#完工</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:13px;">
+                <div style="height:114px; border-radius:18px; overflow:hidden; position:relative;">
+                  ${photoArt('clinic_arch')}
+                  <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(22,30,24,0.72), transparent 56%); display:flex; flex-direction:column; justify-content:flex-end; padding:9px 10px; color:#FAFBF9;">
+                    <div style="font-size:11.5px; font-weight:600;">大安微笑牙醫</div>
+                    <div style="font-size:9.5px; opacity:0.82;">24 張</div>
+                  </div>
+                </div>
+                <div style="height:114px; border-radius:18px; overflow:hidden; position:relative;">
+                  ${photoArt('white_chair')}
+                  <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(22,30,24,0.68), transparent 56%); display:flex; flex-direction:column; justify-content:flex-end; padding:9px 10px; color:#FAFBF9;">
+                    <div style="font-size:11.5px; font-weight:600;">信義美學牙醫</div>
+                    <div style="font-size:9.5px; opacity:0.82;">18 張</div>
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:10.5px; font-weight:600; color:${c.muted}; margin-bottom:7px;">最近拍攝</div>
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;">
+                ${['cbct_dark','blueprint','spec_sheet','metal_plate','clinic_arch','white_chair'].map(k=>`<div style="aspect-ratio:1/1; border-radius:9px; overflow:hidden;">${photoArt(k)}</div>`).join('')}
+              </div>
+              <div style="position:absolute; bottom:12px; left:18px; right:18px; height:46px; border-radius:999px; background:${c.glass}; backdrop-filter:blur(18px); border:1px solid ${c.border}; box-shadow:0 10px 26px rgba(24,34,26,0.10); display:flex; align-items:center; justify-content:space-around; padding:0 8px; font-size:10px; color:${c.muted};">
+                <span style="color:${c.text}; font-weight:700;">相簿</span><span>地圖</span>
+                <span style="width:36px; height:36px; border-radius:999px; background:${c.accent}; color:${c.accentText}; display:flex; align-items:center; justify-content:center; font-size:14px;">◉</span>
+                <span>搜尋</span><span>設定</span>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        id: '02',
+        name: '專業橫式列卡',
+        en: 'Pro Wide Rows',
+        tag: '俐落橫向專案列＋等寬數字標記',
+        desc: '套上鼠尾草綠後的專業器材排版！橫向寬卡清楚列出子資料夾數與張數，上鎖資料夾低調統一，商務條理感極強。',
+        render: (c) => `
+          <div class="phone-inner" style="background:${c.bg}; color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:4px 14px 0; position:relative;">
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:11px;">
+                <div style="font-size:19px; font-weight:700; letter-spacing:-0.01em;">LIBRARY</div>
+                <span style="font-size:10px; font-family:monospace; color:${c.accent}; font-weight:600;">04 FOLDERS · 68</span>
+              </div>
+              <div style="display:flex; gap:5px; margin-bottom:12px; font-size:10px;">
+                <span style="padding:4px 10px; border-radius:8px; background:${c.accent}; color:${c.accentText}; font-weight:600;">全部</span>
+                <span style="padding:4px 10px; border-radius:8px; background:${c.surface}; border:1px solid ${c.border}; color:${c.muted};">#場勘</span>
+                <span style="padding:4px 10px; border-radius:8px; background:${c.surface}; border:1px solid ${c.border}; color:${c.muted};">#CBCT</span>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:13px;">
+                <div style="height:60px; border-radius:14px; background:${c.surface}; border:1px solid ${c.border}; padding:6px; display:flex; align-items:center; gap:10px;">
+                  <div style="width:48px; height:48px; border-radius:10px; overflow:hidden; flex-shrink:0;">${photoArt('clinic_arch')}</div>
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:11.5px; font-weight:600;">大安微笑牙醫</div>
+                    <div style="font-size:9.5px; color:${c.muted}; font-family:monospace; margin-top:2px;">24 SHOTS · 2 SUBFOLDERS</div>
+                  </div>
+                  <span style="color:${c.accent}; font-size:13px; padding-right:6px;">›</span>
+                </div>
+                <div style="height:60px; border-radius:14px; background:${c.surface}; border:1px solid ${c.border}; padding:6px; display:flex; align-items:center; gap:10px;">
+                  <div style="width:48px; height:48px; border-radius:10px; background:${c.soft}; display:flex; align-items:center; justify-content:center; color:${c.softText}; font-size:14px; flex-shrink:0;">🔒</div>
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:11.5px; font-weight:600;">CBCT 機密報價</div>
+                    <div style="font-size:9.5px; color:${c.muted}; font-family:monospace; margin-top:2px;">FACE ID LOCKED</div>
+                  </div>
+                  <span style="color:${c.muted}; font-size:13px; padding-right:6px;">›</span>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;">
+                ${['metal_plate','cbct_dark','clinic_arch','blueprint','spec_sheet','white_chair'].map(k=>`<div style="aspect-ratio:1/1; border-radius:6px; overflow:hidden;">${photoArt(k)}</div>`).join('')}
+              </div>
+              <div style="position:absolute; bottom:10px; left:14px; right:14px; height:44px; border-radius:14px; background:${c.surface}; border:1px solid ${c.border}; display:flex; align-items:center; justify-content:space-around; font-size:10px; color:${c.muted}; box-shadow:0 8px 22px rgba(24,34,26,0.08);">
+                <span style="color:${c.text}; font-weight:700;">相簿</span><span>地圖</span>
+                <span style="width:34px; height:34px; border-radius:10px; background:${c.accent}; color:${c.accentText}; font-weight:700; display:flex; align-items:center; justify-content:center;">＋</span>
+                <span>搜尋</span><span>設定</span>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        id: '03',
+        name: '精品畫冊寬卡',
+        en: 'Editorial Album Book',
+        tag: '大留白雜誌感＋雙欄 4:5 精裝比例',
+        desc: '像 Aesop 品牌刊物與建築畫冊！頂部大標題配精裝專案卡、底線極簡標籤列，拿給客戶看案例時高級感直接拉滿。',
+        render: (c) => `
+          <div class="phone-inner" style="background:${c.bg}; color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:6px 16px 0; position:relative;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:13px;">
+                <div>
+                  <div style="font-size:9px; letter-spacing:0.14em; color:${c.muted}; font-weight:600;">WORK ARCHIVE</div>
+                  <div style="font-size:20px; font-weight:600; font-family:Georgia, 'Songti TC', serif;">專案圖庫</div>
+                </div>
+                <span style="width:30px; height:30px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border}; display:flex; align-items:center; justify-content:center;">⋯</span>
+              </div>
+              <div style="background:${c.surface}; border-radius:18px; padding:10px; margin-bottom:12px; display:flex; gap:10px; align-items:center; border:1px solid ${c.border}; box-shadow:0 4px 16px rgba(30,38,32,0.04);">
+                <div style="width:76px; height:76px; border-radius:12px; overflow:hidden; flex-shrink:0;">${photoArt('clinic_arch')}</div>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:9.5px; color:${c.accent}; font-weight:600; letter-spacing:0.06em;">場勘 · 台北大安</div>
+                  <div style="font-size:13.5px; font-weight:700; margin-top:2px;">大安微笑牙醫</div>
+                  <div style="font-size:10px; color:${c.muted}; margin-top:4px;">24 張照片 · 更新於今天</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:10px; margin-bottom:10px; font-size:10.5px; color:${c.muted};">
+                <span style="border-bottom:1.5px solid ${c.accent}; color:${c.text}; padding-bottom:3px; font-weight:600;">全部</span>
+                <span style="padding-bottom:3px;">#場勘</span>
+                <span style="padding-bottom:3px;">#型錄</span>
+                <span style="padding-bottom:3px;">#報價單</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div style="aspect-ratio:4/5; border-radius:13px; overflow:hidden;">${photoArt('spec_sheet')}</div>
+                <div style="aspect-ratio:4/5; border-radius:13px; overflow:hidden;">${photoArt('white_chair')}</div>
+              </div>
+              <div style="position:absolute; bottom:10px; left:16px; right:16px; height:44px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border}; display:flex; align-items:center; justify-content:space-around; font-size:10px; color:${c.muted}; box-shadow:0 6px 20px rgba(30,38,32,0.06);">
+                <span style="color:${c.text}; font-weight:700;">圖庫</span><span>地圖</span>
+                <span style="width:34px; height:34px; border-radius:999px; background:${c.accent}; color:${c.accentText}; display:flex; align-items:center; justify-content:center;">●</span>
+                <span>搜尋</span><span>設定</span>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        id: '04',
+        name: '橫向滑動封面＋抽屜牆',
+        en: 'Carousel + Lifted Sheet',
+        tag: '頂部橫滑資料夾列＋下方圓角相片抽屜',
+        desc: '資料夾排成一列橫向滑動不佔垂直高度，下方直接浮出一張象牙白圓角相片牆，滑照片的視野面積大非常多！',
+        render: (c) => `
+          <div class="phone-inner" style="background:${c.bg2}; color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:4px 0 0; position:relative;">
+              <div style="padding:0 16px; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="font-size:19px; font-weight:700; letter-spacing:-0.02em;">工作相簿</div>
+                <span style="font-size:11px; color:${c.accent}; font-weight:600;">＋ 新增</span>
+              </div>
+              <div style="display:flex; gap:10px; padding:0 16px 13px; overflow:hidden;">
+                <div style="width:124px; flex-shrink:0;">
+                  <div style="height:84px; border-radius:15px; overflow:hidden; margin-bottom:5px; box-shadow:0 6px 14px rgba(30,38,32,0.08);">${photoArt('white_chair')}</div>
+                  <div style="font-size:11px; font-weight:600;">信義美學牙醫</div>
+                  <div style="font-size:9.5px; color:${c.muted};">18 張</div>
+                </div>
+                <div style="width:124px; flex-shrink:0;">
+                  <div style="height:84px; border-radius:15px; overflow:hidden; margin-bottom:5px; box-shadow:0 6px 14px rgba(30,38,32,0.08);">${photoArt('blueprint')}</div>
+                  <div style="font-size:11px; font-weight:600;">大安場勘管線</div>
+                  <div style="font-size:9.5px; color:${c.muted};">24 張</div>
+                </div>
+                <div style="width:58px; flex-shrink:0; opacity:0.65;">
+                  <div style="height:84px; border-radius:15px; overflow:hidden; margin-bottom:5px;">${photoArt('cbct_dark')}</div>
+                  <div style="font-size:11px; font-weight:600;">牙材展</div>
+                </div>
+              </div>
+              <div style="flex:1; background:${c.surface}; border-radius:24px 24px 0 0; padding:12px 14px 0; border-top:1px solid ${c.border};">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:9px;">
+                  <span style="font-size:11px; font-weight:700; color:${c.accent};">全部照片 · 68</span>
+                  <span style="font-size:10px; color:${c.muted};">#場勘  #CBCT</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;">
+                  ${['blueprint','white_chair','clinic_arch','metal_plate','spec_sheet','cbct_dark'].map(k=>`<div style="aspect-ratio:1/1; border-radius:9px; overflow:hidden;">${photoArt(k)}</div>`).join('')}
+                </div>
+              </div>
+              <div style="position:absolute; bottom:0; left:0; right:0; height:52px; background:${c.glass}; backdrop-filter:blur(18px); border-top:1px solid ${c.border}; display:flex; align-items:center; justify-content:space-around; font-size:10px; color:${c.muted};">
+                <span style="color:${c.text}; font-weight:700;">相簿</span><span>地圖</span>
+                <span style="width:38px; height:38px; border-radius:14px; background:${c.accent}; color:${c.accentText}; display:flex; align-items:center; justify-content:center;">◉</span>
+                <span>搜尋</span><span>設定</span>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        id: '05',
+        name: '不對稱柔圓拼貼（原版 05）',
+        en: 'Organic Bento Collage',
+        tag: '一大兩小拼貼資料夾＋圓角懸浮列',
+        desc: '05 號原本的經典排版！最常用的資料夾放左邊大圖，右邊疊放常用與上鎖資料夾，視覺活潑有呼吸感。',
+        render: (c) => `
+          <div class="phone-inner" style="background:${c.bg}; color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:6px 15px 0; position:relative;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:11px;">
+                <div style="font-size:19px; font-weight:700; letter-spacing:-0.02em;">工作相簿</div>
+                <span style="padding:5px 11px; border-radius:999px; background:${c.soft}; color:${c.softText}; font-size:10.5px; font-weight:600;">＋ 匯入</span>
+              </div>
+              <div style="display:flex; gap:5px; margin-bottom:11px; font-size:10px;">
+                <span style="padding:5px 11px; border-radius:999px; background:${c.accent}; color:${c.accentText}; font-weight:600;">全部</span>
+                <span style="padding:5px 11px; border-radius:999px; background:${c.surface}; color:${c.muted};">#場勘</span>
+                <span style="padding:5px 11px; border-radius:999px; background:${c.surface}; color:${c.muted};">#報價單</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1.15fr 0.85fr; gap:8px; margin-bottom:10px;">
+                <div style="height:142px; border-radius:20px; overflow:hidden; position:relative;">
+                  ${photoArt('clinic_arch')}
+                  <div style="position:absolute; bottom:8px; left:8px; right:8px; padding:6px 9px; border-radius:12px; background:${c.glass}; backdrop-filter:blur(10px); font-size:10.5px; font-weight:600; color:${c.text};">大安微笑牙醫 · 24</div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <div style="flex:1; border-radius:18px; overflow:hidden; position:relative;">
+                    ${photoArt('white_chair')}
+                    <div style="position:absolute; bottom:6px; left:6px; padding:3px 7px; border-radius:8px; background:${c.glass}; font-size:9.5px; font-weight:600; color:${c.text};">信義診所</div>
+                  </div>
+                  <div style="flex:1; border-radius:18px; background:${c.soft}; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:600; color:${c.softText};">🔒 CBCT 報價</div>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+                ${['spec_sheet','blueprint','metal_plate'].map(k=>`<div style="aspect-ratio:1/1; border-radius:14px; overflow:hidden;">${photoArt(k)}</div>`).join('')}
+              </div>
+              <div style="position:absolute; bottom:10px; left:15px; right:15px; height:46px; border-radius:20px; background:${c.surface}; border:1px solid ${c.border}; display:flex; align-items:center; justify-content:space-around; font-size:10px; color:${c.muted}; box-shadow:0 8px 22px rgba(30,38,32,0.08);">
+                <span style="color:${c.text}; font-weight:700;">相簿</span><span>地圖</span>
+                <span style="width:36px; height:36px; border-radius:14px; background:${c.accent}; color:${c.accentText}; display:flex; align-items:center; justify-content:center;">◉</span>
+                <span>搜尋</span><span>設定</span>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        id: '06',
+        name: '精密單行索引清單',
+        en: 'Precision Index List',
+        tag: '高效率單行小縮圖清單＋4 欄最近未分類',
+        desc: '如果你手上常有 30～50 家診所客戶，單行清單配小縮圖掃瞄速度最快！套上鼠尾草綠後柔和許多，完全不生硬。',
+        render: (c) => `
+          <div class="phone-inner" style="background:${c.bg}; color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:6px 14px 0; position:relative;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="font-size:18px; font-weight:700; letter-spacing:-0.02em;">INDEX</div>
+                <span style="width:8px; height:8px; border-radius:999px; background:${c.accent};"></span>
+              </div>
+              <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:18px; overflow:hidden; margin-bottom:12px;">
+                ${[
+                  ['clinic_arch','大安微笑牙醫','24'],
+                  ['white_chair','信義美學牙醫','18'],
+                  ['spec_sheet','CBCT 報價單 🔒','9'],
+                  ['cbct_dark','2026 牙材展','17']
+                ].map(([art,n,cnt],idx)=>`
+                  <div style="padding:8px 11px; display:flex; align-items:center; gap:10px; ${idx>0?'border-top:1px solid '+c.border+';':''}">
+                    <div style="width:34px; height:34px; border-radius:9px; overflow:hidden; flex-shrink:0;">${photoArt(art)}</div>
+                    <div style="flex:1; font-size:11.5px; font-weight:600;">${n}</div>
+                    <span style="font-size:10.5px; font-family:monospace; color:${c.muted};">${cnt}</span>
+                    <span style="color:${c.accent}; font-size:12px;">›</span>
+                  </div>
+                `).join('')}
+              </div>
+              <div style="font-size:10px; font-family:monospace; color:${c.muted}; margin-bottom:6px; letter-spacing:0.06em;">RECENT · UNSORTED (4)</div>
+              <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px;">
+                ${['metal_plate','blueprint','spec_sheet','clinic_arch'].map(k=>`<div style="aspect-ratio:1/1; border-radius:8px; overflow:hidden;">${photoArt(k)}</div>`).join('')}
+              </div>
+              <div style="position:absolute; bottom:10px; left:14px; right:14px; height:44px; border-radius:14px; background:${c.dark ? '#232C25' : '#1E2620'}; color:#96A699; display:flex; align-items:center; justify-content:space-around; font-size:10px;">
+                <span style="color:#FAFBF9; font-weight:600;">資料夾</span><span>地圖</span>
+                <span style="color:#8CA893; font-weight:700; font-size:14px;">●</span>
+                <span>搜尋</span><span>設定</span>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        id: '07',
+        name: '液態玻璃雙島極簡',
+        en: 'Liquid Glass 2-Island',
+        tag: 'iOS 26 懸浮玻璃膠囊＋右下獨立快門球',
+        desc: '把 iOS 26 液態玻璃雙島（左邊分頁膠囊、右邊獨立大圓相機鍵）配鼠尾草綠毛玻璃，通透度與原生感是 10 款裡最強的！',
+        render: (c) => `
+          <div class="phone-inner" style="background:linear-gradient(160deg,${c.bg} 0%,${c.bg2} 100%); color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:2px 12px 0; position:relative;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="padding:6px 14px; border-radius:999px; background:${c.glass}; backdrop-filter:blur(16px); border:1px solid ${c.glassBorder}; font-size:13px; font-weight:700; box-shadow:0 4px 14px rgba(30,38,32,0.05);">工作相簿</div>
+                <div style="display:flex; gap:6px;">
+                  <span style="width:32px; height:32px; border-radius:999px; background:${c.glass}; border:1px solid ${c.glassBorder}; display:flex; align-items:center; justify-content:center; font-size:13px;">＋</span>
+                  <span style="width:32px; height:32px; border-radius:999px; background:${c.glass}; border:1px solid ${c.glassBorder}; display:flex; align-items:center; justify-content:center; font-size:13px;">⋯</span>
+                </div>
+              </div>
+              <div style="height:122px; border-radius:22px; overflow:hidden; position:relative; margin-bottom:8px; box-shadow:0 10px 26px rgba(30,38,32,0.08);">
+                ${photoArt('white_chair')}
+                <div style="position:absolute; bottom:10px; left:10px; padding:5px 12px; border-radius:999px; background:${c.glass}; backdrop-filter:blur(16px); font-size:11px; font-weight:600; color:${c.text};">信義美學牙醫 · 18</div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                <div style="height:96px; border-radius:20px; overflow:hidden; position:relative;">
+                  ${photoArt('clinic_arch')}
+                  <div style="position:absolute; bottom:8px; left:8px; padding:4px 9px; border-radius:999px; background:${c.glass}; backdrop-filter:blur(14px); font-size:10px; font-weight:600; color:${c.text};">大安場勘</div>
+                </div>
+                <div style="height:96px; border-radius:20px; overflow:hidden; position:relative;">
+                  ${photoArt('blueprint')}
+                  <div style="position:absolute; bottom:8px; left:8px; padding:4px 9px; border-radius:999px; background:${c.glass}; backdrop-filter:blur(14px); font-size:10px; font-weight:600; color:${c.text};">管線配置</div>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+                ${['spec_sheet','metal_plate','cbct_dark'].map(k=>`<div style="aspect-ratio:1/1; border-radius:14px; overflow:hidden;">${photoArt(k)}</div>`).join('')}
+              </div>
+              <div style="position:absolute; bottom:12px; left:14px; right:14px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <div style="flex:1; height:44px; border-radius:999px; background:${c.glass}; backdrop-filter:blur(20px); border:1px solid ${c.glassBorder}; box-shadow:0 8px 24px rgba(30,38,32,0.08); display:flex; align-items:center; justify-content:space-around; font-size:10px; color:${c.muted};">
+                  <span style="color:${c.text}; font-weight:700;">相簿</span><span>地圖</span><span>搜尋</span><span>設定</span>
+                </div>
+                <div style="width:44px; height:44px; border-radius:999px; background:${c.accent}; color:${c.accentText}; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 8px 20px rgba(95,116,100,0.28);">◉</div>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        id: '08',
+        name: '精選專案公事夾',
+        en: 'Featured Folio Stack',
+        tag: '頂部焦點專案大卡＋下方雙欄專案夾',
+        desc: '把正在跑的主力案場置頂做成一張完整的精品專案大卡（含子資料夾提示），下面排其他專案，非常有「精品公事夾」秩序感。',
+        render: (c) => `
+          <div class="phone-inner" style="background:${c.bg}; color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:6px 15px 0; position:relative;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:13px;">
+                <div style="font-size:18px; font-weight:700; letter-spacing:0.04em;">FOLIO</div>
+                <span style="font-size:10px; padding:4px 10px; border-radius:999px; background:${c.soft}; color:${c.softText}; font-weight:600;">PRO</span>
+              </div>
+              <div style="border-radius:20px; background:${c.surface}; border:1px solid ${c.border}; padding:11px; margin-bottom:11px; box-shadow:0 6px 20px rgba(30,38,32,0.05);">
+                <div style="display:flex; justify-content:space-between; font-size:10px; color:${c.accent}; font-weight:600; margin-bottom:8px;">
+                  <span>01 · 精選專案夾</span><span>24 ITEMS</span>
+                </div>
+                <div style="height:102px; border-radius:13px; overflow:hidden; margin-bottom:8px;">${photoArt('clinic_arch')}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:13px; font-weight:700;">大安微笑牙醫</span>
+                  <span style="font-size:10px; color:${c.muted};">2 個子資料夾 ›</span>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div style="border-radius:16px; background:${c.surface}; padding:8px; border:1px solid ${c.border};">
+                  <div style="height:64px; border-radius:10px; overflow:hidden; margin-bottom:6px;">${photoArt('white_chair')}</div>
+                  <div style="font-size:11px; font-weight:600;">信義美學</div>
+                </div>
+                <div style="border-radius:16px; background:${c.surface}; padding:8px; border:1px solid ${c.border};">
+                  <div style="height:64px; border-radius:10px; overflow:hidden; margin-bottom:6px;">${photoArt('cbct_dark')}</div>
+                  <div style="font-size:11px; font-weight:600;">2026 牙材展</div>
+                </div>
+              </div>
+              <div style="position:absolute; bottom:10px; left:15px; right:15px; height:44px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border}; display:flex; align-items:center; justify-content:space-around; font-size:10px; color:${c.muted}; box-shadow:0 8px 22px rgba(30,38,32,0.08);">
+                <span style="color:${c.text}; font-weight:700;">相簿</span><span>地圖</span>
+                <span style="width:34px; height:34px; border-radius:999px; background:${c.accent}; color:${c.accentText}; display:flex; align-items:center; justify-content:center; font-weight:700;">◉</span>
+                <span>搜尋</span><span>設定</span>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        id: '09',
+        name: '柔光白框相冊卡',
+        en: 'Soft Framed Cards',
+        tag: '象牙白柔框相簿卡（字不壓照片）',
+        desc: '保留照片 100% 乾淨不被文字遮住！每張資料夾卡片像拍立得／精裝小卡般把名字放在下方白邊，清爽好讀。',
+        render: (c) => `
+          <div class="phone-inner" style="background:${c.bg}; color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:6px 15px 0; position:relative;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="font-size:19px; font-weight:700; letter-spacing:-0.02em;">相片夾</div>
+                <span style="padding:4px 10px; border-radius:999px; background:${c.soft}; color:${c.softText}; font-size:10.5px; font-weight:600;">選取</span>
+              </div>
+              <div style="display:flex; gap:5px; margin-bottom:12px; font-size:10px;">
+                <span style="padding:5px 11px; border-radius:999px; background:${c.accent}; color:${c.accentText}; font-weight:600;">全部</span>
+                <span style="padding:5px 11px; border-radius:999px; background:${c.surface}; color:${c.muted};">#場勘</span>
+                <span style="padding:5px 11px; border-radius:999px; background:${c.surface}; color:${c.muted};">#完工照</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:12px;">
+                <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:18px; padding:6px; box-shadow:0 6px 18px rgba(30,38,32,0.05);">
+                  <div style="height:82px; border-radius:13px; overflow:hidden; margin-bottom:6px;">${photoArt('white_chair')}</div>
+                  <div style="padding:0 4px 2px; font-size:11px; font-weight:600;">信義美學牙醫</div>
+                  <div style="padding:0 4px; font-size:9.5px; color:${c.muted};">18 張照片</div>
+                </div>
+                <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:18px; padding:6px; box-shadow:0 6px 18px rgba(30,38,32,0.05);">
+                  <div style="height:82px; border-radius:13px; overflow:hidden; margin-bottom:6px;">${photoArt('clinic_arch')}</div>
+                  <div style="padding:0 4px 2px; font-size:11px; font-weight:600;">大安微笑牙醫</div>
+                  <div style="padding:0 4px; font-size:9.5px; color:${c.muted};">24 張照片</div>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:5px;">
+                ${['spec_sheet','blueprint','metal_plate','clinic_arch','white_chair','cbct_dark'].map(k=>`<div style="aspect-ratio:1/1; border-radius:11px; overflow:hidden;">${photoArt(k)}</div>`).join('')}
+              </div>
+              <div style="position:absolute; bottom:10px; left:15px; right:15px; height:46px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border}; box-shadow:0 8px 24px rgba(30,38,32,0.08); display:flex; align-items:center; justify-content:space-around; font-size:10px; color:${c.muted};">
+                <span style="color:${c.text}; font-weight:700;">相簿</span><span>地圖</span>
+                <span style="width:36px; height:36px; border-radius:999px; background:${c.accent}; color:${c.accentText}; display:flex; align-items:center; justify-content:center;">◉</span>
+                <span>搜尋</span><span>設定</span>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        id: '10',
+        name: '純粹極簡攝影牆',
+        en: 'Pure Minimal Wall',
+        tag: '頂部「照片 / 資料夾 / 地圖」切換・畫面 90% 是照片',
+        desc: '最高級的減法！首頁完全不混雜資料夾卡片，滿版 2px 極細留白呈現全部照片，點上方切「資料夾」再看專案，按鈕最少、最像原生相簿。',
+        render: (c) => `
+          <div class="phone-inner" style="background:${c.bg}; color:${c.text};">
+            <div class="p-status"><span>9:41</span><div class="p-island"></div><span>5G</span></div>
+            <div class="p-body" style="padding:4px 0 0; position:relative;">
+              <div style="padding:0 16px 10px; display:flex; align-items:center; justify-content:space-between;">
+                <div style="display:flex; gap:14px; font-size:13px; font-weight:600;">
+                  <span style="color:${c.text}; border-bottom:2px solid ${c.accent}; padding-bottom:4px;">照片</span>
+                  <span style="color:${c.muted}; padding-bottom:4px;">資料夾</span>
+                  <span style="color:${c.muted}; padding-bottom:4px;">地圖</span>
+                </div>
+                <span style="font-size:12px; color:${c.muted};">⋯</span>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:2px;">
+                ${['clinic_arch','white_chair','cbct_dark','blueprint','spec_sheet','metal_plate','white_chair','cbct_dark','clinic_arch','spec_sheet','metal_plate','blueprint'].map(k=>`<div style="aspect-ratio:1/1; overflow:hidden;">${photoArt(k)}</div>`).join('')}
+              </div>
+              <div style="position:absolute; bottom:16px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:10px;">
+                <div style="padding:9px 16px; border-radius:999px; background:${c.glass}; backdrop-filter:blur(16px); border:1px solid ${c.glassBorder}; font-size:11px; font-weight:600; color:${c.text}; box-shadow:0 8px 22px rgba(30,38,32,0.12);">搜尋 · 68 張</div>
+                <div style="width:44px; height:44px; border-radius:999px; background:${c.accent}; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 24px rgba(30,38,32,0.28);">
+                  <div style="width:15px; height:15px; border-radius:999px; background:${c.accentText};"></div>
+                </div>
+              </div>
+            </div>
+          </div>`
+      }
+    ];
+
+    function setMode(m) {
+      mode = m;
+      document.body.classList.toggle('dark-page', m === 'dark');
+      document.getElementById('btn-light').classList.toggle('active', m === 'light');
+      document.getElementById('btn-dark').classList.toggle('active', m === 'dark');
+      render();
+    }
+
+    function toggleFav(id, e) {
+      e.stopPropagation();
+      if (favorites.has(id)) favorites.delete(id);
+      else favorites.add(id);
+      render();
+      renderFavDock();
+    }
+
+    function openZoom(id) {
+      const s = layouts.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('lb-title').textContent = `排版 ${s.id} · ${s.name}（${mode==='light'?'淺色霧綠':'深霧松林'}）`;
+      document.getElementById('lb-phone').innerHTML = s.render(tok());
+      document.getElementById('lightbox').classList.remove('hidden');
+    }
+    function closeZoom() { document.getElementById('lightbox').classList.add('hidden'); }
+
+    function renderFavDock() {
+      const dock = document.getElementById('fav-dock');
+      if (favorites.size === 0) { dock.classList.add('hidden'); return; }
+      const list = [...favorites].sort().map(id => {
+        const s = layouts.find(x => x.id === id);
+        return `${s.id} ${s.name}`;
+      }).join('、');
+      dock.innerHTML = `<span>★ 已收藏排版：${list}</span>`;
+      dock.classList.remove('hidden');
+    }
+
+    function render() {
+      const c = tok();
+      document.getElementById('palette-bar').innerHTML = `
+        <span style="font-size:11.5px; font-weight:700; color:${c.muted}; margin-right:4px;">05 號色票</span>
+        ${c.swatches.map(hex => `<span class="swatch"><span class="swatch-dot" style="background:${hex};"></span>${hex}</span>`).join('')}
+      `;
+
+      document.getElementById('grid').innerHTML = layouts.map(s => {
+        const liked = favorites.has(s.id);
+        return `
+          <div class="style-card">
+            <div class="card-top">
+              <div>
+                <div class="style-num">LAYOUT ${s.id} · ${s.tag}</div>
+                <div class="style-name">${s.name} <span class="style-en">${s.en}</span></div>
+              </div>
+              <button class="fav-btn ${liked ? 'liked' : ''}" onclick="toggleFav('${s.id}', event)" aria-label="Favorite">${liked ? '★' : '☆'}</button>
+            </div>
+            <p class="style-desc">${s.desc}</p>
+            <div class="phone-frame" onclick="openZoom('${s.id}')">
+              ${s.render(c)}
+            </div>
+            <div class="card-foot">
+              <span>套用 05 靜謐鼠尾草綠（${mode==='light'?'淺色':'深色'}）</span>
+              <button class="zoom-btn" onclick="openZoom('${s.id}')">放大細看</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    render();
+  </script>
+</body>
+</html>
