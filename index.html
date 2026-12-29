@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PhotoFolio — 工作相簿互動試用版</title>
+  <meta name="apple-mobile-web-app-title" content="拍檔" />
+  <title>拍檔 Shotfile! — 工作相簿互動試用版</title>
   <style>
     /* --safe-top: space kept free for the status bar. The desktop frame draws its own.
        --bar-bottom: where a floating action bar sits, just above the camera button. */
@@ -141,7 +142,7 @@
         height: 100%;
         overflow: hidden;
         overscroll-behavior: none;
-        touch-action: manipulation;
+        touch-action: pan-x pan-y; /* no page zoom: pinching belongs to the photo grid */
       }
       .studio-wrap { padding: 0; max-width: 100%; width: 100%; height: 100%; overflow: hidden; }
       .studio-header, .guide-col { display: none !important; }
@@ -322,21 +323,15 @@
       grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, 1fr));
       gap: var(--grid-gap, 4px);
       width: 100%;
-      transform-origin: center top;
+      position: relative;
+      transform-origin: 0 0;
       will-change: transform, opacity;
-      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
     }
-    .grid-photos.is-pinching { transition: none; }
-    @keyframes gridZoomIn {
-      0% { opacity: 0.58; transform: scale(0.94); }
-      100% { opacity: 1; transform: scale(1); }
-    }
-    @keyframes gridZoomOut {
-      0% { opacity: 0.58; transform: scale(1.06); }
-      100% { opacity: 1; transform: scale(1); }
-    }
-    .grid-photos.anim-zoom-in { animation: gridZoomIn 270ms cubic-bezier(0.22, 1, 0.36, 1); }
-    .grid-photos.anim-zoom-out { animation: gridZoomOut 270ms cubic-bezier(0.22, 1, 0.36, 1); }
+    /* Pinch zoom draws the nearest column counts as layers on top of each other, see createGridZoom() */
+    .grid-stack { position: relative; isolation: isolate; }
+    .grid-layer { position: absolute; top: 0; left: 0; width: 100%; transform-origin: 0 0; will-change: transform, opacity; pointer-events: none; }
+    .grid-layer .photo-tile { position: absolute; }
+    .grid-stack.is-zooming .photo-tile { transition: none; }
 
     .square { aspect-ratio: 1 / 1; position: relative; overflow: hidden; min-width: 0; }
     .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -450,6 +445,20 @@
     }
     .modal-layer { position: absolute; inset: 0; z-index: 55; display: flex; flex-direction: column; }
     .modal-layer > div { min-height: 0; }
+    .sheet-layer { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; }
+    .sheet-layer > div { min-height: 0; }
+
+    /* Swipe back: the page being left, sliding over the one underneath */
+    .back-page { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; will-change: transform; box-shadow: -8px 0 28px rgba(0,0,0,0.18); }
+    .back-dim { position: absolute; inset: 0; background: #000; pointer-events: none; will-change: opacity; }
+
+    /* Where a new folder goes */
+    .place-list { max-height: 190px; overflow-y: auto; border-radius: 14px; }
+    .place-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; cursor: pointer; }
+    .place-row input { position: absolute; opacity: 0; pointer-events: none; }
+    .place-row .tick { margin-left: auto; visibility: hidden; }
+    .place-row input:checked ~ .tick { visibility: visible; }
+    .place-row input:checked ~ .place-name { font-weight: 700; }
     .sheet-scroll { max-height: 86%; overflow-y: auto; }
     .sheet-scroll > * { flex-shrink: 0; }
 
@@ -486,7 +495,7 @@
     <div class="studio-header">
       <div>
         <div class="studio-title-row">
-          <span class="studio-title">PhotoFolio · 互動試用原型</span>
+          <span class="studio-title">拍檔 Shotfile! · 互動試用原型</span>
           <span class="studio-pill">風格 06 · 鈦銀精密清單</span>
         </div>
         <div class="studio-sub">透明頂部列＋排版 7+10（底部懸浮 #標籤列＋獨立右快門＋置中細膠囊）；右側時間軸按住拖曳顯示年月。</div>
@@ -541,7 +550,7 @@
             <div><div class="guide-btn-t">8. 影像文字搜尋 (OCR) ＋ 空間整理</div><div class="guide-btn-s">輸入型號或關鍵字直接搜到照片內的文字</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="openPaywall()">
-            <div><div class="guide-btn-t">9. PhotoFolio Pro 方案頁</div><div class="guide-btn-s">早鳥終身版 NT$490 ／ 年度方案 NT$290</div></div><span>→</span>
+            <div><div class="guide-btn-t">9. 拍檔 Pro 方案頁</div><div class="guide-btn-s">早鳥終身版 NT$490 ／ 年度方案 NT$290</div></div><span>→</span>
           </button>
         </div>
       </div>
@@ -629,6 +638,7 @@
       activeFolderId: null,
       folderReturnTab: 'library',
       filterReturnTab: null,
+      settingsReturn: null,
       selectedTags: [],
       tagMode: 'AND',
       sortBy: 'captured',
@@ -694,7 +704,7 @@
 
     const i18n = {
       zh: {
-        app_name: 'PhotoFolio',
+        app_name: '拍檔',
         tab_library: '照片',
         tab_folders: '資料夾',
         tab_map: '地圖',
@@ -735,7 +745,7 @@
         settings_title: '設定'
       },
       en: {
-        app_name: 'PhotoFolio',
+        app_name: 'Shotfile!',
         tab_library: 'Photos',
         tab_folders: 'Folders',
         tab_map: 'Map',
@@ -920,6 +930,10 @@
       '擷取此畫面為照片': 'Save This Frame as a Photo',
       '新增子資料夾': 'New Subfolder',
       '新增資料夾': 'New Folder',
+      '放在哪裡？': 'Where should it go?',
+      '最上層': 'Top Level',
+      '已新增至「{n}」': 'Added to {n}',
+      '已移至「{n}」': 'Moved to {n}',
       '未命名資料夾': 'Untitled Folder',
       '輸入資料夾名稱': 'Folder name',
       '輸入備註…': 'Add a note…',
@@ -946,9 +960,10 @@
       '已儲存至系統「照片」': 'Saved to Photos',
       '已擷取畫面並存為照片': 'Frame saved as a photo',
       '已暫存至系統「照片」': 'Saved temporarily to Photos',
-      '已產生完整備份檔 (.folio)': 'Full backup created (.folio)',
+      '已產生完整備份檔 (.shotfile)': 'Full backup created (.shotfile)',
       '已自系統「照片」移除': 'Removed from Photos',
-      '已解鎖 PhotoFolio Pro': 'PhotoFolio Pro unlocked',
+      '拍檔 Pro': 'Shotfile Pro',
+      '已解鎖拍檔 Pro': 'Shotfile Pro unlocked',
       '已選取資料夾，正在還原分類…': 'Folder selected, restoring structure…',
       '已重新上鎖': 'Locked again',
       '已開啟自訂封面選擇': 'Cover picker opened',
@@ -1393,6 +1408,11 @@
       return list.find(p => p.id === f.coverId) || list[0] || null;
     }
 
+    // Every folder in display order, each one followed by its own subfolders
+    function getFolderTree(parentId = null, depth = 0) {
+      return folders.filter(f => f.parentId === parentId).flatMap(f => [{ f, depth }, ...getFolderTree(f.id, depth + 1)]);
+    }
+
     // Folder id plus every descendant folder id (any depth)
     function getFolderTreeIds(id) {
       const ids = [id];
@@ -1491,7 +1511,7 @@
         <div style="min-height:100%; display:flex; flex-direction:column;">
           <div class="header-row">
             <div style="display:flex; align-items:center; gap:7px;">
-              <button onclick="switchTab('folders')" aria-label="Back" class="icon-btn glass-btn" style="background:${glassSurface}; border-color:${glassBorder};">
+              <button onclick="goBackPage()" aria-label="Back" class="icon-btn glass-btn" style="background:${glassSurface}; border-color:${glassBorder};">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m15 18-6-6 6-6"/></svg>
               </button>
               <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
@@ -1566,29 +1586,202 @@
       return getScopedPhotos().filter(p => testTags.every(tg => p.tags.includes(tg))).length;
     }
 
-    function applyGridColsDOM(cols, animateDir = 0) {
-      const clamped = Math.max(1, Math.min(5, cols));
-      const changed = clamped !== state.gridCols;
-      state.gridCols = clamped;
+    // Spacing and corner radius for each number of photos per row
+    function gridSpec(cols) {
+      return { gap: cols >= 5 ? 2 : cols === 4 ? 3 : cols === 3 ? 4 : 8, radius: cols >= 5 ? 4 : cols === 4 ? 6 : cols === 3 ? 9 : 14 };
+    }
+    function applyGridColsDOM(cols) {
+      state.gridCols = Math.max(1, Math.min(5, cols));
       const grid = document.getElementById('photo-grid');
-      if (grid) {
-        grid.style.setProperty('--grid-cols', clamped);
-        const gap = clamped >= 5 ? '2px' : (clamped >= 4 ? '3px' : (clamped === 3 ? '4px' : '8px'));
-        const rad = clamped >= 5 ? '4px' : (clamped >= 4 ? '6px' : (clamped === 3 ? '9px' : '14px'));
-        grid.style.setProperty('--grid-gap', gap);
-        grid.style.setProperty('--tile-radius', rad);
-        if (changed && animateDir !== 0) {
-          grid.classList.remove('anim-zoom-in', 'anim-zoom-out');
-          void grid.offsetWidth;
-          grid.classList.add(animateDir < 0 ? 'anim-zoom-in' : 'anim-zoom-out');
-        }
-      }
+      if (!grid) return;
+      const { gap, radius } = gridSpec(state.gridCols);
+      grid.style.setProperty('--grid-cols', state.gridCols);
+      grid.style.setProperty('--grid-gap', gap + 'px');
+      grid.style.setProperty('--tile-radius', radius + 'px');
     }
     function cycleGridCols() {
       const order = [4, 3, 2, 1, 5];
-      const cur = state.gridCols;
-      const next = order[(order.indexOf(cur) + 1) % order.length];
-      applyGridColsDOM(next, next < cur ? -1 : 1);
+      const next = order[(order.indexOf(state.gridCols) + 1) % order.length];
+      if (gridZoom) gridZoom.to(next); else applyGridColsDOM(next);
+    }
+
+    // Pinch zoom that follows the fingers, like iPhone Photos.
+    // The distance between photos ("pitch", kept as a logarithm) changes continuously. The two nearest
+    // column counts are drawn as layers that scale around the photo under the fingers and cross-fade.
+    // While it moves only transform and opacity change; the real grid is laid out once, when it settles.
+    let gridZoom = null;
+    let scrubberQuietUntil = 0;
+    function createGridZoom(grid) {
+      const stack = grid.parentElement;
+      const scroller = document.getElementById('screen-content');
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const fade = (t, from, to) => { const x = clamp((t - from) / (to - from), 0, 1); return x * x * (3 - 2 * x); };
+      let z = null; // the zoom in progress, from the first touch until it has settled
+      let frame = 0;
+
+      const measure = () => {
+        const g = grid.getBoundingClientRect(), view = scroller.getBoundingClientRect();
+        const count = grid.children.length, width = g.width, top = g.top - view.top + scroller.scrollTop;
+        // From many photos per row to few
+        const levels = [5, 4, 3, 2, 1].map(cols => {
+          const { gap, radius } = gridSpec(cols), size = (width - (cols - 1) * gap) / cols, pitch = size + gap;
+          return { cols, size, pitch, radius, log: Math.log(pitch), height: Math.ceil(count / cols) * pitch - gap };
+        });
+        const bar = document.getElementById('floating-select-bar');
+        const below = parseFloat(getComputedStyle(stack.parentElement).paddingBottom) + (bar ? bar.offsetHeight : 0);
+        // What sits above the grid scrolls together with it
+        const above = [];
+        for (const start of [stack, stack.parentElement]) {
+          for (let el = start.previousElementSibling; el; el = el.previousElementSibling) if (!el.classList.contains('header-row')) above.push(el);
+        }
+        const base = levels.find(l => l.cols === state.gridCols);
+        return { width, top, left: g.left - view.left, viewX: view.left, viewY: view.top, viewH: scroller.clientHeight, levels, below, above, base, layers: { [base.cols]: grid }, log: base.log, trail: [] };
+      };
+
+      // Where a layer goes so that the photo under the fingers stays there, without leaving gaps at the edges
+      const place = (level, log) => {
+        const scale = Math.exp(log) / level.pitch, { i, u, v } = z.anchor;
+        const x = z.x - z.left - ((i % level.cols) * level.pitch + u * level.size) * scale;
+        const spare = z.width * (1 - scale);
+        const scroll = z.top + (Math.floor(i / level.cols) * level.pitch + v * level.size) * scale - z.y;
+        const end = Math.max(0, z.top + level.height * scale + z.below - z.viewH);
+        const view = clamp(scroll, 0, end); // the scroll position this layer stands for
+        return { scale, view, x: clamp(x, Math.min(0, spare), Math.max(0, spare)), y: scroller.scrollTop - view };
+      };
+
+      const around = (log) => { // the two levels on either side, and how far between them
+        const L = z.levels;
+        let k = 0;
+        while (k < L.length - 2 && log > L[k + 1].log) k++;
+        return { a: L[k], b: L[k + 1], t: clamp((log - L[k].log) / (L[k + 1].log - L[k].log), 0, 1) };
+      };
+
+      const layerFor = (level) => {
+        if (z.layers[level.cols]) return z.layers[level.cols];
+        const k = z.levels.indexOf(level), el = document.createElement('div');
+        // Only copy the photos that can come into view while this layer shows
+        const seen = [k - 1, k, k + 1].filter(j => z.levels[j]).map(j => place(level, z.levels[j].log));
+        const from = Math.min(...seen.map(p => (p.view - z.top) / p.scale)) - z.viewH * 0.6;
+        const to = Math.max(...seen.map(p => (p.view - z.top + z.viewH) / p.scale)) + z.viewH * 0.6;
+        el.className = 'grid-layer';
+        el.setAttribute('aria-hidden', 'true');
+        el.style.height = level.height + 'px';
+        el.style.opacity = 0;
+        [...grid.children].forEach((tile, i) => {
+          const top = Math.floor(i / level.cols) * level.pitch;
+          if (top + level.size < from || top > to) return;
+          const copy = tile.cloneNode(true);
+          ['data-photo-id', 'data-idx', 'data-date'].forEach(a => copy.removeAttribute(a));
+          Object.assign(copy.style, { left: (i % level.cols) * level.pitch + 'px', top: top + 'px', width: level.size + 'px', height: level.size + 'px', borderRadius: level.radius + 'px' });
+          el.appendChild(copy);
+        });
+        stack.appendChild(el);
+        return (z.layers[level.cols] = el);
+      };
+
+      const draw = () => {
+        const { a, b, t } = around(z.log);
+        // The bigger photos fade in on top first, then the smaller ones behind them fade out
+        const show = [[a, 1 - fade(t, 0.65, 0.97)], [b, fade(t, 0.2, 0.6)]];
+        for (const cols in z.layers) if (+cols !== a.cols && +cols !== b.cols) z.layers[cols].style.opacity = 0;
+        const [pa, pb] = show.map(([level, opacity]) => {
+          const p = place(level, z.log);
+          if (opacity === 0 && z.target) { if (z.layers[level.cols]) z.layers[level.cols].style.opacity = 0; return p; }
+          const el = layerFor(level);
+          el.style.zIndex = 6 - level.cols;
+          el.style.opacity = opacity;
+          el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) scale(${p.scale})`;
+          return p;
+        });
+        const lift = `translate3d(0, ${pa.y + (pb.y - pa.y) * t}px, 0)`;
+        z.above.forEach(el => { el.style.transform = lift; });
+      };
+      const redraw = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (z && grid.isConnected) draw(); }); };
+
+      const hold = (x, y) => { // remember which photo is under the fingers
+        const { a, b, t } = around(z.log), level = t < 0.5 ? a : b;
+        const p = z.anchor ? place(level, z.log) : { scale: 1, x: 0, y: 0 };
+        z.x = x - z.viewX; z.y = y - z.viewY;
+        const px = (z.x - z.left - p.x) / p.scale, py = (z.y + scroller.scrollTop - z.top - p.y) / p.scale;
+        const col = clamp(Math.floor(px / level.pitch), 0, level.cols - 1), row = Math.max(0, Math.floor(py / level.pitch));
+        const i = Math.min(row * level.cols + col, grid.children.length - 1);
+        z.anchor = { i, u: (px - (i % level.cols) * level.pitch) / level.size, v: (py - Math.floor(i / level.cols) * level.pitch) / level.size };
+      };
+
+      const begin = (x, y) => {
+        cancelAnimationFrame(frame); frame = 0;
+        if (!z) { z = measure(); stack.classList.add('is-zooming'); }
+        z.target = null;
+        z.trail = [];
+        hold(x, y);
+        z.start = z.log;
+        const k = z.levels.indexOf(around(z.log).t < 0.5 ? around(z.log).a : around(z.log).b);
+        [k - 1, k + 1].forEach(j => { if (z.levels[j]) layerFor(z.levels[j]); }); // ready before they are needed
+      };
+      const move = (x, y, ratio) => {
+        if (!z) return;
+        const min = z.levels[0].log, max = z.levels[4].log;
+        let log = z.start + Math.log(ratio);
+        if (log > max) log = max + (log - max) * 0.25; else if (log < min) log = min + (log - min) * 0.25;
+        z.x = x - z.viewX; z.y = y - z.viewY; z.log = log;
+        z.trail.push({ at: performance.now(), log });
+        if (z.trail.length > 6) z.trail.shift();
+        redraw();
+      };
+      const settle = (level, speed) => {
+        cancelAnimationFrame(frame); frame = 0;
+        z.target = level;
+        state.gridCols = level.cols;
+        const stiff = 15, away = z.log - level.log, push = speed + stiff * away, t0 = performance.now();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+        const step = (now) => { // a spring without bounce, starting at the speed of the fingers
+          frame = 0;
+          if (!z || !grid.isConnected) return;
+          const t = Math.max(0, now - t0) / 1000, left = (away + push * t) * Math.exp(-stiff * t);
+          if (t > 0.7 || (t > 0.05 && Math.abs(left) < 0.0012)) { finish(); return; }
+          z.log = level.log + left;
+          draw();
+          frame = requestAnimationFrame(step);
+        };
+        frame = requestAnimationFrame(step);
+      };
+      const release = () => {
+        if (!z || z.target) return;
+        const now = performance.now(), recent = z.trail.filter(p => now - p.at < 90), first = recent[0], last = recent[recent.length - 1];
+        const speed = first && last.at > first.at ? clamp((last.log - first.log) / (last.at - first.at) * 1000, -6, 6) : 0;
+        const { a, b } = around(z.log), goal = z.log + speed * 0.12;
+        settle(goal - a.log < b.log - goal ? a : b, speed);
+      };
+      const finish = () => {
+        cancelAnimationFrame(frame); frame = 0;
+        const level = z.target, copy = z.layers[level.cols], { view } = place(level, level.log);
+        z.above.forEach(el => { el.style.transform = ''; });
+        Object.assign(grid.style, { transform: '', opacity: '', zIndex: '' });
+        applyGridColsDOM(level.cols);
+        scrubberQuietUntil = performance.now() + 200;
+        scroller.scrollTop = view;
+        Object.values(z.layers).forEach(el => { if (el !== grid && el !== copy) el.remove(); });
+        z = null;
+        // Keep the copy on top until the real grid has been painted underneath it
+        if (copy !== grid) Object.assign(copy.style, { transform: 'none', opacity: 1, zIndex: 9 });
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (copy !== grid) copy.remove();
+          if (!z) stack.classList.remove('is-zooming');
+        }));
+      };
+      const middle = () => { const r = scroller.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+      return {
+        begin, move, release,
+        busy: () => !!z,
+        // A new touch while the last bit is settling should find the finished grid
+        hurry: () => { if (z && z.target && Math.abs(z.log - z.target.log) < 0.05) finish(); },
+        to: (cols, x, y) => {
+          const [mx, my] = middle();
+          begin(x ?? mx, y ?? my);
+          settle(z.levels.find(l => l.cols === Math.max(1, Math.min(5, cols))), 0);
+        }
+      };
     }
 
     function renderBottomTagRail() {
@@ -1643,9 +1836,12 @@
       document.documentElement.style.setProperty('--app-bg', base);
       const under = [1, 3, 5].map(i => parseInt(base.slice(i, i + 2), 16));
       const layer = document.getElementById('modal-layer');
-      const top = layer.classList.contains('hidden') ? null : layer.firstElementChild;
-      const [r, g, b, a = 1] = top ? getComputedStyle(top).backgroundColor.match(/[\d.]+/g).map(Number) : under;
-      document.getElementById('status-strip').style.backgroundColor = `rgb(${[r, g, b].map((v, i) => Math.round(v * a + under[i] * (1 - a))).join(', ')})`;
+      const open = layer.classList.contains('hidden') ? [] : [layer.firstElementChild, layer.querySelector('#sheet-layer > div')].filter(Boolean);
+      const seen = open.reduce((behind, el) => {
+        const [r, g, b, a = 1] = getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
+        return [r, g, b].map((v, i) => v * a + behind[i] * (1 - a));
+      }, under);
+      document.getElementById('status-strip').style.backgroundColor = `rgb(${seen.map(Math.round).join(', ')})`;
     }
 
     function render() {
@@ -1703,7 +1899,7 @@
           state.selectedPhotoIds = state.selectedPhotoIds.filter(id => shown.has(id));
         }
         container.innerHTML = renderLibrary();
-        applyGridColsDOM(state.gridCols, 0);
+        applyGridColsDOM(state.gridCols);
         attachSwipeSelectHandlers();
         initTimelineScrubber();
       }
@@ -1800,7 +1996,7 @@
               ${state.lang === 'zh' ? '沒有符合條件的照片' : 'No matching photos'}
             </div>
           ` : `
-            <div id="photo-grid" class="grid-photos">
+            <div class="grid-stack"><div id="photo-grid" class="grid-photos">
               ${filtered.map((p, idx) => {
                 const isSel = state.selectedPhotoIds.includes(p.id);
                 return `
@@ -1814,7 +2010,7 @@
                   </div>
                 `;
               }).join('')}
-            </div>
+            </div></div>
           `}
         </div>
       `;
@@ -2002,11 +2198,11 @@
             <span>${t('uncategorized')}</span>
             <span>${!state.cameraTargetFolderId ? '✓' : ''}</span>
           </button>
-          ${folders.map(f => {
+          ${getFolderTree().map(({ f, depth }) => {
             if (f.parentId && !state.isPro) return '';
             const active = state.cameraTargetFolderId === f.id;
             return `
-              <button onclick="selectCameraFolder('${f.id}')" style="width:100%; padding:10px 14px; padding-left:${f.parentId?'24px':'14px'}; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); text-align:left; color:#fff; font-weight:${active?600:400};">
+              <button onclick="selectCameraFolder('${f.id}')" style="width:100%; padding:10px 14px; padding-left:${14 + depth * 18}px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); text-align:left; color:#fff; font-weight:${active?600:400};">
                 <span class="truncate">${f.parentId ? '↳ ' : '📁 '}${folderName(f)}</span>
                 <span>${active ? '✓' : ''}</span>
               </button>
@@ -2479,7 +2675,7 @@
       return `
         <div class="header-row">
           <div style="display:flex; align-items:center; gap:7px;">
-            <button onclick="switchTab('folders')" aria-label="Back" class="icon-btn glass-btn" style="background:${glassSurface}; border-color:${glassBorder};">
+            <button onclick="goBackPage()" aria-label="Back" class="icon-btn glass-btn" style="background:${glassSurface}; border-color:${glassBorder};">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m15 18-6-6 6-6"/></svg>
             </button>
             <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
@@ -2490,7 +2686,7 @@
         <div style="padding:4px 14px 152px; display:flex; flex-direction:column; gap:14px;">
           <button onclick="openPaywall()" style="width:100%; text-align:left; padding:16px; border-radius:16px; background:linear-gradient(135deg, #212226, #111113); color:#F5F5F7; border:1px solid rgba(181,120,90,0.42); display:flex; align-items:center; justify-content:space-between;">
             <div>
-              <div style="font-size:13px; font-weight:700; color:#D89F80;">PhotoFolio Pro</div>
+              <div style="font-size:13px; font-weight:700; color:#D89F80;">${tr('拍檔 Pro')}</div>
               <div style="font-size:12px; opacity:0.86; margin-top:3px;">${state.isPro ? tr('已啟用終身版') : tr('早鳥終身版 NT$490')}</div>
             </div>
             <span style="opacity:0.75;">→</span>
@@ -2539,13 +2735,23 @@
     }
 
     // ====== Interactions ======
+    // Settings and Recently Deleted go back to the screen they were opened from
+    function goBackPage() {
+      const from = state.tab === 'settings' && state.settingsReturn;
+      if (!from) { switchTab('folders'); return; }
+      Object.assign(state, from);
+      render();
+    }
     function switchTab(name) {
+      const settingsFrom = ['library', 'map'].includes(state.tab)
+        ? { tab: state.tab, activeFolderId: state.activeFolderId, mediaFilter: state.mediaFilter, filterReturnTab: state.filterReturnTab } : null;
       if (name === 'library' && state.tab === 'library') {
         state.activeFolderId = null;
         state.mediaFilter = 'all';
       } else if (name === 'library' && state.tab !== 'library') {
         state.activeFolderId = null;
       }
+      if (name === 'settings' && state.tab !== 'settings') state.settingsReturn = settingsFrom;
       state.filterReturnTab = null;
       state.deletedSelected = [];
       state.tab = name;
@@ -2719,88 +2925,68 @@
         dragEngaged = false;
       };
 
-      // Hidden Fluid Pinch-to-Zoom (iPhone-like elastic scale + spring column swap)
-      let pinchActive = false;
-      let pinchStartDist = 0;
-      const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      // Pinch zoom. The listeners sit on the wrapper because the grid itself moves while zooming.
+      const stack = grid.parentElement;
+      const zoom = gridZoom = createGridZoom(grid);
+      let pinchDist = 0; // distance between the fingers when the pinch started, 0 when not pinching
+      const twoFingers = ([a, b]) => [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)];
 
-      const resetPinchVisual = () => {
-        grid.classList.remove('is-pinching');
-        grid.style.transform = '';
-      };
-
-      grid.addEventListener('touchstart', (e) => {
+      stack.addEventListener('touchstart', (e) => {
         if (e.touches.length === 2) {
           pointerActive = false;
           dragEngaged = false;
-          pinchActive = true;
-          pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
-          grid.classList.remove('anim-zoom-in', 'anim-zoom-out');
-          grid.classList.add('is-pinching');
+          const [x, y, dist] = twoFingers(e.touches);
+          pinchDist = Math.max(1, dist);
+          zoom.begin(x, y);
           return;
         }
         if (e.touches.length !== 1) return;
+        zoom.hurry();
         startDrag(e.touches[0].clientX, e.touches[0].clientY, e.target, true);
       }, { passive: true });
 
-      grid.addEventListener('touchmove', (e) => {
-        if (pinchActive && e.touches.length === 2) {
+      stack.addEventListener('touchmove', (e) => {
+        if (pinchDist && e.touches.length >= 2) {
           if (e.cancelable) e.preventDefault();
-          const curDist = getTouchDist(e.touches[0], e.touches[1]);
-          if (pinchStartDist > 0) {
-            const ratio = curDist / pinchStartDist;
-            // Live damped rubber-band feedback so the grid follows fingers organically
-            const canZoomIn = state.gridCols > 1;
-            const canZoomOut = state.gridCols < 5;
-            const damp = (ratio > 1 ? (canZoomIn ? 0.36 : 0.08) : (canZoomOut ? 0.36 : 0.08));
-            const visualScale = Math.max(0.88, Math.min(1.14, 1 + (ratio - 1) * damp));
-            grid.style.transform = `scale(${visualScale.toFixed(4)})`;
-
-            if (ratio >= 1.22 && canZoomIn) {
-              resetPinchVisual();
-              applyGridColsDOM(state.gridCols - 1, -1);
-              pinchStartDist = curDist;
-              setTimeout(() => { if (pinchActive) grid.classList.add('is-pinching'); }, 220);
-            } else if (ratio <= 0.80 && canZoomOut) {
-              resetPinchVisual();
-              applyGridColsDOM(state.gridCols + 1, 1);
-              pinchStartDist = curDist;
-              setTimeout(() => { if (pinchActive) grid.classList.add('is-pinching'); }, 220);
-            }
-          }
+          const [x, y, dist] = twoFingers(e.touches);
+          zoom.move(x, y, Math.max(1, dist) / pinchDist);
           return;
         }
         if (!pointerActive || e.touches.length !== 1) return;
         moveDrag(e.touches[0].clientX, e.touches[0].clientY, e, true);
       }, { passive: false });
 
-      grid.addEventListener('touchend', (e) => {
-        if (pinchActive && e.touches.length < 2) {
-          pinchActive = false;
-          pinchStartDist = 0;
-          resetPinchVisual();
-          suppressClick = true;
-          setTimeout(() => { suppressClick = false; }, 160);
-        }
+      const endPinch = () => {
+        pinchDist = 0;
+        zoom.release();
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 160);
+      };
+      stack.addEventListener('touchend', (e) => {
+        if (pinchDist && e.touches.length < 2) endPinch();
         endDrag();
       }, { passive: true });
-      grid.addEventListener('touchcancel', () => {
-        pinchActive = false;
-        pinchStartDist = 0;
-        resetPinchVisual();
+      stack.addEventListener('touchcancel', () => {
+        if (pinchDist) endPinch();
         endDrag();
       }, { passive: true });
 
-      // Trackpad / Desktop pinch-to-zoom (Ctrl + Wheel)
-      let wheelCooldown = 0;
-      grid.addEventListener('wheel', (e) => {
+      // Desktop: pinch on a trackpad follows the fingers, Ctrl + a mouse wheel moves one step at a time
+      let wheelScale = 0, wheelTimer = 0, wheelCooldown = 0;
+      stack.addEventListener('wheel', (e) => {
         if (!e.ctrlKey) return;
         e.preventDefault();
-        const now = Date.now();
-        if (now - wheelCooldown < 260) return;
-        wheelCooldown = now;
-        if (e.deltaY < 0) applyGridColsDOM(state.gridCols - 1, -1);
-        else if (e.deltaY > 0) applyGridColsDOM(state.gridCols + 1, 1);
+        if (!wheelScale && Math.abs(e.deltaY) >= 50) {
+          if (Date.now() - wheelCooldown < 260) return;
+          wheelCooldown = Date.now();
+          zoom.to(state.gridCols + Math.sign(e.deltaY), e.clientX, e.clientY);
+          return;
+        }
+        if (!wheelScale) { wheelScale = 1; zoom.begin(e.clientX, e.clientY); }
+        wheelScale *= Math.exp(-e.deltaY * 0.01);
+        zoom.move(e.clientX, e.clientY, wheelScale);
+        clearTimeout(wheelTimer);
+        wheelTimer = setTimeout(() => { wheelScale = 0; zoom.release(); }, 120);
       }, { passive: false });
 
       grid.addEventListener('mousedown', (e) => {
@@ -2822,12 +3008,136 @@
       };
 
       grid.addEventListener('click', (e) => {
-        if (suppressClick) { e.preventDefault(); return; }
+        if (suppressClick || zoom.busy()) { e.preventDefault(); return; }
         const tile = e.target.closest('.photo-tile');
         if (!tile) return;
         handlePhotoTap(tile.dataset.photoId);
       });
     }
+
+    // ====== Swipe back ======
+    // The page follows the finger to the right and the previous one appears underneath, like iPhone.
+    // Starts at the left edge; inside folders, Settings and Recently Deleted it may start anywhere.
+    function getBackStep() {
+      const layer = document.getElementById('modal-layer');
+      if (!layer.classList.contains('hidden')) {
+        const viewer = layer.querySelector(':scope > [data-viewer]');
+        return viewer && !document.getElementById('sheet-layer') ? { go: closeModal, viewer, edgeOnly: true } : null;
+      }
+      if (!document.getElementById('apple-menu-popover').classList.contains('hidden')) return null;
+      if (state.tab === 'camera') return state.cameraFolderMenuOpen ? null : { go: () => switchTab('library'), edgeOnly: true };
+      if (state.tab === 'settings' || state.tab === 'deleted') return { go: goBackPage };
+      if (state.tab !== 'library' || state.selectMode) return null;
+      if (state.activeFolderId) return { go: goBackFolder };
+      return state.mediaFilter !== 'all' ? { go: clearMediaFilter } : null;
+    }
+
+    let backSwipe = null; // the swipe being shown, until its animation has ended
+    function beginBackSwipe(step) {
+      const screen = document.getElementById('phone-screen');
+      const container = document.getElementById('screen-content');
+      const strip = document.getElementById('status-strip');
+      const width = screen.clientWidth, scrollTop = container.scrollTop, stripColor = strip.style.backgroundColor;
+      const wasCamera = state.tab === 'camera';
+      const keep = Object.fromEntries(['tab', 'activeFolderId', 'folderReturnTab', 'filterReturnTab', 'settingsReturn', 'mediaFilter', 'selectedTags', 'deletedSelected'].map(k => [k, state[k]]));
+
+      // Lift the current page off, then draw the previous one where it was
+      const page = document.createElement('div'), dim = document.createElement('div');
+      page.className = 'back-page';
+      dim.className = 'back-dim';
+      let old = null;
+      if (step.viewer) page.append(step.viewer);
+      else {
+        old = container.cloneNode(false);
+        old.removeAttribute('id');
+        old.append(...container.childNodes);
+        page.append(old);
+        page.style.paddingTop = container.offsetTop + 'px';
+        page.style.background = screen.style.background;
+      }
+      // Folders and Settings slide under the tab bar; the camera and the viewer cover it
+      page.style.zIndex = dim.style.zIndex = step.viewer ? 56 : wasCamera ? 31 : 29;
+      const under = step.viewer || wasCamera ? null : container;
+      screen.append(dim, page);
+      if (old) old.scrollTop = scrollTop;
+      step.go();
+      strip.style.backgroundColor = stripColor;
+
+      const show = (dx) => {
+        const p = Math.max(0, Math.min(1, dx / width));
+        page.style.transform = `translate3d(${p * width}px, 0, 0)`;
+        dim.style.opacity = 0.2 * (1 - p);
+        if (under) under.style.transform = `translate3d(${-0.26 * width * (1 - p)}px, 0, 0)`;
+      };
+      let at = 0;
+      const swipe = {
+        move: (dx) => { at = Math.max(0, dx); show(at); },
+        end: (leave, speed) => {
+          if (swipe.ended) return;
+          swipe.ended = true;
+          const rest = leave ? width - at : at, ms = Math.max(130, Math.min(320, rest / Math.max(Math.abs(speed), 0.9)));
+          [page, dim, under].forEach(el => { if (el) el.style.transition = `transform ${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1), opacity ${ms}ms linear`; });
+          show(leave ? width : 0);
+          setTimeout(() => {
+            page.remove(); dim.remove();
+            if (under) under.style.transform = under.style.transition = '';
+            backSwipe = null;
+            if (leave) { syncStatusStrip(); return; }
+            if (step.viewer) { openPhotoDetail(step.viewer.dataset.viewer, step.viewer.dataset.fromCamera === 'true'); return; }
+            Object.assign(state, keep);
+            render();
+            container.scrollTop = scrollTop;
+          }, ms + 20);
+        }
+      };
+      show(0);
+      return swipe;
+    }
+
+    (function initSwipeBack() {
+      const screen = document.getElementById('phone-screen');
+      const EDGE = 28;
+      let track = null; // the finger that may become a swipe
+      const scrollsSideways = (el) => {
+        for (; el && el !== screen; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+        return false;
+      };
+      const release = (leave) => {
+        if (!track) return;
+        const { swipe, dx, speed } = track;
+        track = null;
+        if (swipe) swipe.end(leave && (speed > 0.35 || (dx > screen.clientWidth * 0.4 && speed > -0.2)), speed);
+      };
+      screen.addEventListener('touchstart', (e) => {
+        if (track && track.swipe) return;
+        track = null;
+        if (e.touches.length !== 1 || backSwipe) return;
+        const touch = e.touches[0], x = touch.clientX - screen.getBoundingClientRect().left, edge = x <= EDGE;
+        const step = getBackStep();
+        if (!step || (!edge && (step.edgeOnly || !e.target.closest('#screen-content') || e.target.closest('input, textarea') || scrollsSideways(e.target)))) return;
+        // In a Safari tab the same swipe would leave the site; this keeps the outermost edge for the app
+        if (x <= 12 && e.cancelable && !document.documentElement.classList.contains('standalone') && !e.target.closest('button, input, textarea, label')) e.preventDefault();
+        track = { step, edge, x: touch.clientX, y: touch.clientY, dx: 0, speed: 0, at: e.timeStamp, swipe: null };
+      }, { passive: false });
+      screen.addEventListener('touchmove', (e) => {
+        if (!track) return;
+        const touch = e.touches[0];
+        if (!track.swipe) {
+          const dx = touch.clientX - track.x, dy = Math.abs(touch.clientY - track.y);
+          if (e.touches.length > 1 || dx < -8 || (dy > 10 && dy > dx)) { track = null; return; }
+          if (dx < (track.edge ? 8 : 14) || dx < dy * (track.edge ? 1 : 2)) return;
+          track.x = touch.clientX;
+          track.swipe = backSwipe = beginBackSwipe(track.step);
+        }
+        if (e.cancelable) e.preventDefault();
+        const dx = touch.clientX - track.x, dt = e.timeStamp - track.at;
+        if (dt > 0) track.speed = track.speed * 0.4 + (dx - track.dx) / dt * 0.6;
+        track.dx = dx; track.at = e.timeStamp;
+        track.swipe.move(dx);
+      }, { passive: false });
+      screen.addEventListener('touchend', () => release(true), { passive: true });
+      screen.addEventListener('touchcancel', () => release(false), { passive: true });
+    })();
 
     // ====== Interactive Right-Edge Timeline Scrubber ======
     function formatScrubDate(dateStr) {
@@ -2904,7 +3214,7 @@
       };
 
       const onScroll = () => {
-        if (!syncHandleFromScroll()) return;
+        if (!syncHandleFromScroll() || performance.now() < scrubberQuietUntil) return;
         scrubber.classList.add('visible');
         if (!dragging) scheduleHide();
       };
@@ -2985,7 +3295,7 @@
       const title = forever
         ? (items.length === 1 ? tr('要永久刪除這個項目嗎？') : tr('要永久刪除這 {n} 個項目嗎？'))
         : (items.length === 1 ? tr('要刪除這個項目嗎？') : tr('要刪除這 {n} 個項目嗎？'));
-      openModal(`
+      openSheet(`
         <div onclick="${onCancel}" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" class="sheet-scroll" role="alertdialog" aria-labelledby="delete-confirm-title" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; text-align:center;">
             <div style="display:flex; justify-content:center; align-items:center; gap:6px;">
@@ -3029,39 +3339,83 @@
       state.shareIds = null;
       render(); // edits made inside a modal (star, folder, tags, memo…) must show on the screen below
     }
+    // A sheet opened while looking at a photo goes on top of it, so the photo stays visible behind.
+    // Anywhere else it is an ordinary modal.
+    function openSheet(html) {
+      const viewer = document.querySelector('#modal-layer > [data-viewer]');
+      if (!viewer) { openModal(html); return; }
+      document.getElementById('sheet-layer')?.remove();
+      viewer.inert = true;
+      viewer.insertAdjacentHTML('afterend', `<div id="sheet-layer" class="sheet-layer">${html}</div>`);
+      syncStatusStrip();
+    }
+    // Back to the photo if there is one behind the sheet, otherwise to the page
+    function closeSheet() {
+      const viewer = document.querySelector('#modal-layer > [data-viewer]');
+      state.shareIds = null;
+      if (viewer && photos.some(p => p.id === viewer.dataset.viewer)) openPhotoDetail(viewer.dataset.viewer, viewer.dataset.fromCamera === 'true');
+      else closeModal();
+    }
 
-    function openNewFolderModal(fromCamera = false) {
-      const isSub = !fromCamera && state.tab === 'library' && !!state.activeFolderId;
-      if (isSub && !state.isPro) { openPaywall(); return; }
+    // The new folder starts in the folder you are looking at; the list below the name can change that.
+    // photoId: opened from "Move to Folder", so the photo goes into the new folder.
+    function openNewFolderModal(fromCamera = false, photoId = null) {
+      const here = !fromCamera && !photoId && state.tab === 'library' ? state.activeFolderId : null;
+      if (here && !state.isPro) { openPaywall(); return; }
       const c = ph();
-      openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(20,26,22,0.48); display:flex; align-items:center; justify-content:center; padding:20px;">
+      const cancel = photoId ? `openQuickFolderPicker('${photoId}', ${fromCamera})` : 'closeSheet()';
+      const place = (id, depth, icon, name) => {
+        const needsPro = id && !state.isPro;
+        return `
+                <label class="place-row" style="padding-left:${12 + depth * 20}px;" ${needsPro ? 'onclick="event.preventDefault(); openPaywall();"' : ''}>
+                  <input type="radio" name="new-folder-place" value="${id || ''}" ${(id || null) === here ? 'checked' : ''} />
+                  <span>${icon}</span><span class="truncate place-name">${name}</span>
+                  ${needsPro ? '<span class="pro-tag" style="margin-left:auto;">PRO</span>' : `<span class="tick" style="color:${c.gold}; font-weight:700;">✓</span>`}
+                </label>`;
+      };
+      openSheet(`
+        <div onclick="${cancel}" style="flex:1; background:rgba(20,26,22,0.48); display:flex; align-items:center; justify-content:center; padding:20px;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:24px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
-            <div style="font-size:15px; font-weight:700;">${isSub ? tr('新增子資料夾') : tr('新增資料夾')}</div>
+            <div style="font-size:15px; font-weight:700;">${tr('新增資料夾')}</div>
             <input id="new-folder-name" type="text" placeholder="${tr('輸入資料夾名稱')}" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
+            <div>
+              <div style="font-size:12px; font-weight:600; color:${c.muted}; margin:0 2px 6px;">${tr('放在哪裡？')}</div>
+              <div id="new-folder-places" class="place-list" style="border:1px solid ${c.border}; background:${c.surface2};">
+                ${place(null, 0, '🗂', tr('最上層'))}
+                ${getFolderTree().map(({ f, depth }) => place(f.id, depth + 1, f.locked ? '🔒' : '📁', folderName(f))).join('')}
+              </div>
+            </div>
             <label style="display:flex; align-items:center; justify-content:space-between; font-size:12.5px; padding:4px 2px; cursor:pointer;">
               <span>${tr('🔒 使用 Face ID 上鎖')}</span>
               <input id="new-folder-lock" type="checkbox" style="width:17px; height:17px; accent-color:${c.accentBg};" />
             </label>
             <div style="display:flex; gap:8px;">
-              <button onclick="closeModal()" style="flex:1; padding:10px; border-radius:13px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
-              <button onclick="createNewFolder(${fromCamera})" style="flex:1; padding:10px; border-radius:13px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">${tr('建立')}</button>
+              <button onclick="${cancel}" style="flex:1; padding:10px; border-radius:13px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
+              <button onclick="createNewFolder(${fromCamera}, ${photoId ? `'${photoId}'` : null})" style="flex:1; padding:10px; border-radius:13px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">${tr('建立')}</button>
             </div>
           </div>
         </div>
       `);
+      const list = document.getElementById('new-folder-places'), chosen = list.querySelector('input:checked').parentElement;
+      list.scrollTop = chosen.offsetTop - list.offsetTop - (list.clientHeight - chosen.offsetHeight) / 2;
       setTimeout(() => { const el = document.getElementById('new-folder-name'); if (el) el.focus(); }, 60);
     }
-    function createNewFolder(fromCamera = false) {
-      const inp = document.getElementById('new-folder-name');
-      const lockEl = document.getElementById('new-folder-lock');
-      const name = (inp && inp.value.trim()) || tr('未命名資料夾');
-      const locked = !!(lockEl && lockEl.checked);
+    function createNewFolder(fromCamera = false, photoId = null) {
+      const name = document.getElementById('new-folder-name').value.trim() || tr('未命名資料夾');
+      const locked = document.getElementById('new-folder-lock').checked;
+      const parentId = document.querySelector('#new-folder-places input:checked').value || null;
+      const parent = folders.find(f => f.id === parentId);
+      const here = state.tab === 'library' ? state.activeFolderId : null;
       const newId = 'f_' + Date.now();
-      const parentId = (!fromCamera && state.tab === 'library') ? state.activeFolderId : null;
       folders.push({ id: newId, parentId, name, nameEn: name, locked, coverId: null });
+      if (photoId) {
+        assignPhotoFolder(photoId, newId, fromCamera);
+        showToast(tr('已移至「{n}」').replace('{n}', name));
+        return;
+      }
       if (fromCamera) state.cameraTargetFolderId = newId;
-      closeModal(); render();
+      closeModal();
+      if (parent && parentId !== here) showToast(tr('已新增至「{n}」').replace('{n}', state.lang === 'zh' ? parent.name : parent.nameEn));
     }
 
     const importSamples = [
@@ -3238,7 +3592,7 @@
       const glassPill = 'background:rgba(38,38,42,0.72); border:1px solid rgba(255,255,255,0.14); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);';
 
       openModal(`
-        <div style="flex:1; display:flex; flex-direction:column; background:#000; color:#fff; position:relative;">
+        <div data-viewer="${id}" data-from-camera="${fromCamera}" style="flex:1; display:flex; flex-direction:column; background:#000; color:#fff; position:relative;">
           <!-- iOS Liquid Glass Top Bar -->
           <div style="padding:calc(var(--safe-top) + 10px) 14px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <!-- Left: Back Circle (< returns to Camera if opened from Camera, else Library) -->
@@ -3328,19 +3682,20 @@
     function openQuickFolderPicker(id, fromCam = false) {
       const p = photos.find(x => x.id === id);
       const c = ph();
-      openModal(`
+      openSheet(`
         <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:10px; font-size:13px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:15px; font-weight:700;">${tr('移至資料夾')}</span>
               <button onclick="openPhotoDetail('${id}', ${fromCam})" style="color:${c.muted};">✕</button>
             </div>
+            <button onclick="openNewFolderModal(${fromCam}, '${id}')" style="width:100%; padding:12px 14px; border-radius:14px; border:1px dashed ${c.border}; color:${c.gold}; text-align:left; font-weight:600;">＋ ${tr('新增資料夾')}</button>
             <button onclick="assignPhotoFolder('${id}', null, ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${!p.folderId?600:400};">
               <span>${tr('未分類')}</span><span>${!p.folderId ? '✓' : ''}</span>
             </button>
-            ${folders.filter(f => state.isPro || !f.parentId || f.id === p.folderId).map(f => `
-              <button onclick="assignPhotoFolder('${id}', '${f.id}', ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${p.folderId===f.id?600:400};">
-                <span>${f.parentId ? '↳ ' : '📁 '}${folderName(f)}</span><span>${p.folderId===f.id ? '✓' : ''}</span>
+            ${getFolderTree().filter(({ f }) => state.isPro || !f.parentId || f.id === p.folderId).map(({ f, depth }) => `
+              <button onclick="assignPhotoFolder('${id}', '${f.id}', ${fromCam})" style="width:100%; padding:12px 14px; padding-left:${14 + depth * 22}px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${p.folderId===f.id?600:400};">
+                <span>${f.locked ? '🔒 ' : f.parentId ? '↳ ' : '📁 '}${folderName(f)}</span><span>${p.folderId===f.id ? '✓' : ''}</span>
               </button>
             `).join('')}
           </div>
@@ -3357,17 +3712,23 @@
 
     function openPhotoMoreMenu(id, fromCam = false) {
       const c = ph();
-      openModal(`
+      const folder = folders.find(f => f.id === photos.find(p => p.id === id)?.folderId);
+      const folderLabel = folder ? folderName(folder) : tr('未分類');
+      openSheet(`
         <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end; padding:16px 16px 32px;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:22px; overflow:hidden; border:1px solid ${c.border}; background:${c.surface}; color:${c.text}; font-size:13px;">
+            <button onclick="openQuickFolderPicker('${id}', ${fromCam})" style="width:100%; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid ${c.border}; font-weight:500;">
+              <span style="flex-shrink:0;">${tr('移至資料夾')}</span>
+              <span class="truncate" style="font-weight:400; color:${c.muted};">${folderLabel} ›</span>
+            </button>
             <button onclick="openMarkupEditor('${id}', ${fromCam})" style="width:100%; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; font-weight:500;">
               <span>${tr('標示與馬賽克')}</span>
               <span class="pro-tag">PRO</span>
             </button>
-            <button onclick="closeModal(); if(!state.tempPhotoIds.includes('${id}')) state.tempPhotoIds.push('${id}'); showToast('已暫存至系統「照片」'); render();" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
+            <button onclick="state.shareIds=['${id}']; tempBridgeSelected();" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
               ${tr('暫存至系統「照片」')}
             </button>
-            <button onclick="closeModal(); showToast('已儲存至系統「照片」');" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
+            <button onclick="closeSheet(); showToast('已儲存至系統「照片」');" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
               ${tr('匯出至系統「照片」')}
             </button>
             <button onclick="openPhotoDetail('${id}', ${fromCam})" style="width:100%; padding:14px 16px; text-align:center; font-weight:600; color:${c.muted};">${tr('取消')}</button>
@@ -3386,7 +3747,7 @@
       openPhotoDetail(id, fromCam);
     }
     function openMarkupEditor(id, fromCam = false, keepDraft = false) {
-      if (!state.isPro) { closeModal(); openPaywall(); return; }
+      if (!state.isPro) { openPaywall(); return; }
       const p = photos.find(x => x.id === id);
       if (!keepDraft) state.markupDraft = { box: !!state.markupBoxes[id], mosaic: !!state.markupMosaic[id] };
       const hasBox = state.markupDraft.box;
@@ -3416,7 +3777,7 @@
     function openPhotoInfoSheet(id, fromCam = false) {
       const p = photos.find(x => x.id === id);
       const c = ph();
-      openModal(`
+      openSheet(`
         <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px; font-size:12.5px;">
             <div style="width:38px; height:4px; border-radius:999px; margin:0 auto; background:${c.muted}; opacity:0.3;"></div>
@@ -3477,8 +3838,8 @@
         { name: '備忘錄', bg: '#B5785A', icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2.5"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>` }
       ];
 
-      openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(12,13,15,0.52); display:flex; align-items:flex-end;">
+      openSheet(`
+        <div onclick="closeSheet()" style="flex:1; background:rgba(12,13,15,0.52); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:12px 16px 32px; background:${sheetBg}; color:${c.text}; display:flex; flex-direction:column; gap:14px; font-size:13px;">
             <div style="width:36px; height:4px; border-radius:999px; margin:0 auto; background:${c.muted}; opacity:0.35;"></div>
 
@@ -3496,7 +3857,7 @@
                   </button>
                 </div>
               </div>
-              <button onclick="closeModal()" style="width:30px; height:30px; border-radius:999px; background:${c.surface2}; color:${c.muted}; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0;">✕</button>
+              <button onclick="closeSheet()" style="width:30px; height:30px; border-radius:999px; background:${c.surface2}; color:${c.muted}; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0;">✕</button>
             </div>
 
             <!-- Native App Icon Row -->
@@ -3537,11 +3898,11 @@
     function openSingleShare(id) { state.shareIds = [id]; openShareSheet(); }
     function tempBridgeSelected() {
       getShareIds().forEach(id => { if (!state.tempPhotoIds.includes(id)) state.tempPhotoIds.push(id); });
-      closeModal(); showToast('已暫存至系統「照片」'); render();
+      closeSheet(); showToast('已暫存至系統「照片」'); render();
     }
     function finishShare(ch) {
-      if (ch === 'ZIP' && !state.isPro) { closeModal(); openPaywall(); return; }
-      closeModal();
+      if (ch === 'ZIP' && !state.isPro) { openPaywall(); return; }
+      closeSheet();
       showToast(ch === '剪貼簿' ? tr('已拷貝照片') : tr('已透過 {n} 分享').replace('{n}', tr(ch)));
     }
 
@@ -3570,7 +3931,7 @@
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
             </div>
             <div style="color:${c.muted};">${tr('換新 iPhone 或使用 iCloud 整機備份時，全部資料夾與照片將自動移轉。亦可手動封存一份備份檔至電腦或雲端硬碟。')}</div>
-            <button onclick="closeModal(); showToast('已產生完整備份檔 (.folio)');" style="width:100%; padding:13px; border-radius:15px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${tr('匯出完整備份檔')}</button>
+            <button onclick="closeModal(); showToast('已產生完整備份檔 (.shotfile)');" style="width:100%; padding:13px; border-radius:15px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${tr('匯出完整備份檔')}</button>
             <button onclick="closeModal(); showToast('請選擇備份檔進行還原');" style="width:100%; padding:12px; border-radius:15px; font-weight:500; background:${c.surface2};">${tr('自備份檔還原')}</button>
           </div>
         </div>
@@ -3609,15 +3970,15 @@
 
     function openPaywall() {
       const c = ph();
-      openModal(`
+      openSheet(`
         <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:calc(var(--safe-top) + 12px) 20px 32px; background:${c.bg}; color:${c.text}; overflow-y:auto;">
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="pro-tag" style="padding:4px 10px; font-size:11px; border-radius:999px;">PHOTOFOLIO PRO</span>
-              <button onclick="closeModal()" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">✕</button>
+              <span class="pro-tag" style="padding:4px 10px; font-size:11px; border-radius:999px;">PRO</span>
+              <button onclick="closeSheet()" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">✕</button>
             </div>
             <div>
-              <h2 style="font-size:21px; font-weight:700; margin:0; letter-spacing:-0.02em;">PhotoFolio Pro</h2>
+              <h2 style="font-size:21px; font-weight:700; margin:0; letter-spacing:-0.02em;">${tr('拍檔 Pro')}</h2>
               <p style="font-size:12.5px; color:${c.muted}; margin:4px 0 0;">${tr('工作影像再多，三秒精準定位。')}</p>
             </div>
 
@@ -3660,7 +4021,7 @@
           </div>
 
           <div style="padding-top:16px; display:flex; flex-direction:column; gap:8px;">
-            <button onclick="state.isPro=true; closeModal(); showToast('已解鎖 PhotoFolio Pro'); render();" style="width:100%; padding:14px; border-radius:16px; font-size:13.5px; font-weight:700; background:${c.accentBg}; color:${c.accentText};">
+            <button onclick="state.isPro=true; closeSheet(); showToast('已解鎖拍檔 Pro'); render();" style="width:100%; padding:14px; border-radius:16px; font-size:13.5px; font-weight:700; background:${c.accentBg}; color:${c.accentText};">
               ${state.paywallPlan === 'lifetime' ? tr('以 NT$490 永久解鎖') : tr('開始 7 天免費試用')}
             </button>
             <div style="text-align:center; font-size:11px; color:${c.muted};">${tr('恢復購買 · 隱私權政策')}</div>
@@ -3674,7 +4035,7 @@
       openModal(`
         <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:calc(var(--safe-top) + 28px) 24px 38px; background:${c.bg}; color:${c.text};">
           <div style="display:flex; flex-direction:column; gap:14px;">
-            <div style="width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; background:${c.accentBg}; color:${c.accentText};">PF</div>
+            <div style="width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; background:${c.accentBg}; color:${c.accentText};">${state.lang === 'zh' ? '拍' : 'S!'}</div>
             <h2 style="font-size:24px; font-weight:700; line-height:1.3; margin:0; letter-spacing:-0.02em;">${tr('工作歸檔，')}<br>${tr('生活留白。')}</h2>
             <p style="font-size:13px; color:${c.muted}; margin:0;">${tr('選擇啟動時預設開啟的頁面。')}</p>
 

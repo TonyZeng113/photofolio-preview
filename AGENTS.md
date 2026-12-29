@@ -1,4 +1,4 @@
-# PhotoFolio 協作規則
+# 拍檔 Shotfile! 協作規則
 
 這個 repo 由 Antigravity 和 Claude 共同修改。兩邊看不到對方的工作進度，**GitHub 是唯一的最新版**。
 
@@ -46,6 +46,11 @@
 | `#status-strip` 要維持固定、滿版、不透明，不可移除或包進其他容器 | iOS 26 起，主畫面開啟的 App 頂端少了它就會被系統模糊 |
 | 頂端留白用 `var(--safe-top)`，浮動操作列的位置用 `var(--bar-bottom)`，不寫死數字 | 否則會被瀏海或相機按鈕擋住 |
 | 切換深淺色用 `setThemePref()`，不直接改 `state.theme` | 使用者可能選「跟隨系統」 |
+| 看照片時跳出的選單用 `openSheet()` / `closeSheet()`，不用 `openModal()` / `closeModal()` | 照片要留在背景，關掉後回到同一張 |
+| 改每排張數的動畫走 `gridZoom`（`createGridZoom()`），過程中只動 `transform` 和 `opacity` | 途中重新排版會卡頓 |
+| 新增有返回鍵的頁面時，也要加進 `getBackStep()` | 從左邊往右滑才能返回 |
+| 列出資料夾用 `getFolderTree()` | 子資料夾才會排在所屬資料夾下面 |
+| 名稱：中文「拍檔」、英文「Shotfile!」；`photofolio-prefs` 和網址維持不變 | 改了會遺失使用者的設定、舊連結也會失效 |
 | `closeModal()` 會重新繪製畫面 | 在彈出視窗裡的修改才會反映到底下的畫面 |
 
 ## 測試
