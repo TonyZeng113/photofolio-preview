@@ -238,7 +238,7 @@
       </div>
       <div class="hero-preview-box">
         <div id="hero-icon-slot" class="hero-icon-big"></div>
-        <div class="mono" id="hero-icon-caption" style="font-size:11.5px; color:#A3A6AE; letter-spacing:0.04em;">目前預覽：CI 01 · 快門檔案夾</div>
+        <div class="mono" id="hero-icon-caption" style="font-size:11.5px; color:#A3A6AE; letter-spacing:0.04em;">目前預覽：CI 07 · 層疊取景驚嘆號（2+5）</div>
       </div>
     </section>
 
@@ -247,8 +247,8 @@
       <div class="sec-head">
         <div>
           <div class="sec-num">01 / App Icon System</div>
-          <h2 class="sec-title">6 款精工 App Icon 提案（點擊切換主畫面預覽）</h2>
-          <p class="sec-note">每款皆同步設計 <strong>iOS 淺色 / 深色 / Tinted（染色）</strong> 三態，點擊任一卡片會立即套用到上方主視覺與下方的 iPhone 桌面實機對照；按右上角 ☆ 標記您喜歡的編號。</p>
+          <h2 class="sec-title">8 款精工 App Icon 提案（新增 CI 07、08「2+5 融合版」）</h2>
+          <p class="sec-note">每款皆同步設計 <strong>iOS 淺色 / 深色 / Tinted（染色）</strong> 三態，點擊任一卡片會立即套用到上方主視覺與下方的 iPhone 桌面實機對照；可直接點選 CI 02、CI 05 與全新 <strong>CI 07／CI 08（2+5 融合）</strong>即時對比。</p>
         </div>
       </div>
       <div id="icon-grid" class="icon-grid"></div>
@@ -421,9 +421,9 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    let selectedId = '02';
+    let selectedId = '07';
     let hsMode = 'light';
-    const favs = new Set(['02']);
+    const favs = new Set(['02', '07']);
 
     let _svgUid = 0;
     const uid = (p) => `${p}_${++_svgUid}`;
@@ -601,6 +601,74 @@
           return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
             ${plate}
             <text x="58" y="79" text-anchor="middle" font-family="-apple-system,SF Pro Display,sans-serif" font-size="48" font-weight="800" letter-spacing="-2.5" fill="${fg}">Sf<tspan fill="${copper}">!</tspan></text>
+          </svg>`;
+        }
+      },
+      {
+        id: '07',
+        badge: '★ 2+5 融合版 A',
+        name: '層疊取景驚嘆號',
+        en: 'Stacked Aperture Bang (2+5 A)',
+        desc: '把 CI 05 的「三層錯落歸檔卡（赤銅頂卡＋鈦銀中頁＋曜石前頁）」與 CI 02 的「取景角標＋驚嘆號快門」融為一體：一眼看懂「工作歸檔 × 拍照」，層次立體且深色桌面極亮眼。',
+        svg(variant = 'light') {
+          const isDark = variant === 'dark';
+          const isTint = variant === 'tinted';
+          const plate = isTint
+            ? darkPlate('#34302E', '#1A1817', 0.22)
+            : (isDark ? darkPlate('#3A3E4A', '#1E2128', 0.28) : `<rect width="120" height="120" fill="#ECEEEF"/>`);
+          const topCard = isTint ? '#F2D5BF' : (isDark ? '#EA9F78' : '#B5785A');
+          const midCard = isTint ? '#B59B8A' : (isDark ? '#B2B8C6' : '#C9CDD4');
+          const frontTop = isTint ? '#48413D' : (isDark ? '#4B505E' : '#262830');
+          const frontBot = isTint ? '#2B2725' : (isDark ? '#292D37' : '#121317');
+          const fg = isTint ? '#F5DEC9' : '#FFFFFF';
+          const dot = isTint ? '#F2D5BF' : (isDark ? '#F0AA84' : '#E29872');
+          const cornerOp = isDark ? '0.46' : (isTint ? '0.45' : '0.32');
+          const fgid = uid('c07');
+          return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            ${plate}
+            <defs><linearGradient id="${fgid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${frontTop}"/><stop offset="100%" stop-color="${frontBot}"/></linearGradient></defs>
+            <rect x="32" y="17" width="56" height="28" rx="9" fill="${topCard}"/>
+            <rect x="24" y="28" width="72" height="40" rx="11" fill="${midCard}"/>
+            <rect x="16" y="39" width="88" height="64" rx="15" fill="url(#${fgid})" stroke="#FFFFFF" stroke-opacity="${isDark?0.28:0.14}" stroke-width="1.6"/>
+            <g stroke="${fg}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${cornerOp}">
+              <path d="M27 59 V49 H37"/><path d="M83 49 H93 V59"/>
+              <path d="M93 83 V93 H83"/><path d="M37 93 H27 V83"/>
+            </g>
+            <rect x="54.5" y="50" width="11" height="24.5" rx="5.5" fill="${fg}"/>
+            <circle cx="60" cy="85.5" r="6.6" fill="${dot}"/>
+          </svg>`;
+        }
+      },
+      {
+        id: '08',
+        badge: '★ 2+5 融合版 B',
+        name: '外框檔案驚嘆號',
+        en: 'Framed Folio Bang (2+5 B)',
+        desc: '保留 CI 02 霸氣的四角大取景框，中央嵌進兩層極簡檔案卡（赤銅頁籤＋曜石主卡）承載加粗純白「！」與赤銅快門點，在 iPhone 桌面縮小看輪廓更俐落、更有記憶點。',
+        svg(variant = 'light') {
+          const isDark = variant === 'dark';
+          const isTint = variant === 'tinted';
+          const plate = isTint
+            ? darkPlate('#35312F', '#1B1918', 0.22)
+            : (isDark ? darkPlate('#3A3E4A', '#1E2128', 0.28) : `<rect width="120" height="120" fill="#EAEBED"/>`);
+          const cornerColor = isTint ? '#D8B69E' : (isDark ? '#C8CDD8' : '#111113');
+          const cornerOp = isDark ? '0.68' : (isTint ? '0.58' : '0.32');
+          const tabColor = isTint ? '#F2D5BF' : (isDark ? '#EA9F78' : '#B5785A');
+          const cardTop = isTint ? '#4A433E' : (isDark ? '#4C5261' : '#24262E');
+          const cardBot = isTint ? '#2B2725' : (isDark ? '#292D37' : '#111216');
+          const fg = isTint ? '#F5DEC9' : '#FFFFFF';
+          const fgid = uid('c08');
+          return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            ${plate}
+            <defs><linearGradient id="${fgid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${cardTop}"/><stop offset="100%" stop-color="${cardBot}"/></linearGradient></defs>
+            <g stroke="${cornerColor}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${cornerOp}">
+              <path d="M18 33 V19 H32"/><path d="M88 19 H102 V33"/>
+              <path d="M102 87 V101 H88"/><path d="M32 101 H18 V87"/>
+            </g>
+            <rect x="36" y="25" width="48" height="22" rx="8" fill="${tabColor}"/>
+            <rect x="27" y="35" width="66" height="60" rx="14" fill="url(#${fgid})" stroke="#FFFFFF" stroke-opacity="${isDark?0.26:0.12}" stroke-width="1.6"/>
+            <rect x="53.5" y="45" width="13" height="25.5" rx="6.5" fill="${fg}"/>
+            <circle cx="60" cy="82.5" r="7.4" fill="${tabColor}"/>
           </svg>`;
         }
       }

@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shotfile! — 標籤過多時 6 種互動操作提案</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: #E4E6EA;
+      color: #111113;
+      overflow-x: hidden;
+      transition: background .2s, color .2s;
+    }
+    body.dark-page { background: #07080A; color: #F4F5F7; }
+    button, input { font-family: inherit; }
+    button { cursor: pointer; border: none; background: transparent; color: inherit; padding: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .page { max-width: 1240px; margin: 0 auto; padding: 26px 18px 92px; }
+    .hero { max-width: 820px; margin-bottom: 18px; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #B5785A; margin-bottom: 8px; }
+    body.dark-page .eyebrow { color: #EA9F78; }
+    h1 { font-size: clamp(22px, 3.6vw, 31px); font-weight: 800; letter-spacing: -0.03em; margin: 0 0 8px; }
+    .hero p { font-size: 13.5px; color: #6E7075; margin: 0; line-height: 1.65; }
+    body.dark-page .hero p { color: #9EA3AE; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; border-radius: 16px; margin-bottom: 22px;
+      background: rgba(247,247,248,0.92); border: 1px solid rgba(17,17,19,0.08);
+      position: sticky; top: 10px; z-index: 40;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    }
+    body.dark-page .toolbar { background: rgba(24,27,34,0.92); border-color: rgba(255,255,255,0.12); }
+    .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: rgba(128,128,136,0.16); }
+    .seg button { padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; color: #7C808B; transition: all .15s; }
+    .seg button.active { background: #111113; color: #FFFFFF; }
+    body.dark-page .seg button.active { background: #F4F5F7; color: #111113; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(348px, 1fr)); gap: 22px; }
+    @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #F7F7F8; border: 1.5px solid rgba(17,17,19,0.08); border-radius: 26px;
+      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 12px 32px rgba(17,17,19,0.06);
+      transition: border-color .18s;
+    }
+    body.dark-page .card { background: #14171D; border-color: rgba(255,255,255,0.11); box-shadow: 0 16px 40px rgba(0,0,0,0.42); }
+    .card.fav { border-color: #C98C6D; }
+
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 2.5px 8px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+      background: rgba(181,120,90,0.15); color: #B5785A;
+    }
+    body.dark-page .badge { background: rgba(201,140,109,0.18); color: #EA9F78; }
+    .card-title { font-size: 16px; font-weight: 700; margin: 5px 0 2px; letter-spacing: -0.02em; }
+    .card-en { font-size: 11px; color: #8A8E98; }
+    .card-desc { font-size: 12.5px; color: #6E7075; line-height: 1.58; margin: 0; }
+    body.dark-page .card-desc { color: #9DA2AD; }
+
+    .icon-act {
+      width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(128,128,136,0.22);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;
+    }
+    .icon-act.liked { background: #C98C6D; color: #fff; border-color: #C98C6D; }
+
+    /* Interactive iPhone Frame */
+    .phone-frame {
+      width: 100%; max-width: 316px; height: 556px; margin: 0 auto;
+      border-radius: 36px; border: 6px solid #1C1E24; overflow: hidden;
+      position: relative; display: flex; flex-direction: column;
+      box-shadow: 0 20px 44px rgba(0,0,0,0.26);
+      user-select: none; -webkit-user-select: none;
+    }
+    body.dark-page .phone-frame { border-color: #2B303B; box-shadow: 0 22px 48px rgba(0,0,0,0.62); }
+
+    .p-status {
+      height: 26px; padding: 6px 18px 0; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px; font-weight: 700; position: relative; z-index: 6;
+    }
+    .p-header {
+      padding: 6px 14px 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      position: relative; z-index: 6;
+    }
+    .p-grid {
+      flex: 1; overflow-y: auto; padding: 0 2px 132px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
+      align-content: start;
+    }
+    .tile {
+      aspect-ratio: 1 / 1; border-radius: 2px; position: relative; overflow: hidden;
+      display: flex; align-items: flex-end; padding: 4px;
+    }
+    .tile-tag {
+      font-size: 8px; font-weight: 700; padding: 1.5px 4.5px; border-radius: 4px;
+      background: rgba(17,17,19,0.68); color: #F5F6F8; max-width: 100%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Bottom Dock (Layout 7+10) */
+    .dock-area {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 15;
+      padding: 0 10px 10px; display: flex; flex-direction: column; gap: 7px;
+      pointer-events: none;
+    }
+    .dock-area > * { pointer-events: auto; }
+    .nav-row {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .nav-pill {
+      flex: 1; max-width: 230px; height: 42px; border-radius: 999px; padding: 3px;
+      display: grid; grid-template-columns: repeat(3, 1fr); align-items: center;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      font-size: 10.5px; font-weight: 600;
+    }
+    .nav-pill span {
+      height: 34px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 3px;
+    }
+    .shutter-fab {
+      width: 44px; height: 44px; border-radius: 999px; flex-shrink: 0;
+      background: linear-gradient(135deg, #D29474, #B5785A); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 16px rgba(181,120,90,0.42);
+    }
+
+    /* Tag pills */
+    .t-chip {
+      height: 29px; padding: 0 10px; border-radius: 999px; flex-shrink: 0;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: all .14s;
+    }
+    .t-icon-btn {
+      height: 29px; min-width: 29px; padding: 0 8px; border-radius: 999px; flex-shrink: 0;
+      font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+
+    /* Overlay Panels inside phone */
+    .phone-backdrop {
+      position: absolute; inset: 0; z-index: 25;
+      background: rgba(5,6,9,0.52); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .phone-sheet {
+      width: 100%; max-height: 76%; border-radius: 24px 24px 0 0;
+      padding: 10px 14px 18px; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.35);
+    }
+    .phone-drawer-right {
+      position: absolute; inset: 0; z-index: 25;
+      background: rgba(5,6,9,0.48); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+      display: flex; justify-content: flex-end;
+    }
+    .right-panel {
+      width: 72%; height: 100%; padding: 34px 12px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+      box-shadow: -10px 0 30px rgba(0,0,0,0.38);
+    }
+
+    .hint-bar {
+      font-size: 11px; color: #B5785A; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2px;
+    }
+    body.dark-page .hint-bar { color: #EA9F78; }
+
+    .foot-bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      padding: 9px 16px; border-radius: 999px;
+      background: rgba(17,17,19,0.94); color: #F7F7F8; border: 1px solid rgba(255,255,255,0.16);
+      font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0,0,0,0.38);
+      display: none; align-items: center; gap: 10px; z-index: 50;
+    }
+    .foot-bar.show { display: inline-flex; }
+  </style>
+</head>
+<body class="dark-page">
+  <div class="page">
+    <div class="hero">
+      <div class="eyebrow">Shotfile! · Tag Navigation at Scale · 18 Tags Stress Test</div>
+      <h1>標籤變多時不用滑很久 — 6 種互動視覺提案</h1>
+      <p>
+        我們直接模擬你有 <strong>18 個真實工作標籤</strong>（#場勘、#CBCT、#220V、#報價單、#牙椅、#簽收單…）的情境。<strong>每一支手機畫面都可以直接點擊試玩</strong>：展開面板、打字找標籤、點選多個標籤看照片即時篩選，點右上角 ☆ 標記你最順手的編號！
+      </p>
+    </div>
+
+    <div class="toolbar">
+      <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700;">
+        <img src="icon.svg" alt="" width="22" height="22" style="border-radius:6px;" />
+        <span>已放入 18 個工作標籤實測</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div class="seg">
+          <button id="btn-dark" class="active" onclick="setMode('dark')">深鈦模式</button>
+          <button id="btn-light" onclick="setMode('light')">鈦銀淺色</button>
+        </div>
+        <button onclick="resetAllDemos()" style="padding:6px 11px; border-radius:9px; font-size:12px; font-weight:600; border:1px solid rgba(128,128,136,0.28);">重置全部選擇</button>
+      </div>
+    </div>
+
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <div id="foot-bar" class="foot-bar">
+    <span id="foot-text"></span>
+    <button onclick="clearFavs()" style="font-size:11.5px; opacity:0.75;">清除</button>
+  </div>
+
+  <script>
+    let mode = 'dark';
+    const favs = new Set();
+
+    const ALL_TAGS = [
+      { id: '場勘', group: '流程', freq: 14, pinned: true },
+      { id: 'CBCT', group: '設備', freq: 12, pinned: true },
+      { id: '報價單', group: '文件', freq: 10, pinned: true },
+      { id: '管線', group: '流程', freq: 9 },
+      { id: '完工照', group: '流程', freq: 8 },
+      { id: '220V', group: '流程', freq: 7 },
+      { id: '型錄', group: '文件', freq: 6 },
+      { id: '保固卡', group: '文件', freq: 5 },
+      { id: '牙椅', group: '設備', freq: 5 },
+      { id: '口掃機', group: '設備', freq: 4 },
+      { id: 'X光室', group: '流程', freq: 4 },
+      { id: '給排水', group: '流程', freq: 4 },
+      { id: '主機銘牌', group: '設備', freq: 3 },
+      { id: '簽收單', group: '文件', freq: 3 },
+      { id: '客訴追蹤', group: '追蹤', freq: 2 },
+      { id: '維修紀錄', group: '追蹤', freq: 2 },
+      { id: '樣機展示', group: '設備', freq: 2 },
+      { id: '待補件', group: '追蹤', freq: 1 }
+    ];
+
+    const DEMO_PHOTOS = [
+      { id: 1, tags: ['場勘', '220V', 'X光室'], bg: ['#2A313C', '#DCE1E8'] },
+      { id: 2, tags: ['CBCT', '主機銘牌', '完工照'], bg: ['#342B27', '#E6DBD4'] },
+      { id: 3, tags: ['報價單', '簽收單'], bg: ['#242C36', '#D9E1EA'] },
+      { id: 4, tags: ['管線', '給排水', '場勘'], bg: ['#232F29', '#D6E2DB'] },
+      { id: 5, tags: ['牙椅', '樣機展示'], bg: ['#2F2833', '#E3DCE7'] },
+      { id: 6, tags: ['口掃機', '型錄'], bg: ['#272E36', '#DCE2E9'] },
+      { id: 7, tags: ['保固卡', 'CBCT'], bg: ['#332A24', '#E8DDD5'] },
+      { id: 8, tags: ['完工照', '牙椅'], bg: ['#252E2A', '#D9E3DF'] },
+      { id: 9, tags: ['客訴追蹤', '維修紀錄'], bg: ['#352627', '#EADADA'] },
+      { id: 10, tags: ['待補件', '報價單'], bg: ['#2A2C34', '#DFE1E8'] },
+      { id: 11, tags: ['場勘', '管線', '220V'], bg: ['#263038', '#D8E3EB'] },
+      { id: 12, tags: ['CBCT', 'X光室'], bg: ['#302B28', '#E5DDD8'] },
+      { id: 13, tags: ['口掃機', '樣機展示'], bg: ['#282D37', '#DCE1EB'] },
+      { id: 14, tags: ['維修紀錄', '主機銘牌'], bg: ['#2F2B32', '#E2DEE6'] },
+      { id: 15, tags: ['簽收單', '完工照'], bg: ['#242E2B', '#D8E4DF'] },
+      { id: 16, tags: ['型錄', '保固卡'], bg: ['#2E2C27', '#E6E3DA'] }
+    ];
+
+    // Per-card interactive state
+    const st = {
+      '01': { sel: ['場勘'], open: false, q: '', mode: 'AND' },
+      '02': { sel: ['CBCT'], expanded: false },
+      '03': { sel: [], group: '★ 常用' },
+      '04': { sel: ['220V'], drawer: false, q: '' },
+      '05': { sel: ['場勘', '管線'] },
+      '06': { sel: [], searchOpen: false, q: '' }
+    };
+
+    function T() {
+      if (mode === 'dark') {
+        return {
+          bg: '#07080A', surface: '#1A1D24', surface2: '#272C36', text: '#F4F5F7',
+          muted: '#9CA1AC', border: 'rgba(255,255,255,0.14)', copper: '#C98C6D',
+          copperBright: '#EA9F78', dock: 'rgba(28,31,39,0.92)', dockActive: 'rgba(255,255,255,0.16)',
+          chipBg: 'rgba(28,31,39,0.88)', chipSelBg: '#F4F5F7', chipSelText: '#111113',
+          sheetBg: '#181B22'
+        };
+      }
+      return {
+        bg: '#EAEBED', surface: '#F7F7F8', surface2: '#DFE1E5', text: '#111113',
+        muted: '#6E7075', border: 'rgba(17,17,19,0.10)', copper: '#B5785A',
+        copperBright: '#B5785A', dock: 'rgba(255,255,255,0.88)', dockActive: '#111113',
+        chipBg: 'rgba(255,255,255,0.88)', chipSelBg: '#111113', chipSelText: '#FFFFFF',
+        sheetBg: '#F7F7F8'
+      };
+    }
+
+    function filterPhotos(sel, matchMode = 'OR') {
+      if (!sel.length) return DEMO_PHOTOS;
+      return DEMO_PHOTOS.filter(p => matchMode === 'AND'
+        ? sel.every(t => p.tags.includes(t))
+        : sel.some(t => p.tags.includes(t)));
+    }
+
+    function miniLogo(dark) {
+      return `<span style="display:inline-flex; align-items:center; gap:6px; font-size:15px; font-weight:800; letter-spacing:-0.03em;">
+        <img src="icon.svg" alt="" width="20" height="20" style="border-radius:5px;" />
+        <span>Shotfile<span style="color:${dark?'#EA9F78':'#B5785A'};">!</span></span>
+      </span>`;
+    }
+
+    function renderGridHtml(photos, t, sel) {
+      const dark = mode === 'dark';
+      if (!photos.length) {
+        return `<div style="flex:1; display:flex; align-items:center; justify-content:center; font-size:11.5px; color:${t.muted}; padding-bottom:100px;">沒有同時符合條件的照片</div>`;
+      }
+      return `<div class="p-grid no-scrollbar">
+        ${photos.map(p => `
+          <div class="tile" style="background:${dark ? p.bg[0] : p.bg[1]};">
+            <span class="tile-tag">#${sel.find(s => p.tags.includes(s)) || p.tags[0]}</span>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+
+    function navRowHtml(t) {
+      const dark = mode === 'dark';
+      return `<div class="nav-row">
+        <div class="nav-pill" style="background:${t.dock}; border:1px solid ${t.border}; color:${t.muted};">
+          <span style="background:${t.dockActive}; color:${dark?'#fff':'#fff'};">照片</span>
+          <span>資料夾</span>
+          <span>地圖</span>
+        </div>
+        <div class="shutter-fab" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+      </div>`;
+    }
+
+    function toggleSel(pid, tag) {
+      const s = st[pid].sel;
+      const i = s.indexOf(tag);
+      if (i >= 0) s.splice(i, 1); else s.push(tag);
+      renderAll();
+    }
+    function clearSel(pid) { st[pid].sel = []; renderAll(); }
+
+    const proposals = [
+      {
+        id: '01',
+        badge: '★ 首推・最平衡無痛',
+        title: '單行橫滑（已選置左）＋ 半高搜尋快選抽屜',
+        en: 'Selected-First Strip + Half-Sheet Tag Picker & Search',
+        hint: '點左下 🏷️ 18 展開全部標籤抽屜，支援搜尋與交集',
+        desc: '平常底部維持超省空間的單行橫滑，且「已選中」自動置左不會跑丟；點最左側 🏷️ 18 鈕立即彈出半高毛玻璃面板，一次看完 18 個多行標籤、直接打字篩選、順手切換 AND／OR 與排序管理！',
+        render(t) {
+          const s = st['01'];
+          const dark = mode === 'dark';
+          const ordered = [...ALL_TAGS].sort((a, b) => (s.sel.includes(b.id) ? 1 : 0) - (s.sel.includes(a.id) ? 1 : 0));
+          const shown = filterPhotos(s.sel, s.mode);
+          const filteredTags = ALL_TAGS.filter(x => !s.q || x.id.toLowerCase().includes(s.q.toLowerCase()));
+          return `
+            <div class="phone-frame" style="background:${t.bg}; color:${t.text};">
+              <div class="p-status"><span>9:41</span><span class="mono" style="opacity:0.65;">${shown.length} 張</span></div>
+              <div class="p-header">${miniLogo(dark)}<span style="font-size:11px; padding:4px 10px; border-radius:999px; background:${t.surface}; border:1px solid ${t.border}; font-weight:600;">選取</span></div>
+              ${renderGridHtml(shown, t, s.sel)}
+
+              <div class="dock-area">
+                <div class="no-scrollbar" style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:2px 2px;">
+                  <button onclick="st['01'].open=true; renderAll();" class="t-icon-btn" style="background:${t.copper}; color:#fff; box-shadow:0 4px 12px rgba(181,120,90,0.35);">
+                    🏷️ <span class="mono" style="font-size:10px;">${ALL_TAGS.length}</span>
+                  </button>
+                  <button onclick="clearSel('01')" class="t-chip" style="background:${!s.sel.length?t.chipSelBg:t.chipBg}; color:${!s.sel.length?t.chipSelText:t.text}; border:1px solid ${t.border};">全部</button>
+                  ${ordered.map(tg => {
+                    const on = s.sel.includes(tg.id);
+                    return `<button onclick="toggleSel('01','${tg.id}')" class="t-chip" style="background:${on?t.chipSelBg:t.chipBg}; color:${on?t.chipSelText:t.text}; border:1px solid ${on?'transparent':t.border};">#${tg.id}</button>`;
+                  }).join('')}
+                </div>
+                ${navRowHtml(t)}
+              </div>
+
+              ${s.open ? `
+                <div class="phone-backdrop" onclick="st['01'].open=false; renderAll();">
+                  <div class="phone-sheet" onclick="event.stopPropagation()" style="background:${t.sheetBg}; border-top:1px solid ${t.border};">
+                    <div style="width:32px; height:4px; border-radius:999px; background:${t.muted}; opacity:0.35; margin:0 auto;"></div>
+                    <div style="display:flex; align-items:center; justify-content:space-between;">
+                      <span style="font-size:13.5px; font-weight:700;">選擇標籤 <span class="mono" style="font-size:11px; color:${t.muted};">(${s.sel.length}/${ALL_TAGS.length})</span></span>
+                      <div style="display:flex; gap:8px; align-items:center;">
+                        ${s.sel.length >= 2 ? `<button onclick="st['01'].mode=st['01'].mode==='AND'?'OR':'AND'; renderAll();" style="font-size:10px; font-weight:700; padding:3px 8px; border-radius:999px; background:rgba(181,120,90,0.18); color:${t.copperBright};">${s.mode==='AND'?'同時符合':'任一符合'}</button>` : ''}
+                        <button onclick="st['01'].open=false; renderAll();" style="font-size:12px; font-weight:700; color:${t.copperBright};">完成</button>
+                      </div>
+                    </div>
+                    <input value="${s.q}" oninput="st['01'].q=this.value; renderAll(); const el=document.getElementById('q01'); if(el){el.focus(); el.setSelectionRange(el.value.length, el.value.length);}" id="q01" placeholder="搜尋標籤（如：CBCT、220V）" style="width:100%; padding:8px 11px; border-radius:11px; border:1px solid ${t.border}; background:${t.surface2}; color:${t.text}; font-size:12px; outline:none;" />
+                    <div class="no-scrollbar" style="display:flex; flex-wrap:wrap; gap:6px; overflow-y:auto; padding:2px 0 4px;">
+                      ${filteredTags.map(tg => {
+                        const on = s.sel.includes(tg.id);
+                        return `<button onclick="toggleSel('01','${tg.id}')" class="t-chip" style="background:${on?t.chipSelBg:t.surface}; color:${on?t.chipSelText:t.text}; border:1px solid ${on?'transparent':t.border};">#${tg.id}</button>`;
+                      }).join('')}
+                    </div>
+                    ${s.sel.length ? `<button onclick="clearSel('01')" style="align-self:flex-start; font-size:11px; color:${t.muted};">清除全部選擇</button>` : ''}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+      },
+      {
+        id: '02',
+        badge: '無彈窗・不離場',
+        title: '原地展開多行標籤牆（點 ⌃ 往上長高）',
+        en: 'Inline Expandable Multi-Row Tag Wall',
+        hint: '點左側 ⌃ 直接原地展開 18 個標籤，再點收合',
+        desc: '完全不開彈出視窗！平常是單行橫滑，點一下左邊的「⌃ 展開」鍵，標籤列直接原地絲滑向上展開成毛玻璃多行標籤牆，照片依然留在背景即時連動，選完按 ⌄ 立刻收合。',
+        render(t) {
+          const s = st['02'];
+          const dark = mode === 'dark';
+          const shown = filterPhotos(s.sel, 'OR');
+          return `
+            <div class="phone-frame" style="background:${t.bg}; color:${t.text};">
+              <div class="p-status"><span>9:41</span><span class="mono" style="opacity:0.65;">${shown.length} 張</span></div>
+              <div class="p-header">${miniLogo(dark)}<span style="font-size:11px; padding:4px 10px; border-radius:999px; background:${t.surface}; border:1px solid ${t.border}; font-weight:600;">選取</span></div>
+              ${renderGridHtml(shown, t, s.sel)}
+
+              <div class="dock-area">
+                ${s.expanded ? `
+                  <div style="border-radius:18px; padding:10px; background:${t.dock}; border:1px solid ${t.border}; backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); box-shadow:0 -8px 26px rgba(0,0,0,0.28); display:flex; flex-direction:column; gap:8px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; font-size:11px; font-weight:700;">
+                      <span style="color:${t.muted};">全部標籤（${ALL_TAGS.length}）</span>
+                      <div style="display:flex; gap:10px;">
+                        ${s.sel.length ? `<button onclick="clearSel('02')" style="color:${t.muted};">清除</button>` : ''}
+                        <button onclick="st['02'].expanded=false; renderAll();" style="color:${t.copperBright};">收合 ⌄</button>
+                      </div>
+                    </div>
+                    <div class="no-scrollbar" style="display:flex; flex-wrap:wrap; gap:5.5px; max-height:190px; overflow-y:auto;">
+                      ${ALL_TAGS.map(tg => {
+                        const on = s.sel.includes(tg.id);
+                        return `<button onclick="toggleSel('02','${tg.id}')" class="t-chip" style="height:26px; font-size:10.5px; background:${on?t.chipSelBg:t.surface2}; color:${on?t.chipSelText:t.text}; border:1px solid ${on?'transparent':t.border};">#${tg.id}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                ` : `
+                  <div class="no-scrollbar" style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:2px 2px;">
+                    <button onclick="st['02'].expanded=true; renderAll();" class="t-icon-btn" style="background:${t.copper}; color:#fff;">⌃ 全部</button>
+                    <button onclick="clearSel('02')" class="t-chip" style="background:${!s.sel.length?t.chipSelBg:t.chipBg}; color:${!s.sel.length?t.chipSelText:t.text}; border:1px solid ${t.border};">全部</button>
+                    ${ALL_TAGS.map(tg => {
+                      const on = s.sel.includes(tg.id);
+                      return `<button onclick="toggleSel('02','${tg.id}')" class="t-chip" style="background:${on?t.chipSelBg:t.chipBg}; color:${on?t.chipSelText:t.text}; border:1px solid ${on?'transparent':t.border};">#${tg.id}</button>`;
+                    }).join('')}
+                  </div>
+                `}
+                ${navRowHtml(t)}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: '03',
+        badge: '分類井然有序',
+        title: '群組頁籤分流（★常用／設備／流程／文件）',
+        en: 'Grouped Tag Tabs (Pinned + Category Switcher)',
+        hint: '點上方小群組（★常用 / 設備 / 流程 / 文件）免長滑',
+        desc: '把 18 個標籤收進 4 個小群組（常用、設備、流程、文件），每一組底下永遠只有 3～6 顆標籤，完全不需要滑超過一頁！適合標籤有明確分類習慣的業務或工程人員。',
+        render(t) {
+          const s = st['03'];
+          const dark = mode === 'dark';
+          const groups = ['★ 常用', '流程', '設備', '文件', '追蹤'];
+          const groupTags = s.group === '★ 常用'
+            ? ALL_TAGS.slice(0, 6)
+            : ALL_TAGS.filter(x => x.group === s.group);
+          const shown = filterPhotos(s.sel, 'OR');
+          return `
+            <div class="phone-frame" style="background:${t.bg}; color:${t.text};">
+              <div class="p-status"><span>9:41</span><span class="mono" style="opacity:0.65;">${shown.length} 張</span></div>
+              <div class="p-header">${miniLogo(dark)}<span style="font-size:11px; padding:4px 10px; border-radius:999px; background:${t.surface}; border:1px solid ${t.border}; font-weight:600;">選取</span></div>
+              ${renderGridHtml(shown, t, s.sel)}
+
+              <div class="dock-area">
+                <div style="border-radius:16px; padding:6px 8px; background:${t.dock}; border:1px solid ${t.border}; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); display:flex; flex-direction:column; gap:6px;">
+                  <div class="no-scrollbar" style="display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid ${t.border}; padding-bottom:5px;">
+                    ${groups.map(g => {
+                      const on = s.group === g;
+                      return `<button onclick="st['03'].group='${g}'; renderAll();" style="padding:2.5px 8px; border-radius:7px; font-size:10px; font-weight:700; white-space:nowrap; background:${on?'rgba(181,120,90,0.2)':'transparent'}; color:${on?t.copperBright:t.muted};">${g}</button>`;
+                    }).join('')}
+                    ${s.sel.length ? `<button onclick="clearSel('03')" style="margin-left:auto; font-size:10px; color:${t.muted}; white-space:nowrap;">清除(${s.sel.length})</button>` : ''}
+                  </div>
+                  <div class="no-scrollbar" style="display:flex; gap:5px; overflow-x:auto;">
+                    ${groupTags.map(tg => {
+                      const on = s.sel.includes(tg.id);
+                      return `<button onclick="toggleSel('03','${tg.id}')" class="t-chip" style="height:26px; font-size:10.5px; background:${on?t.chipSelBg:t.surface2}; color:${on?t.chipSelText:t.text};">#${tg.id}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                ${navRowHtml(t)}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: '04',
+        badge: '單手大拇指最爽',
+        title: '精簡篩選鈕 ＋ 右側滑出式標籤側欄',
+        en: 'Clean Filter Pill + Right-Side Thumb Drawer',
+        hint: '點左下「🏷️ 標籤」從右側滑出直向大拇指清單',
+        desc: '主畫面底部徹底清爽！平常只放一顆「🏷️ 標籤」＋目前選中的膠囊，留出最大照片視野；需要找標籤時點開右側直向抽屜（帶搜尋＋常用分區），右手大拇指上下滑超順手。',
+        render(t) {
+          const s = st['04'];
+          const dark = mode === 'dark';
+          const shown = filterPhotos(s.sel, 'OR');
+          const list = ALL_TAGS.filter(x => !s.q || x.id.toLowerCase().includes(s.q.toLowerCase()));
+          return `
+            <div class="phone-frame" style="background:${t.bg}; color:${t.text};">
+              <div class="p-status"><span>9:41</span><span class="mono" style="opacity:0.65;">${shown.length} 張</span></div>
+              <div class="p-header">${miniLogo(dark)}<span style="font-size:11px; padding:4px 10px; border-radius:999px; background:${t.surface}; border:1px solid ${t.border}; font-weight:600;">選取</span></div>
+              ${renderGridHtml(shown, t, s.sel)}
+
+              <div class="dock-area">
+                <div class="no-scrollbar" style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:2px 2px;">
+                  <button onclick="st['04'].drawer=true; renderAll();" class="t-chip" style="background:${t.copper}; color:#fff; box-shadow:0 4px 12px rgba(181,120,90,0.34);">🏷️ 篩選標籤 ▸</button>
+                  ${s.sel.map(id => `
+                    <button onclick="toggleSel('04','${id}')" class="t-chip" style="background:${t.chipSelBg}; color:${t.chipSelText};">#${id} ×</button>
+                  `).join('')}
+                  ${!s.sel.length ? `<span style="font-size:10.5px; color:${t.muted}; padding-left:2px;">顯示全部照片</span>` : ''}
+                </div>
+                ${navRowHtml(t)}
+              </div>
+
+              ${s.drawer ? `
+                <div class="phone-drawer-right" onclick="st['04'].drawer=false; renderAll();">
+                  <div class="right-panel" onclick="event.stopPropagation()" style="background:${t.sheetBg}; border-left:1px solid ${t.border};">
+                    <div style="display:flex; align-items:center; justify-content:space-between;">
+                      <span style="font-size:13px; font-weight:700;">全部標籤</span>
+                      <button onclick="st['04'].drawer=false; renderAll();" style="font-size:12px; font-weight:700; color:${t.copperBright};">完成</button>
+                    </div>
+                    <input value="${s.q}" oninput="st['04'].q=this.value; renderAll(); const el=document.getElementById('q04'); if(el){el.focus(); el.setSelectionRange(el.value.length, el.value.length);}" id="q04" placeholder="快速找標籤…" style="width:100%; padding:7px 10px; border-radius:10px; border:1px solid ${t.border}; background:${t.surface2}; color:${t.text}; font-size:11.5px; outline:none;" />
+                    <div class="no-scrollbar" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:4px;">
+                      ${list.map(tg => {
+                        const on = s.sel.includes(tg.id);
+                        return `<button onclick="toggleSel('04','${tg.id}')" style="display:flex; align-items:center; justify-content:space-between; padding:7px 9px; border-radius:10px; font-size:12px; font-weight:${on?700:500}; background:${on?'rgba(181,120,90,0.2)':'transparent'}; color:${on?t.copperBright:t.text};">
+                          <span>#${tg.id}</span>
+                          <span class="mono" style="font-size:10px; opacity:0.6;">${on ? '✓' : tg.freq}</span>
+                        </button>`;
+                      }).join('')}
+                    </div>
+                    ${s.sel.length ? `<button onclick="clearSel('04')" style="padding:7px; border-radius:10px; font-size:11px; background:${t.surface2}; color:${t.muted};">清除已選 (${s.sel.length})</button>` : ''}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+      },
+      {
+        id: '05',
+        badge: '零點擊・滑距砍半',
+        title: '緊湊雙排同步橫滑列（一屏看 9 顆）',
+        en: 'Compact Two-Row Synchronized Horizontal Strip',
+        hint: '直接左右滑雙排膠囊，不需多點展開鍵',
+        desc: '不增加任何額外按鈕或抽屜，單純把底部標籤列做成緊湊的「雙排同步橫滑」：同一個螢幕寬度能一次露出 8～10 個標籤、滑動距離直接砍半，代價是比單排多佔約 32px 高度。',
+        render(t) {
+          const s = st['05'];
+          const dark = mode === 'dark';
+          const shown = filterPhotos(s.sel, 'OR');
+          const row1 = ALL_TAGS.filter((_, i) => i % 2 === 0);
+          const row2 = ALL_TAGS.filter((_, i) => i % 2 === 1);
+          return `
+            <div class="phone-frame" style="background:${t.bg}; color:${t.text};">
+              <div class="p-status"><span>9:41</span><span class="mono" style="opacity:0.65;">${shown.length} 張</span></div>
+              <div class="p-header">${miniLogo(dark)}<span style="font-size:11px; padding:4px 10px; border-radius:999px; background:${t.surface}; border:1px solid ${t.border}; font-weight:600;">選取</span></div>
+              ${renderGridHtml(shown, t, s.sel)}
+
+              <div class="dock-area">
+                <div class="no-scrollbar" style="overflow-x:auto; padding:2px 2px;">
+                  <div style="display:flex; flex-direction:column; gap:5px; width:max-content;">
+                    <div style="display:flex; gap:5px;">
+                      <button onclick="clearSel('05')" class="t-chip" style="height:26px; font-size:10.5px; background:${!s.sel.length?t.chipSelBg:t.chipBg}; color:${!s.sel.length?t.chipSelText:t.text}; border:1px solid ${t.border};">全部</button>
+                      ${row1.map(tg => {
+                        const on = s.sel.includes(tg.id);
+                        return `<button onclick="toggleSel('05','${tg.id}')" class="t-chip" style="height:26px; font-size:10.5px; background:${on?t.chipSelBg:t.chipBg}; color:${on?t.chipSelText:t.text}; border:1px solid ${on?'transparent':t.border};">#${tg.id}</button>`;
+                      }).join('')}
+                    </div>
+                    <div style="display:flex; gap:5px;">
+                      ${row2.map(tg => {
+                        const on = s.sel.includes(tg.id);
+                        return `<button onclick="toggleSel('05','${tg.id}')" class="t-chip" style="height:26px; font-size:10.5px; background:${on?t.chipSelBg:t.chipBg}; color:${on?t.chipSelText:t.text}; border:1px solid ${on?'transparent':t.border};">#${tg.id}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                </div>
+                ${navRowHtml(t)}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: '06',
+        badge: '最極簡・智慧推薦',
+        title: '常用精選 6 顆 ＋ 固定「🔍 找標籤」圓鈕',
+        en: 'Smart Top-6 Strip + Pinned Instant Tag Search',
+        hint: '點右側 🔍 找冷門標籤，選中後自動浮到最前面',
+        desc: '底部永遠只放「已選中 ＋ 最常用前 6 顆」，滑動永遠超短不雜亂！其餘 12 個冷門標籤收進右側固定不動的「🔍」鍵，點了直接打關鍵字或點清單，選中就會自動浮回橫列第一位。',
+        render(t) {
+          const s = st['06'];
+          const dark = mode === 'dark';
+          const shown = filterPhotos(s.sel, 'OR');
+          const topIds = Array.from(new Set([...s.sel, ...ALL_TAGS.slice(0, 6).map(x => x.id)])).slice(0, 7);
+          const list = ALL_TAGS.filter(x => !s.q || x.id.toLowerCase().includes(s.q.toLowerCase()));
+          return `
+            <div class="phone-frame" style="background:${t.bg}; color:${t.text};">
+              <div class="p-status"><span>9:41</span><span class="mono" style="opacity:0.65;">${shown.length} 張</span></div>
+              <div class="p-header">${miniLogo(dark)}<span style="font-size:11px; padding:4px 10px; border-radius:999px; background:${t.surface}; border:1px solid ${t.border}; font-weight:600;">選取</span></div>
+              ${renderGridHtml(shown, t, s.sel)}
+
+              <div class="dock-area">
+                <div style="display:flex; align-items:center; gap:5px;">
+                  <div class="no-scrollbar" style="flex:1; display:flex; align-items:center; gap:5px; overflow-x:auto; padding:2px 0;">
+                    <button onclick="clearSel('06')" class="t-chip" style="background:${!s.sel.length?t.chipSelBg:t.chipBg}; color:${!s.sel.length?t.chipSelText:t.text}; border:1px solid ${t.border};">全部</button>
+                    ${topIds.map(id => {
+                      const on = s.sel.includes(id);
+                      return `<button onclick="toggleSel('06','${id}')" class="t-chip" style="background:${on?t.chipSelBg:t.chipBg}; color:${on?t.chipSelText:t.text}; border:1px solid ${on?'transparent':t.border};">#${id}</button>`;
+                    }).join('')}
+                  </div>
+                  <button onclick="st['06'].searchOpen=true; renderAll();" class="t-icon-btn" style="background:${t.dock}; border:1px solid ${t.border}; color:${t.copperBright}; box-shadow:0 4px 12px rgba(0,0,0,0.2);">🔍</button>
+                </div>
+                ${navRowHtml(t)}
+              </div>
+
+              ${s.searchOpen ? `
+                <div class="phone-backdrop" onclick="st['06'].searchOpen=false; renderAll();">
+                  <div class="phone-sheet" onclick="event.stopPropagation()" style="background:${t.sheetBg}; border-top:1px solid ${t.border};">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <input value="${s.q}" oninput="st['06'].q=this.value; renderAll(); const el=document.getElementById('q06'); if(el){el.focus(); el.setSelectionRange(el.value.length, el.value.length);}" id="q06" placeholder="輸入標籤名稱（共 18 個）" style="flex:1; padding:8px 11px; border-radius:11px; border:1px solid ${t.border}; background:${t.surface2}; color:${t.text}; font-size:12px; outline:none;" />
+                      <button onclick="st['06'].searchOpen=false; renderAll();" style="font-size:12px; font-weight:700; color:${t.copperBright};">完成</button>
+                    </div>
+                    <div class="no-scrollbar" style="display:flex; flex-wrap:wrap; gap:6px; overflow-y:auto; max-height:210px;">
+                      ${list.map(tg => {
+                        const on = s.sel.includes(tg.id);
+                        return `<button onclick="toggleSel('06','${tg.id}')" class="t-chip" style="background:${on?t.chipSelBg:t.surface}; color:${on?t.chipSelText:t.text}; border:1px solid ${on?'transparent':t.border};">#${tg.id} <span style="opacity:0.55; font-size:9.5px;">${tg.freq}</span></button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+      }
+    ];
+
+    function renderAll() {
+      const t = T();
+      document.getElementById('grid').innerHTML = proposals.map(p => {
+        const liked = favs.has(p.id);
+        return `
+          <div class="card ${liked ? 'fav' : ''}">
+            <div class="card-head">
+              <div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="mono" style="font-size:11px; font-weight:800; color:${t.copperBright};">TG ${p.id}</span>
+                  <span class="badge">${p.badge}</span>
+                </div>
+                <div class="card-title">${p.title}</div>
+                <div class="card-en">${p.en}</div>
+              </div>
+              <button class="icon-act ${liked ? 'liked' : ''}" onclick="toggleFav('${p.id}')" title="標記喜歡">${liked ? '★' : '☆'}</button>
+            </div>
+            <div class="hint-bar"><span>👆 ${p.hint}</span></div>
+            ${p.render(t)}
+            <p class="card-desc">${p.desc}</p>
+          </div>
+        `;
+      }).join('');
+      const bar = document.getElementById('foot-bar');
+      if (favs.size) {
+        bar.classList.add('show');
+        document.getElementById('foot-text').textContent = '已標記喜歡：' + Array.from(favs).sort().map(x => 'TG ' + x).join('、');
+      } else {
+        bar.classList.remove('show');
+      }
+    }
+
+    function setMode(m) {
+      mode = m;
+      document.body.classList.toggle('dark-page', m === 'dark');
+      document.getElementById('btn-dark').classList.toggle('active', m === 'dark');
+      document.getElementById('btn-light').classList.toggle('active', m === 'light');
+      renderAll();
+    }
+    function toggleFav(id) { if (favs.has(id)) favs.delete(id); else favs.add(id); renderAll(); }
+    function clearFavs() { favs.clear(); renderAll(); }
+    function resetAllDemos() {
+      st['01'] = { sel: ['場勘'], open: false, q: '', mode: 'AND' };
+      st['02'] = { sel: ['CBCT'], expanded: false };
+      st['03'] = { sel: [], group: '★ 常用' };
+      st['04'] = { sel: ['220V'], drawer: false, q: '' };
+      st['05'] = { sel: ['場勘', '管線'] };
+      st['06'] = { sel: [], searchOpen: false, q: '' };
+      renderAll();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
