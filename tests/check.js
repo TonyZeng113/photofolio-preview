@@ -23,6 +23,8 @@ const results = [];
     });
     p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept());
     p.setDefaultTimeout(8000); await p.goto(url);
+    // Every start shows the welcome page. The checks begin behind it; p.refresh() is a reload that leaves it open
+    p.refresh = p.reload.bind(p); p.reload = async () => { await p.refresh(); await p.evaluate(() => closeModal()); }; await p.evaluate(() => closeModal());
     // Going to the home screen and coming back; leaks() lists photos of locked folders that are still somewhere on the screen
     await p.evaluate(() => {
       const show = hidden => { Object.defineProperty(document, 'hidden', { configurable: true, value: hidden }); document.dispatchEvent(new Event('visibilitychange')); };
@@ -256,6 +258,7 @@ const results = [];
     return { ok: !a && z && chip === 'rgb(17, 17, 19)' && v === '', info: JSON.stringify({ a, z, chip, v }) };
   });
   T('timeline scrubber drags the photo wall', async p => {
+    await p.evaluate(() => { state.gridCols = 3; render(); }); // four columns nearly fit on one screen
     const h = await p.evaluate(() => { const s = document.getElementById('screen-content'); s.scrollTop = 40; return new Promise(r => setTimeout(() => { const b = document.getElementById('scrub-handle').getBoundingClientRect(); r({ x: b.x + 10, y: b.y + 20 }); }, 200)); });
     const cdp = await p.context().newCDPSession(p); const t = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: h.x, y }] });
     await t('touchStart', h.y); for (let i = 1; i <= 6; i++) await t('touchMove', h.y + i * 60); await t('touchEnd');
@@ -390,6 +393,7 @@ const results = [];
     return { ok: a === 28 && b2 === 28, info: `viewer=${a} bulk=${b2}, expected 28` };
   }, { viewport: { width: w, height: h } });
   T('temporary photos: locked ones are hidden and left alone', async p => {
+    await p.evaluate(() => { state.tempPhotoIds = ['p1', 'p3']; render(); });
     const banner = () => p.evaluate(() => document.getElementById('screen-content').innerText.match(/暫存於.*項目/)?.[0] || '');
     const before = await banner(); await p.locator('button', { hasText: /^檢視$/ }).tap(); const sheet = await p.locator('#modal-layer').innerText();
     await p.locator('#modal-layer button', { hasText: /^移除/ }).tap(); const after = await banner(), left = await p.evaluate(() => state.tempPhotoIds.join());
@@ -444,6 +448,17 @@ const results = [];
     const r = await p.evaluate(() => { const gap = id => Math.round(document.getElementById('fab-camera').getBoundingClientRect().top - document.getElementById(id).getBoundingClientRect().bottom); switchTab('library'); toggleSelectMode(); togglePhotoSelectionDOM('p4'); const alone = ['fab-camera', 'bottom-tab-bar', 'floating-tag-rail'].every(id => !document.getElementById(id).getClientRects().length), [a, b, c] = [...document.querySelectorAll('#floating-select-bar button span')].map(e => e.getBoundingClientRect()), select = alone && a.right + 60 < b.left && b.right + 60 < c.left; state.selectMode = false; removePhotos(['p4', 'p5']); switchTab('deleted'); const [d, k] = [...document.querySelectorAll('#deleted-bar button')].map(e => e.getBoundingClientRect()); return { select, deleted: gap('deleted-bar'), apart: k.left - d.right }; });
     return { ok: r.select && r.deleted >= 4 && r.apart > 60, info: JSON.stringify(r) };
   });
+  T('every start opens on the welcome page; the choice there opens that page and is kept', async p => {
+    const look = () => p.evaluate(() => ({ welcome: !document.getElementById('modal-layer').classList.contains('hidden') && /生活留白/.test(document.getElementById('modal-layer').innerText), tab: state.tab, start: state.startupPage })), pick = async x => { await p.locator('#modal-layer button', { hasText: x }).tap(); return look(); };
+    await p.evaluate(() => { openFolder('f_home'); openPhotoDetail('p1'); }); await p.refresh(); const first = await look(), camera = await pick('開啟即拍攝'); await p.refresh(); const second = await look(), album = await pick('瀏覽資料夾'); await p.refresh(); const third = await look();
+    return { ok: [first, second, third].every(x => x.welcome) && !camera.welcome && camera.tab === 'camera' && second.start === 'camera' && !album.welcome && album.tab === 'library' && third.start === 'library', info: JSON.stringify({ first, camera, second, album, third }) };
+  });
+  T('system album reminder: absent until a photo is sent there, gone again after removing it', async p => {
+    const text = () => p.locator('#screen-content').innerText().then(x => x.match(/暫存於.*項目/)?.[0] || ''), first = await text();
+    await p.tap(tile('p4')); await p.tap('#modal-layer [aria-label="Share"]'); await p.locator('button', { hasText: '暫存至系統' }).tap(); await p.evaluate(() => closeModal()); const used = await text();
+    await button(p, /^檢視$/, '#screen-content').tap(); await p.locator('#modal-layer button', { hasText: /^移除/ }).tap(); const last = await text(); await p.evaluate(() => demoTempCleanup()); const guide = await p.locator('#modal-layer').innerText();
+    return { ok: first === '' && /1 個/.test(used) && last === '' && /移除 \(1\)/.test(guide), info: JSON.stringify({ first, used, last }) };
+  });
   T('start page setting opens the camera next time', async p => {
     await p.evaluate(() => switchTab('settings')); await p.locator('button', { hasText: /^相機$/ }).tap(); await p.reload(); const v = await p.evaluate(() => state.tab); return { ok: v === 'camera', info: v };
   });
@@ -466,6 +481,7 @@ const results = [];
   });
   const order = p => p.evaluate(() => photos.map(x => x.id).join());
   T('recently deleted: restore puts photos back as they were', async p => {
+    await p.evaluate(() => { state.tempPhotoIds = ['p1', 'p3']; });
     const before = await order(p), was = await p.evaluate(() => JSON.stringify([photos.find(x => x.id === 'p1'), [...state.tempPhotoIds].sort()]));
     await p.evaluate(() => { deleteSinglePhoto('p1'); removePhotos(['p4', 'p7', 'p5']); removePhotos(['p2']); }); await p.tap('#tab-folders'); await p.tap('#open-deleted');
     const n = await p.locator('[data-deleted-id]').count(); await p.tap('[data-deleted-id="p4"]'); await p.locator('#deleted-bar button', { hasText: '復原 (1)' }).tap();
@@ -752,7 +768,9 @@ const results = [];
         railTags: [...document.querySelectorAll('#floating-tag-rail button[onclick^="toggleTag"]')].map(e => e.innerText.replace(/\s+/g, '')).join()
       };
     });
-    return { ok: place.clearOnTop && place.doneBelow && before === inside.after && inside.drawerLogic === '同時符合|任一符合' && inside.modeBefore === 'AND' && outside.modeAfter === 'OR' && outside.above && outside.railTags === '#現場×,#參考×', info: JSON.stringify({ before, inside, outside }) };
+    const row = await p.evaluate(() => { const box = document.getElementById('clear-tag-filter').getBoundingClientRect(), pill = document.getElementById('tag-logic-pill').getBoundingClientRect(); return { fixed: !document.querySelector('#floating-tag-rail button[onclick^="clearTags"]'), beside: Math.abs(box.top - pill.top) < 1 && box.left - pill.right < 20, size: box.height >= 36 && box.width >= 44 }; });
+    await p.evaluate(() => allTags.forEach(x => state.selectedTags.includes(x.id) || toggleTag(x.id))); await p.evaluate(() => { document.getElementById('floating-tag-rail').scrollLeft = 0; }); await p.tap('#clear-tag-filter'); const cleared = await p.evaluate(() => state.selectedTags.length === 0 && !document.getElementById('clear-tag-filter'));
+    return { ok: row.fixed && row.beside && row.size && cleared && place.clearOnTop && place.doneBelow && before === inside.after && inside.drawerLogic === '同時符合|任一符合' && inside.modeBefore === 'AND' && outside.modeAfter === 'OR' && outside.above && outside.railTags === '#現場×,#參考×', info: JSON.stringify({ before, inside, outside }) };
   });
   T('selected photos: count on top, star and note together, nothing to press while none is selected', async p => {
     await button(p, '選取', '#screen-content').tap(); const none = await p.evaluate(() => [...document.querySelectorAll('#floating-select-bar button')].every(e => e.disabled)) && await p.locator('#select-count-label').innerText(); await p.tap(tile('p1')); await p.tap(tile('p2')); const two = await p.locator('#select-count-label').innerText(), edit = () => button(p, '編輯', '#floating-select-bar').tap(), pair = k => p.evaluate(k => ['p1', 'p2'].map(id => photos.find(x => x.id === id)[k]), k);
