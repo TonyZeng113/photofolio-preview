@@ -1100,10 +1100,12 @@
       '縮小檔案體積，保持清晰畫質': 'Smaller files that stay sharp',
       '工作歸檔，': 'Work, filed.',
       '生活留白。': 'Life, uncluttered.',
-      '選擇啟動時預設開啟的頁面。': 'Choose the page that opens at launch.',
-      '瀏覽資料夾，隨時點下方快門拍照': 'Browse your folders and tap the shutter anytime',
-      '開啟即拍攝，影像自動與生活相簿分離': 'Shoot right away, separate from your personal photos',
-      '隨時可於「設定」更改': 'You can change this anytime in Settings',
+      '打開 App 時，先看到哪一頁？': 'What should open first?',
+      '先看相簿': 'Album first',
+      '看照片、找資料夾': 'Browse photos and folders',
+      '直接拍照': 'Camera first',
+      '打開 App 就能馬上拍': 'Open the app and shoot',
+      '之後可以在「設定」更改': 'You can change this later in Settings',
       '已啟用終身版': 'Lifetime plan active',
       '早鳥終身版 NT$490': 'Early-bird lifetime NT$490',
       '終身版': 'Lifetime',
@@ -5612,34 +5614,34 @@
       }, 0);
     }
 
+    // Fills the whole screen: the two choices share the height that is left, each with a picture of what it opens
     function openOnboarding() {
-      const c = ph();
-      const dark = state.theme === 'dark';
+      const c = ph(), dark = state.theme === 'dark', copper = dark ? '#EA9F78' : '#9A5A3A'; // light needs the deeper copper to be readable
+      const photo = (art) => `<span style="position:relative; display:block; min-height:0; border-radius:10px; overflow:hidden;"><span style="position:absolute; inset:0;">${renderArtSVG(art)}</span></span>`;
+      const corner = (at) => `<span style="position:absolute; width:16px; height:16px; ${at}"></span>`, line = '2.5px solid #fff';
+      const card = (page, title, sub, picture) => `
+        <button class="start-choice" onclick="state.startupPage='${page}'; closeModal(); switchTab('${page}');" style="flex:1 1 0; min-height:104px; width:100%; text-align:left; padding:12px 12px 12px 18px; border-radius:24px; border:1.5px solid ${dark ? 'rgba(234,159,120,0.5)' : 'rgba(154,90,58,0.42)'}; background:${c.surface}; color:${c.text}; display:flex; align-items:stretch; gap:12px;">
+          <span style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:5px;">
+            <span style="font-size:22px; font-weight:800; letter-spacing:-0.02em; line-height:1.25;">${title}</span>
+            <span style="font-size:14.5px; font-weight:600; line-height:1.4; color:${copper};">${sub}</span>
+          </span>
+          <span aria-hidden="true" style="flex:0 0 40%; position:relative; display:block;">${picture}</span>
+        </button>`;
       openModal(`
-        <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:calc(var(--safe-top) + 28px) 24px 38px; background:${c.bg}; color:${c.text};">
-          <div style="display:flex; flex-direction:column; gap:14px;">
+        <div style="flex:1; min-height:0; overflow-y:auto; container-type:inline-size; background:${c.bg}; color:${c.text};">
+          <div style="min-height:100%; box-sizing:border-box; display:flex; flex-direction:column; padding:calc(var(--safe-top) + 22px) 20px max(18px, env(safe-area-inset-bottom, 0px));">
             <div style="font-size:26px; font-weight:800; letter-spacing:-0.035em; line-height:1;">Shotfile<span style="color:${dark ? '#EA9F78' : '#B5785A'};">!</span></div>
-            <h2 style="font-size:24px; font-weight:700; line-height:1.3; margin:0; letter-spacing:-0.02em;">${tr('工作歸檔，')}<br>${tr('生活留白。')}</h2>
-            <p style="font-size:13px; color:${c.muted}; margin:0;">${tr('選擇啟動時預設開啟的頁面。')}</p>
-
-            <div style="display:flex; flex-direction:column; gap:10px; padding-top:8px;">
-              <button onclick="state.startupPage='library'; closeModal(); switchTab('library');" style="width:100%; text-align:left; padding:16px; border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; display:flex; justify-content:space-between; align-items:center;">
-                <div>
-                  <div style="font-size:14px; font-weight:700;">${tr('相簿')}</div>
-                  <div style="font-size:12px; color:${c.muted}; margin-top:2px;">${tr('瀏覽資料夾，隨時點下方快門拍照')}</div>
-                </div>
-                <span>→</span>
-              </button>
-              <button onclick="state.startupPage='camera'; closeModal(); switchTab('camera');" style="width:100%; text-align:left; padding:16px; border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; display:flex; justify-content:space-between; align-items:center;">
-                <div>
-                  <div style="font-size:14px; font-weight:700;">${tr('相機')}</div>
-                  <div style="font-size:12px; color:${c.muted}; margin-top:2px;">${tr('開啟即拍攝，影像自動與生活相簿分離')}</div>
-                </div>
-                <span>→</span>
-              </button>
+            <h2 style="font-size:${state.lang === 'zh' ? '62px; font-size:17.2cqw' : '40px; font-size:11cqw'}; font-weight:800; line-height:1.16; margin:14px 0 0; letter-spacing:-0.03em; white-space:nowrap;">${tr('工作歸檔，')}<br>${tr('生活留白。')}</h2>
+            <p style="font-size:17px; font-weight:700; line-height:1.4; color:${copper}; margin:16px 0 12px;">${tr('打開 App 時，先看到哪一頁？')}</p>
+            <div style="flex:1; display:flex; flex-direction:column; gap:12px;">
+              ${card('library', tr('先看相簿'), tr('看照片、找資料夾'), `<span style="position:absolute; inset:0; display:grid; grid-template:1fr 1fr / 1fr 1fr; gap:5px;">${['living_room', 'cafe_counter', 'floor_plan', 'desk_lamp'].map(photo).join('')}</span>`)}
+              ${card('camera', tr('直接拍照'), tr('打開 App 就能馬上拍'), `<span style="position:absolute; inset:0; border-radius:14px; overflow:hidden; background:#000;">
+                <span style="position:absolute; inset:0;">${renderArtSVG('window_seat')}</span>
+                ${corner(`left:10px; top:10px; border-left:${line}; border-top:${line};`)}${corner(`right:10px; top:10px; border-right:${line}; border-top:${line};`)}
+                <span style="position:absolute; left:50%; bottom:9px; width:34px; height:34px; margin-left:-17px; border-radius:999px; background:#fff; border:3px solid rgba(0,0,0,0.5); outline:2.5px solid #fff; outline-offset:-1px; box-sizing:border-box;"></span></span>`)}
             </div>
+            <div style="text-align:center; font-size:13px; line-height:1.4; color:${c.muted}; margin-top:14px;">${tr('之後可以在「設定」更改')}</div>
           </div>
-          <div style="text-align:center; font-size:11.5px; color:${c.muted};">${tr('隨時可於「設定」更改')}</div>
         </div>
       `);
     }
