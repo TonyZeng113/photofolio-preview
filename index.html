@@ -352,7 +352,7 @@
             <div><div class="guide-btn-t">7. 標示與馬賽克遮蔽</div><div class="guide-btn-s">收在看圖右上「⋯」，可畫紅框與馬賽克保護個資</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="openMigrateModal()">
-            <div><div class="guide-btn-t">8. 從其他 App 匯入（Clips 等）</div><div class="guide-btn-s">3 種直覺移轉方式，簡潔好懂</div></div><span>→</span>
+            <div><div class="guide-btn-t">8. 從其他 App 匯入</div><div class="guide-btn-s">3 種合規通用匯入通道，不提競品商標</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="openPaywall()">
             <div><div class="guide-btn-t">9. PhotoFolio Pro 方案頁</div><div class="guide-btn-s">早鳥終身版 NT$490 ／ 年度方案 NT$290</div></div><span>→</span>
@@ -459,6 +459,8 @@
       cameraMode: 'photo',
       cameraZoom: '1x',
       cameraFlash: false,
+      cameraFolderMenuOpen: false,
+      videoQuality: '1080p',
       selectedMapPin: 'daan',
       searchQuery: '',
       startupPage: 'library',
@@ -741,8 +743,23 @@
     function setLang(l) { state.lang = l; render(); }
     function setTier(pro) { state.isPro = pro; render(); }
 
+    function isPhotoHiddenByLock(p) {
+      if (!p.folderId) return false;
+      let cur = folders.find(f => f.id === p.folderId);
+      while (cur) {
+        if (cur.locked && !state.unlockedFolders[cur.id]) return true;
+        cur = cur.parentId ? folders.find(f => f.id === cur.parentId) : null;
+      }
+      return false;
+    }
+
+    function getVisiblePhotos() {
+      return photos.filter(p => !isPhotoHiddenByLock(p));
+    }
+
     function getFilteredPhotos() {
       let list = photos.filter(p => {
+        if (isPhotoHiddenByLock(p)) return false;
         if (state.activeFolderId) {
           const subIds = folders.filter(f => f.parentId === state.activeFolderId).map(f => f.id);
           if (p.folderId !== state.activeFolderId && !subIds.includes(p.folderId)) return false;
@@ -772,6 +789,7 @@
       if (state.selectedTags.includes(tagId)) return 1;
       const testTags = [...state.selectedTags, tagId];
       return photos.filter(p => {
+        if (isPhotoHiddenByLock(p)) return false;
         if (state.activeFolderId && p.folderId !== state.activeFolderId) return false;
         return testTags.every(tg => p.tags.includes(tg));
       }).length;
@@ -946,6 +964,10 @@
         </div>
       ` : '';
 
+      const filterLabelMap = { photo: t('f_photo'), video: t('f_video'), uncategorized: t('f_uncat'), memo: t('f_memo') };
+      const isFilteredView = !activeFolder && state.mediaFilter !== 'all';
+      const displayTitle = isFilteredView ? (filterLabelMap[state.mediaFilter] || folderTitle) : folderTitle;
+
       return `
         <div class="header-row">
           <div style="display:flex; align-items:center; gap:8px; min-width:0;">
@@ -953,10 +975,19 @@
               <button onclick="goBackFolder()" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
               </button>
-            ` : ''}
-            <h1 class="h1-title">${folderTitle}</h1>
+            ` : (isFilteredView ? `
+              <button onclick="clearMediaFilter()" style="padding:6px 11px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border}; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:3px; flex-shrink:0;">
+                <span>‹</span><span>${t('all_photos')}</span>
+              </button>
+            ` : '')}
+            <h1 class="h1-title">${displayTitle}</h1>
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            ${activeFolder && activeFolder.locked ? `
+              <button onclick="relockFolder('${activeFolder.id}')" class="icon-btn" title="重新上鎖" style="background:${c.surface}; border-color:${c.border};">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              </button>
+            ` : ''}
             <button onclick="toggleSelectMode()" class="pill-btn" style="background:${state.selectMode ? c.accentBg : c.surface}; color:${state.selectMode ? c.accentText : c.text}; border-color:${c.border};">
               ${state.selectMode ? t('done') : t('select')}
             </button>
@@ -1023,29 +1054,56 @@
     }
     function setMediaFilter(f) { state.mediaFilter = f; closeAppleMenu(); render(); }
 
+    function clearMediaFilter() { state.mediaFilter = 'all'; render(); }
+    function relockFolder(id) { delete state.unlockedFolders[id]; state.activeFolderId = null; showToast('已重新上鎖'); render(); }
+
     // ====== 2. CAMERA ======
     function renderCamera() {
       const targetFolder = folders.find(f => f.id === state.cameraTargetFolderId);
       const targetLabel = targetFolder ? `📁 ${state.lang === 'zh' ? targetFolder.name : targetFolder.nameEn}` : t('uncategorized');
-      const latestPhoto = photos[0];
+      const latestPhoto = getVisiblePhotos()[0] || photos[0];
       const zoomScale = state.cameraZoom === '0.5x' ? 'scale(0.9)' : (state.cameraZoom === '2x' ? 'scale(1.24)' : 'scale(1)');
+
+      const folderDropdown = state.cameraFolderMenuOpen ? `
+        <div onclick="toggleCameraFolderMenu()" style="position:absolute; inset:0; z-index:40; background:rgba(0,0,0,0.35);"></div>
+        <div style="position:absolute; top:54px; left:50%; transform:translateX(-50%); width:236px; max-height:300px; overflow-y:auto; z-index:45; border-radius:18px; background:rgba(28,28,32,0.95); border:1px solid rgba(255,255,255,0.16); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); box-shadow:0 20px 50px rgba(0,0,0,0.55); font-size:13px;">
+          <button onclick="selectCameraFolder(null)" style="width:100%; padding:11px 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); text-align:left; color:#fff; font-weight:${!state.cameraTargetFolderId?600:400};">
+            <span>${t('uncategorized')}</span>
+            <span>${!state.cameraTargetFolderId ? '✓' : ''}</span>
+          </button>
+          ${folders.map(f => {
+            if (f.parentId && !state.isPro) return '';
+            const active = state.cameraTargetFolderId === f.id;
+            return `
+              <button onclick="selectCameraFolder('${f.id}')" style="width:100%; padding:10px 14px; padding-left:${f.parentId?'24px':'14px'}; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); text-align:left; color:#fff; font-weight:${active?600:400};">
+                <span class="truncate">${f.parentId ? '↳ ' : '📁 '}${state.lang==='zh'?f.name:f.nameEn}</span>
+                <span>${active ? '✓' : ''}</span>
+              </button>
+            `;
+          }).join('')}
+          <button onclick="state.cameraFolderMenuOpen=false; openNewFolderModal(true);" style="width:100%; padding:11px 14px; text-align:left; color:#E5C185; font-weight:600;">
+            ＋ ${state.lang === 'zh' ? '新增資料夾' : 'New Folder'}
+          </button>
+        </div>
+      ` : '';
 
       return `
         <div style="height:100%; display:flex; flex-direction:column; background:#000; color:#fff; position:relative;">
           <div style="padding:8px 16px 12px; display:flex; align-items:center; justify-content:space-between; z-index:20;">
-            <button onclick="switchTab('library')" style="padding:6px 12px; border-radius:999px; background:rgba(255,255,255,0.14); font-size:12px; font-weight:500; display:inline-flex; align-items:center; gap:4px;">
+            <button onclick="state.cameraFolderMenuOpen=false; switchTab('library')" style="padding:6px 12px; border-radius:999px; background:rgba(255,255,255,0.14); font-size:12px; font-weight:500; display:inline-flex; align-items:center; gap:4px;">
               <span>‹</span><span>${t('tab_library')}</span>
             </button>
 
-            <button onclick="cycleCameraFolder()" style="padding:6px 13px; border-radius:999px; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.15); font-size:12px; font-weight:500; display:inline-flex; align-items:center; gap:5px; max-width:185px;">
+            <button onclick="toggleCameraFolderMenu()" style="padding:6px 13px; border-radius:999px; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.15); font-size:12px; font-weight:500; display:inline-flex; align-items:center; gap:5px; max-width:190px;">
               <span class="truncate">${targetLabel}</span>
-              <span style="opacity:0.7;">▾</span>
+              <span style="opacity:0.75; transform:rotate(${state.cameraFolderMenuOpen?'180deg':'0deg'}); transition:transform .15s;">▾</span>
             </button>
 
             <button onclick="toggleFlash()" style="width:36px; height:36px; border-radius:999px; display:flex; align-items:center; justify-content:center; background:${state.cameraFlash ? '#FBBF24' : 'rgba(255,255,255,0.14)'}; color:${state.cameraFlash ? '#000' : '#fff'};">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </button>
           </div>
+          ${folderDropdown}
 
           <div id="viewfinder" onclick="triggerFocus(event)" style="flex:1; margin:0 8px; border-radius:24px; overflow:hidden; position:relative; background:#141416; cursor:crosshair;">
             <div style="width:100%; height:100%; transition:transform .28s; transform:${zoomScale};">
@@ -1069,6 +1127,12 @@
             ${state.cameraMode === 'scan' ? `
               <div style="pointer-events:none; position:absolute; inset:32px; border:2px solid #FCD34D; border-radius:12px; box-shadow:0 0 0 999px rgba(0,0,0,0.35); display:flex; align-items:flex-end; justify-content:center; padding-bottom:12px;">
                 <span style="padding:4px 10px; border-radius:999px; background:rgba(0,0,0,0.72); font-size:11px; color:#FDE68A;">${state.lang === 'zh' ? '對準文件，自動拉直' : 'Align document'}</span>
+              </div>
+            ` : ''}
+
+            ${state.cameraMode === 'video' ? `
+              <div style="position:absolute; top:12px; right:12px;">
+                <button onclick="event.stopPropagation(); state.videoQuality=state.videoQuality==='1080p'?'4K':'1080p'; render();" style="padding:4px 9px; border-radius:999px; background:rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.2); font-size:11px; font-weight:600; color:#fff;">${state.videoQuality}</button>
               </div>
             ` : ''}
 
@@ -1112,11 +1176,8 @@
         </div>
       `;
     }
-    function cycleCameraFolder() {
-      const options = [null, ...folders.filter(f => !f.parentId).map(f => f.id)];
-      state.cameraTargetFolderId = options[(options.indexOf(state.cameraTargetFolderId) + 1) % options.length];
-      render();
-    }
+    function toggleCameraFolderMenu() { state.cameraFolderMenuOpen = !state.cameraFolderMenuOpen; render(); }
+    function selectCameraFolder(id) { state.cameraTargetFolderId = id; state.cameraFolderMenuOpen = false; render(); }
     function setZoom(z) { state.cameraZoom = z; render(); }
     function setCamMode(m) { state.cameraMode = m; render(); }
     function toggleFlash() { state.cameraFlash = !state.cameraFlash; render(); }
@@ -1158,12 +1219,13 @@
     // ====== 3. MAP ======
     function renderMap() {
       const c = ph();
+      const visible = getVisiblePhotos();
       const pins = [
         { key: 'daan', label: '大安區 · 仁愛路', labelEn: 'Da-an', x: '34%', y: '56%' },
         { key: 'xinyi', label: '信義區 · 松仁路', labelEn: 'Xinyi', x: '62%', y: '50%' },
         { key: 'nangang', label: '南港展覽館', labelEn: 'Nangang', x: '78%', y: '28%' }
       ];
-      const activeList = photos.filter(p => p.locationKey === state.selectedMapPin);
+      const activeList = visible.filter(p => p.locationKey === state.selectedMapPin);
       const activePinObj = pins.find(x => x.key === state.selectedMapPin);
 
       return `
@@ -1182,8 +1244,8 @@
             </svg>
 
             ${pins.map(pin => {
-              const cnt = photos.filter(p => p.locationKey === pin.key).length;
-              const cover = photos.find(p => p.locationKey === pin.key);
+              const cnt = visible.filter(p => p.locationKey === pin.key).length;
+              const cover = visible.find(p => p.locationKey === pin.key);
               const isSel = state.selectedMapPin === pin.key;
               return `
                 <button onclick="selectMapPin('${pin.key}')" style="position:absolute; left:${pin.x}; top:${pin.y}; transform:translate(-50%,-50%) scale(${isSel?1.12:1}); z-index:${isSel?20:10}; transition:transform .15s;">
@@ -1225,8 +1287,9 @@
     // ====== 4. SEARCH & CLEANUP ======
     function renderSearch() {
       const c = ph();
+      const visible = getVisiblePhotos();
       const q = state.searchQuery.trim().toLowerCase();
-      const hits = q ? photos.filter(p => {
+      const hits = q ? visible.filter(p => {
         const basicMatch = (p.title + p.titleEn + p.memo + p.tags.join(' ') + p.locationName).toLowerCase().includes(q);
         const ocrMatch = state.isPro && p.ocrText.toLowerCase().includes(q);
         return basicMatch || ocrMatch;
@@ -1245,7 +1308,7 @@
 
           <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px;">
             <span style="color:${c.muted};">${state.lang === 'zh' ? '試搜：' : 'Try:'}</span>
-            ${['Planmeca', '280cm', 'TW884920', '保固'].map(w => `
+            ${['Planmeca', '280cm', 'TW884920', '220V'].map(w => `
               <button onclick="setSearchWord('${w}')" class="pill-btn" style="background:${c.surface}; border-color:${c.border}; color:${c.text}; padding:4px 10px;">${w}</button>
             `).join('')}
           </div>
@@ -1255,7 +1318,7 @@
               <div style="font-size:12px; font-weight:600; color:${c.muted};">${hits.length} 筆結果</div>
               ${hits.length === 0 ? `
                 <div style="padding:20px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px; text-align:center;">
-                  ${!state.isPro ? '此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。' : '找不到符合的照片'}
+                  ${!state.isPro ? '此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。' : '找不到符合的照片（已上鎖資料夾內容不會出現於搜尋）'}
                   ${!state.isPro ? `<div style="margin-top:10px;"><button onclick="openPaywall()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">升級 Pro</button></div>` : ''}
                 </div>
               ` : hits.map(p => {
@@ -1299,11 +1362,11 @@
             <div class="grid-2">
               <button onclick="quickFilter('uncategorized')" style="padding:14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left;">
                 <div style="font-size:13px; font-weight:600;">未分類</div>
-                <div style="font-size:12px; color:${c.muted}; margin-top:3px;">${photos.filter(p => !p.folderId).length} 張</div>
+                <div style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => !p.folderId).length} 張</div>
               </button>
               <button onclick="quickFilter('video')" style="padding:14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left;">
                 <div style="font-size:13px; font-weight:600;">影片</div>
-                <div style="font-size:12px; color:${c.muted}; margin-top:3px;">${photos.filter(p => p.type === 'video').length} 支</div>
+                <div style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => p.type === 'video').length} 支</div>
               </button>
             </div>
           `}
@@ -1318,7 +1381,7 @@
     function setSearchWord(w) { state.searchQuery = w; render(); }
     function quickFilter(f) { state.mediaFilter = f; state.tab = 'library'; state.activeFolderId = null; render(); }
 
-    // ====== 5. SETTINGS (Apple Taiwan Luxury Minimalist Copy) ======
+    // ====== 5. SETTINGS ======
     function renderSettings() {
       const c = ph();
       const toggle = (key, label, sub, proOnly = false) => {
@@ -1354,7 +1417,7 @@
           <button onclick="openMigrateModal()" style="width:100%; text-align:left; padding:14px 16px; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:center; justify-content:space-between; gap:10px;">
             <div>
               <div style="font-size:13px; font-weight:600;">從其他 App 匯入</div>
-              <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">自 Clips 或其他相簿移轉照片</div>
+              <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">保留原有分類、標籤與拍攝時間</div>
             </div>
             <span style="font-size:13px; color:${c.gold}; font-weight:600;">→</span>
           </button>
@@ -1367,11 +1430,28 @@
                 <button onclick="state.startupPage='camera';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.startupPage==='camera'?c.surface:'transparent'};">相機</button>
               </div>
             </div>
+            <div style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px; border-top:1px solid ${c.border};">
+              <span style="font-size:13px; font-weight:500;">錄影畫質</span>
+              <div style="display:inline-flex; padding:2px; border-radius:10px; background:${c.surface2}; font-size:12px;">
+                <button onclick="state.videoQuality='1080p';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.videoQuality==='1080p'?c.surface:'transparent'};">1080p</button>
+                <button onclick="state.videoQuality='4K';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.videoQuality==='4K'?c.surface:'transparent'};">4K</button>
+              </div>
+            </div>
             ${toggle('silentShutter', '靜音拍攝', '安靜拍攝，無快門聲')}
             ${toggle('gridLines', '構圖格線', '')}
             ${toggle('stripGpsOnShare', '分享時隱藏位置', '不附帶拍攝地點座標')}
             ${toggle('faceIdAppLock', 'Face ID 上鎖', '')}
             ${toggle('spaceSaver', '最佳化儲存空間', '縮小檔案體積，保持清晰畫質', true)}
+          </div>
+
+          <div style="border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; overflow:hidden;">
+            <button onclick="openBackupModal()" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; text-align:left;">
+              <div>
+                <div style="font-size:13px; font-weight:600;">備份與還原</div>
+                <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">支援換機自動轉移，亦可手動匯出完整備份檔</div>
+              </div>
+              <span style="color:${c.muted};">→</span>
+            </button>
           </div>
         </div>
       `;
@@ -1431,27 +1511,29 @@
       layer.innerHTML = '';
     }
 
-    function openNewFolderModal() {
-      if (state.activeFolderId && !state.isPro) { openPaywall(); return; }
+    function openNewFolderModal(fromCamera = false) {
+      if (!fromCamera && state.activeFolderId && !state.isPro) { openPaywall(); return; }
       const c = ph();
       openModal(`
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.48); display:flex; align-items:center; justify-content:center; padding:20px;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:22px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
-            <div style="font-size:15px; font-weight:700;">${state.activeFolderId ? '新增子資料夾' : '新增資料夾'}</div>
+            <div style="font-size:15px; font-weight:700;">${(!fromCamera && state.activeFolderId) ? '新增子資料夾' : '新增資料夾'}</div>
             <input id="new-folder-name" type="text" placeholder="輸入資料夾名稱" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
             <div style="display:flex; gap:8px;">
               <button onclick="closeModal()" style="flex:1; padding:10px; border-radius:12px; background:${c.surface2}; font-size:13px; font-weight:500;">取消</button>
-              <button onclick="createNewFolder()" style="flex:1; padding:10px; border-radius:12px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">建立</button>
+              <button onclick="createNewFolder(${fromCamera})" style="flex:1; padding:10px; border-radius:12px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">建立</button>
             </div>
           </div>
         </div>
       `);
       setTimeout(() => { const el = document.getElementById('new-folder-name'); if (el) el.focus(); }, 60);
     }
-    function createNewFolder() {
+    function createNewFolder(fromCamera = false) {
       const inp = document.getElementById('new-folder-name');
       const name = (inp && inp.value.trim()) || '未命名資料夾';
-      folders.push({ id: 'f_' + Date.now(), parentId: state.activeFolderId, name, nameEn: name, locked: false, coverId: null });
+      const newId = 'f_' + Date.now();
+      folders.push({ id: newId, parentId: fromCamera ? null : state.activeFolderId, name, nameEn: name, locked: false, coverId: null });
+      if (fromCamera) state.cameraTargetFolderId = newId;
       closeModal(); render();
     }
 
@@ -1621,13 +1703,18 @@
               ${renderArtSVG(p.art)}
               ${hasBox ? `<div style="position:absolute; top:48px; left:40px; width:144px; height:96px; border:3px solid #EF4444; border-radius:10px; pointer-events:none;"><span style="position:absolute; top:-24px; left:0; padding:2px 8px; border-radius:6px; background:#EF4444; font-size:11px; font-weight:700; color:#fff;">標示</span></div>` : ''}
               ${hasMosaic ? `<div class="mosaic-blur" style="position:absolute; bottom:40px; left:32px; right:32px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,0.35); pointer-events:none;"></div>` : ''}
+              ${p.type === 'video' ? `
+                <button onclick="captureVideoFrame('${id}', ${fromCamera})" style="position:absolute; bottom:12px; left:50%; transform:translateX(-50%); padding:7px 14px; border-radius:999px; ${glassPill} font-size:12px; font-weight:600; color:#fff; white-space:nowrap;">
+                  擷取此畫面為照片
+                </button>
+              ` : ''}
             </div>
             ${nextId ? `<button onclick="openPhotoDetail('${nextId}', ${fromCamera})" style="position:absolute; right:14px; z-index:10; width:30px; height:30px; border-radius:999px; background:rgba(0,0,0,0.42); color:#fff;">›</button>` : ''}
           </div>
 
           <!-- Native-style Mini Filmstrip Scrubber -->
           <div class="no-scrollbar" style="padding:10px 16px 12px; display:flex; align-items:center; justify-content:center; gap:5px; overflow-x:auto;">
-            ${photos.map(item => {
+            ${getVisiblePhotos().map(item => {
               const active = item.id === id;
               return `
                 <button onclick="openPhotoDetail('${item.id}', ${fromCamera})" style="width:${active ? '36px' : '24px'}; height:36px; border-radius:6px; overflow:hidden; flex-shrink:0; margin:${active ? '0 5px' : '0'}; border:${active ? '2px solid #fff' : '1px solid rgba(255,255,255,0.18)'}; opacity:${active ? 1 : 0.72}; transition:all .15s;">
@@ -1811,7 +1898,39 @@
       closeModal(); showToast(`已分享至 ${ch}`);
     }
 
-    // Apple Taiwan Luxury Copy: 從其他 App 匯入
+    function captureVideoFrame(id, fromCam = false) {
+      const vid = photos.find(x => x.id === id);
+      if (!vid) return;
+      const newId = 'p_frame_' + Date.now();
+      photos.unshift({
+        id: newId, type: 'photo', folderId: vid.folderId, tags: [...vid.tags],
+        title: vid.title + '（擷取）', titleEn: vid.titleEn + ' (Frame)',
+        date: '2026/12/28 19:45', sizeMB: 2.1, starred: false,
+        locationKey: vid.locationKey, locationName: vid.locationName,
+        memo: '自影片擷取之單幀畫面', ocrText: vid.ocrText, art: 'new_shot'
+      });
+      showToast('已擷取畫面並存為照片');
+      openPhotoDetail(newId, fromCam);
+    }
+
+    function openBackupModal() {
+      const c = ph();
+      openModal(`
+        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+          <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 34px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; font-size:12.5px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:16px; font-weight:700;">備份與還原</span>
+              <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
+            </div>
+            <div style="color:${c.muted};">換新 iPhone 或使用 iCloud 整機備份時，全部資料夾與照片將自動移轉。亦可手動封存一份備份檔至電腦或雲端硬碟。</div>
+            <button onclick="closeModal(); showToast('已產生完整備份檔 (.folio)');" style="width:100%; padding:13px; border-radius:14px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">匯出完整備份檔</button>
+            <button onclick="closeModal(); showToast('請選擇備份檔進行還原');" style="width:100%; padding:12px; border-radius:14px; font-weight:500; background:${c.surface2};">自備份檔還原</button>
+          </div>
+        </div>
+      `);
+    }
+
+    // App Store Compliant: 從其他 App 匯入 (Zero third-party brand names)
     function openMigrateModal() {
       const c = ph();
       openModal(`
@@ -1822,19 +1941,19 @@
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
             </div>
 
-            <button onclick="closeModal(); showToast('可依步驟自 Clips 整批匯入');" style="width:100%; text-align:left; padding:14px; border-radius:16px; background:${c.surface2}; border:1px solid ${c.border};">
-              <div style="font-size:13.5px; font-weight:600;">自 Clips 移轉</div>
-              <div style="color:${c.muted}; margin-top:3px;">於 Clips 選取照片 → 分享 → 選擇 PhotoFolio，一次套用資料夾與標籤</div>
+            <button onclick="closeModal(); showToast('於原相簿選取 → 分享 → 選擇本 App 即可整批匯入');" style="width:100%; text-align:left; padding:14px; border-radius:16px; background:${c.surface2}; border:1px solid ${c.border};">
+              <div style="font-size:13.5px; font-weight:600;">透過「分享」匯入</div>
+              <div style="color:${c.muted}; margin-top:3px;">在其他相簿選取照片 → 分享 → 選擇本 App，一次套用資料夾與標籤</div>
             </button>
 
             <button onclick="closeModal(); openImportModal();" style="width:100%; text-align:left; padding:14px; border-radius:16px; background:${c.surface2}; border:1px solid ${c.border};">
               <div style="font-size:13.5px; font-weight:600;">自「照片」相簿匯入</div>
-              <div style="color:${c.muted}; margin-top:3px;">依原相簿名稱，整本建立資料夾並匯入</div>
+              <div style="color:${c.muted}; margin-top:3px;">依原有相簿名稱，整本建立資料夾並匯入</div>
             </button>
 
             <button onclick="closeModal(); showToast('已選取資料夾，正在還原分類…');" style="width:100%; text-align:left; padding:14px; border-radius:16px; background:${c.surface2}; border:1px solid ${c.border};">
               <div style="font-size:13.5px; font-weight:600;">自「檔案」或 ZIP 匯入</div>
-              <div style="color:${c.muted}; margin-top:3px;">選取資料夾或壓縮檔，保留原有分類結構</div>
+              <div style="color:${c.muted}; margin-top:3px;">選取資料夾或壓縮檔，保留原有分類結構與標籤</div>
             </button>
           </div>
         </div>
