@@ -464,9 +464,9 @@
     .hidden { display: none !important; }
     .menu-backdrop { position: absolute; inset: 0; z-index: 45; }
     .apple-menu {
-      position: absolute; top: 96px; right: 14px; width: 236px; z-index: 50;
+      position: absolute; top: 96px; right: 14px; width: 250px; z-index: 50;
       border-radius: 18px; overflow: hidden auto; max-height: calc(100% - 110px); border: 1px solid transparent;
-      box-shadow: 0 20px 52px rgba(0,0,0,0.24); font-size: 13px;
+      box-shadow: 0 20px 52px rgba(0,0,0,0.24); font-size: 13px; user-select: none; -webkit-user-select: none;
       backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
     }
     .modal-layer { position: absolute; inset: 0; z-index: 55; display: flex; flex-direction: column; }
@@ -515,7 +515,12 @@
     .folder-actions button { flex: 1; color: #fff; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
     .context-row { position: absolute; border-radius: 16px; overflow: hidden; pointer-events: none; box-shadow: 0 18px 44px rgba(0,0,0,0.28); animation: contextRow .24s cubic-bezier(0.22, 0.8, 0.3, 1); }
     .context-menu { position: absolute; width: 230px; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 52px rgba(0,0,0,0.3); animation: contextMenu .24s cubic-bezier(0.22, 0.8, 0.3, 1); }
-    .menu-item { width: 100%; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-size: 13px; }
+    .menu-item { width: 100%; min-height: 44px; padding: 9px 14px; display: flex; align-items: center; gap: 11px; text-align: left; font-size: 14px; font-weight: 500; }
+    .menu-item + .menu-item { border-top: 1px solid rgba(128,130,138,0.2); }
+    .menu-icon { width: 18px; flex-shrink: 0; display: flex; justify-content: center; }
+    .menu-label { flex: 1; min-width: 0; white-space: nowrap; }
+    .menu-gap { height: 8px; background: rgba(0,0,0,0.07); }
+    body.studio-dark .menu-gap { background: rgba(0,0,0,0.34); }
     @keyframes contextRow { from { transform: scale(0.97); } }
     @keyframes contextMenu { from { transform: scale(0.6); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .context-row, .context-menu { animation: none; } }
@@ -923,10 +928,10 @@
       '/ 年': '/ yr',
       'App 內工作相簿': 'In-app work album',
       'Face ID 上鎖': 'Face ID Lock',
-      '↑ 小到大': '↑ Smallest',
-      '↑ 舊到新': '↑ Oldest',
-      '↓ 大到小': '↓ Largest',
-      '↓ 新到舊': '↓ Newest',
+      '小到大': 'Smallest first',
+      '舊到新': 'Oldest first',
+      '大到小': 'Largest first',
+      '新到舊': 'Newest first',
       '一次付費，永久使用': 'Pay once, yours forever',
       '不附帶拍攝地點座標': 'Remove location coordinates',
       '使用 Face ID 上鎖': 'Lock with Face ID',
@@ -1066,7 +1071,6 @@
       '未分類': 'Uncategorized',
       '影片': 'Videos',
       '空': 'Empty',
-      '資料夾管理': 'Manage Folder',
       '自訂封面圖': 'Custom Cover',
       '重新上鎖': 'Lock Again',
       '馬賽克': 'Mosaic',
@@ -1112,7 +1116,7 @@
       '請選擇備份檔進行還原': 'Choose a backup file to restore',
       '已以 Face ID 鎖定「{n}」': '“{n}” locked with Face ID',
       '已取消「{n}」鎖定': '“{n}” unlocked',
-      '移至其他資料夾': 'Move to Another Folder',
+      '移至其他資料夾': 'Move to…',
       '將「{n}」移至': 'Move “{n}” to',
       '已將「{a}」移至「{b}」': 'Moved “{a}” to “{b}”',
       '選取項目': 'Select Items',
@@ -1192,6 +1196,11 @@
       image: icon('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'),
       lock: icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
       folder: icon('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),
+      sort: icon('<path d="M7 4v16"/><path d="m3.5 16.5 3.5 3.5 3.5-3.5"/><path d="M17 20V4"/><path d="m13.5 7.5 3.5-3.5 3.5 3.5"/>'),
+      filter: icon('<path d="M3 6h18M7 12h10M10 18h4"/>'),
+      gear: icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+      check: icon('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+      back: icon('<path d="m15 18-6-6 6-6"/>'),
       share: icon('<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'),
       note: icon('<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
       star: icon('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'),
@@ -2304,6 +2313,22 @@
       `;
     }
 
+    // The "…" menu: one text colour, red only for deleting. Sorting and filtering are one row each and open their own list
+    const SORTS = ['captured', 'added', 'size'], FILTERS = ['all', 'starred', 'photo', 'video', 'uncategorized', 'memo'];
+    const sortName = (id) => t('sort_' + id), filterName = (id) => t('f_' + (id === 'uncategorized' ? 'uncat' : id));
+    const sortOrder = () => state.sortBy === 'size' ? (state.sortDesc ? tr('大到小') : tr('小到大')) : (state.sortDesc ? tr('新到舊') : tr('舊到新'));
+    function fillAppleMenu(list = '') {
+      const c = ph(), pop = document.getElementById('apple-menu-popover'), folder = !state.selectMode && folders.find(f => f.id === state.activeFolderId);
+      const choice = (on, label, action, value = '') => `
+        <button onclick="${action}" class="menu-item" aria-pressed="${on}"><span class="menu-icon">${on ? ICONS.check : ''}</span><span class="menu-label">${label}</span><span style="color:${c.muted};">${value}</span></button>`;
+      const back = (title) => `<button onclick="fillAppleMenu()" class="menu-item" style="font-weight:700;"><span class="menu-icon">${ICONS.back}</span><span class="menu-label">${title}</span></button>${MENU_GAP}`;
+      pop.innerHTML = list === 'sort' ? back(t('sort_section')) + SORTS.map(id => choice(state.sortBy === id, sortName(id), `setSort('${id}')`, state.sortBy === id ? sortOrder() : '')).join('')
+        : list === 'filter' ? back(t('filter_section')) + FILTERS.filter(id => id !== 'uncategorized' || !state.activeFolderId).map(id => choice(state.mediaFilter === id, filterName(id), `setMediaFilter('${id}')`)).join('')
+        : renderMenuItem(t('sort_section'), ICONS.sort, `fillAppleMenu('sort')`, { list: sortName(state.sortBy) })
+          + renderMenuItem(t('filter_section'), ICONS.filter, `fillAppleMenu('filter')`, { list: filterName(state.mediaFilter) })
+          + (folder ? MENU_GAP + renderFolderMenuItems(folder) : state.selectMode ? '' : MENU_GAP + renderMenuItem(t('settings_title'), ICONS.gear, `switchTab('settings')`));
+      pop.scrollTop = 0;
+    }
     function toggleAppleMenu() {
       const pop = document.getElementById('apple-menu-popover');
       const back = document.getElementById('apple-menu-backdrop');
@@ -2314,70 +2339,7 @@
       pop.style.borderColor = dark ? 'rgba(255,255,255,0.18)' : c.border;
       pop.style.color = c.text;
 
-      const secBand = dark ? 'rgba(255,255,255,0.045)' : 'rgba(17,17,19,0.045)';
-      const activeTint = dark ? 'rgba(201,140,109,0.16)' : 'rgba(181,120,90,0.11)';
-      const activeColor = dark ? '#E0A484' : '#9A5D3E';
-
-      const activeFolder = folders.find(f => f.id === state.activeFolderId);
-      const folderActions = activeFolder ? `
-        <div style="padding:7px 14px; font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:${c.gold}; background:${secBand};">${tr('資料夾管理')}</div>
-        ${renderFolderMenuItems(activeFolder)}
-        <div style="height:6px; background:${secBand};"></div>
-      ` : '';
-
-      const sortRow = (id, label, icon) => {
-        const active = state.sortBy === id;
-        return `<button onclick="setSort('${id}')" style="width:100%; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid ${c.border}; text-align:left; font-size:12.5px; background:${active ? activeTint : 'transparent'}; color:${active ? activeColor : c.text};">
-          <span style="display:inline-flex; align-items:center; gap:8px; font-weight:${active ? 600 : 400};">
-            <span style="font-size:12px; opacity:${active ? 1 : 0.65};">${icon}</span>
-            <span>${label}</span>
-          </span>
-          <span style="font-size:11.5px; font-weight:600;">${!active ? '' : id === 'size' ? (state.sortDesc ? tr('↓ 大到小') : tr('↑ 小到大')) : (state.sortDesc ? tr('↓ 新到舊') : tr('↑ 舊到新'))}</span>
-        </button>`;
-      };
-
-      const filterMeta = {
-        all: { dot: c.text, bg: dark ? 'rgba(255,255,255,0.12)' : 'rgba(17,17,19,0.08)' },
-        starred: { dot: '#E0A22E', bg: 'rgba(224,162,46,0.17)' },
-        photo: { dot: '#5C7D99', bg: 'rgba(92,125,153,0.15)' },
-        video: { dot: '#8B6B8A', bg: 'rgba(139,107,138,0.16)' },
-        uncategorized: { dot: '#B5785A', bg: 'rgba(181,120,90,0.16)' },
-        memo: { dot: '#5F7464', bg: 'rgba(95,116,100,0.16)' }
-      };
-      const filterRow = (id, label) => {
-        const active = state.mediaFilter === id;
-        const m = filterMeta[id];
-        return `<button onclick="setMediaFilter('${id}')" style="width:100%; padding:9.5px 14px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid ${c.border}; text-align:left; font-size:12.5px; background:${active ? activeTint : 'transparent'}; color:${active ? activeColor : c.text};">
-          <span style="display:inline-flex; align-items:center; gap:9px; font-weight:${active ? 600 : 400};">
-            <span style="width:18px; height:18px; border-radius:6px; background:${m.bg}; display:inline-flex; align-items:center; justify-content:center;">
-              <span style="width:7px; height:7px; border-radius:999px; background:${m.dot};"></span>
-            </span>
-            <span>${label}</span>
-          </span>
-          <span style="font-weight:700; color:${activeColor};">${active ? '✓' : ''}</span>
-        </button>`;
-      };
-
-      pop.innerHTML = `
-        ${folderActions}
-        <div style="padding:7px 14px; font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:${c.gold}; background:${secBand};">${t('sort_section')}</div>
-        ${sortRow('captured', t('sort_captured'), '◷')}
-        ${sortRow('added', t('sort_added'), '＋')}
-        ${sortRow('size', t('sort_size'), '▤')}
-        <div style="height:6px; background:${secBand};"></div>
-        <div style="padding:7px 14px; font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:#5C7D99; background:${secBand};">${t('filter_section')}</div>
-        ${filterRow('all', t('f_all'))}
-        ${filterRow('starred', t('f_starred'))}
-        ${filterRow('photo', t('f_photo'))}
-        ${filterRow('video', t('f_video'))}
-        ${filterRow('uncategorized', t('f_uncat'))}
-        ${filterRow('memo', t('f_memo'))}
-        <div style="height:6px; background:${secBand};"></div>
-        <button onclick="closeAppleMenu(); switchTab('settings');" style="width:100%; padding:10.5px 14px; display:flex; align-items:center; justify-content:space-between; text-align:left; font-size:12.5px; font-weight:500;">
-          <span>${t('settings_title')}</span>
-          <span style="color:${c.muted};">⚙︎</span>
-        </button>
-      `;
+      fillAppleMenu();
       pop.classList.remove('hidden');
       back.classList.remove('hidden');
     }
@@ -3047,13 +3009,15 @@
     }
 
     // The same actions in the "…" menu of an open folder and in the menu that appears when a row is held
-    function renderMenuItem(label, icon, action, { pro = false, danger = false } = {}) {
+    // list: the row opens a list and shows what is chosen there now
+    function renderMenuItem(label, icon, action, { pro = false, danger = false, list = '' } = {}) {
       const c = ph();
       return `
-        <button onclick="closeMenus(); ${action}" class="menu-item" style="border-top:1px solid ${c.border}; font-weight:500; ${danger ? `color:${c.danger};` : ''}">
-          <span>${label}</span>${pro && !state.isPro ? '<span class="pro-tag">PRO</span>' : icon}
+        <button onclick="${list ? '' : 'closeMenus(); '}${action}" class="menu-item" style="${danger ? `color:${c.danger};` : ''}">
+          <span class="menu-icon">${icon}</span><span class="menu-label">${label}</span>${pro && !state.isPro ? '<span class="pro-tag">PRO</span>' : ''}${list ? `<span class="truncate" style="color:${c.muted};">${list}</span><span style="color:${c.muted};">›</span>` : ''}
         </button>`;
     }
+    const MENU_GAP = '<div class="menu-gap"></div>';
     function renderFolderMenuItems(f) {
       const shut = f.locked && !state.unlockedFolders[f.id], item = renderMenuItem;
       return [
@@ -3062,6 +3026,7 @@
         item(tr('移至其他資料夾'), ICONS.folder, `openFolderMove('${f.id}')`, { pro: true }),
         shut ? '' : item(tr('自訂封面圖'), ICONS.image, `openCoverPicker('${f.id}')`, { pro: true }),
         item(f.locked ? tr('取消 Face ID 上鎖') : tr('使用 Face ID 上鎖'), ICONS.lock, `toggleFolderLock('${f.id}')`),
+        MENU_GAP,
         item(tr('刪除資料夾'), ICONS.trash, `confirmDeleteFolder('${f.id}')`, { danger: true })
       ].join('');
     }
@@ -3075,7 +3040,7 @@
       if (!f || !row) return;
       const c = ph(), dark = state.theme === 'dark', items = renderFolderMenuItems(f);
       const screen = document.getElementById('phone-screen').getBoundingClientRect(), at = row.getBoundingClientRect();
-      const left = at.left - screen.left, tall = (items.split('<button').length - 1) * 42, room = screen.height - at.height - 10 - tall;
+      const left = at.left - screen.left, tall = (items.split('<button').length - 1) * 45 + 8, room = screen.height - at.height - 10 - tall;
       // Under the row, or over it. On a small screen with no room for either, the row moves up
       const below = at.top - screen.top < room - 24 || at.top - screen.top - 10 - tall < 8, top = below ? Math.max(8, Math.min(at.top - screen.top, room - 24)) : at.top - screen.top;
       openModal(`
@@ -3084,7 +3049,6 @@
           <div onclick="event.stopPropagation()" id="folder-menu" class="context-menu" style="${below ? `top:${top + at.height + 10}px; transform-origin:20% 0;` : `bottom:${screen.height - top + 10}px; transform-origin:20% 100%;`} left:${left}px; background:${dark ? '#222630' : '#FCFCFD'}; color:${c.text};">${items}</div>
         </div>
       `);
-      document.querySelector('#folder-menu button').style.borderTop = 0;
     }
 
     function openFolderMove(id) {
@@ -3655,7 +3619,6 @@
           </div>
         </div>
       `);
-      document.querySelector('#select-menu button').style.borderTop = 0;
     }
     function starSelected() {
       const list = photos.filter(p => state.selectedPhotoIds.includes(p.id)), on = !list.every(p => p.starred);
