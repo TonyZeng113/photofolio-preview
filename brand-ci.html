@@ -134,7 +134,10 @@
     }
     .ios-icon {
       border-radius: 22.5%; overflow: hidden; flex-shrink: 0;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.18), 0 0 0 0.5px rgba(0,0,0,0.12);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.22), 0 0 0 0.5px rgba(255,255,255,0.14);
+    }
+    .homescreen.dark-wall .ios-icon {
+      box-shadow: 0 10px 26px rgba(0,0,0,0.45), 0 0 0 0.75px rgba(255,255,255,0.16);
     }
     .ic-var-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .ic-var-lbl { font-size: 10px; color: var(--muted); font-weight: 600; }
@@ -152,15 +155,15 @@
       transition: background .25s;
     }
     .homescreen.dark-wall {
-      background: linear-gradient(160deg, #17191E 0%, #101114 55%, #231C18 100%);
+      background: linear-gradient(160deg, #121418 0%, #0A0B0D 58%, #181412 100%);
       color: #F2F3F5;
     }
     .hs-apps {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 10px;
     }
     .hs-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .hs-lbl { font-size: 11px; font-weight: 500; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .hs-active-ring { box-shadow: 0 0 0 3px var(--copper), 0 12px 26px rgba(0,0,0,0.28); }
+    .hs-lbl { font-size: 11px; font-weight: 500; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-flex; align-items: center; gap: 4px; }
+    .hs-sf-dot { width: 5px; height: 5px; border-radius: 999px; background: #E49D78; flex-shrink: 0; }
 
     /* Wordmark & Lockups */
     .lockup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
@@ -420,30 +423,57 @@
     let hsMode = 'light';
     const favs = new Set();
 
-    // 6 Handcrafted Precision SVG App Icons (Light, Dark, Tinted)
+    let _svgUid = 0;
+    const uid = (p) => `${p}_${++_svgUid}`;
+
+    // Apple iOS Dark Icon Base: Rich brushed dark-titanium vertical gradient + specular top inner bevel
+    function darkPlate(top = '#3B3F4B', bot = '#1E2128', rimOpacity = 0.24) {
+      const gid = uid('dp');
+      const rid = uid('dr');
+      return `
+        <defs>
+          <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${top}"/>
+            <stop offset="100%" stop-color="${bot}"/>
+          </linearGradient>
+          <linearGradient id="${rid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${rimOpacity}"/>
+            <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <rect width="120" height="120" fill="url(#${gid})"/>
+        <rect x="1.5" y="1.5" width="117" height="117" rx="25" fill="none" stroke="url(#${rid})" stroke-width="2.2"/>
+      `;
+    }
+
+    // 6 Handcrafted Precision SVG App Icons (Light, Dark, Tinted — High Dark-Mode Contrast)
     const iconsData = [
       {
         id: '01',
         badge: '★ 首推・最平衡直覺',
         name: '快門檔案夾',
         en: 'Shutter Folder',
-        desc: '黑曜精密底色＋鈦銀幾何資料夾，中央鑲嵌相機鏡頭光圈，右上角點亮一顆赤銅快門燈。同時把「Shot（拍）」與「File（夾）」講清楚，耐看度最高。',
+        desc: '黑曜精密底色＋鈦銀幾何資料夾，中央鑲嵌相機鏡頭光圈，右上角點亮一顆赤銅快門燈。深色模式採高亮度拉絲銀資料夾配深鈦金屬底，絕不被黑底吃掉。',
         svg(variant = 'light') {
           const isDark = variant === 'dark';
           const isTint = variant === 'tinted';
-          const bg1 = isTint ? '#1D1E22' : (isDark ? '#1A1B1F' : '#17181C');
-          const bg2 = isTint ? '#121316' : (isDark ? '#0D0E10' : '#0E0F12');
-          const folder = isTint ? '#C9A892' : (isDark ? '#D7D9DF' : '#F2F3F5');
-          const hole = isTint ? '#18191D' : '#141518';
-          const copper = isTint ? '#E4C5AE' : '#C98C6D';
+          const plate = isTint
+            ? darkPlate('#35312F', '#1B1918', 0.22)
+            : (isDark ? darkPlate('#3A3E4A', '#1E2128', 0.26) : darkPlate('#22242B', '#111216', 0.16));
+          const fgid = uid('f01');
+          const folderTop = isTint ? '#E9CAB4' : (isDark ? '#F5F6F9' : '#F4F5F7');
+          const folderBot = isTint ? '#C7A28A' : (isDark ? '#D2D6E0' : '#DCE0E7');
+          const hole = isTint ? '#221F1D' : (isDark ? '#252831' : '#16171C');
+          const copper = isTint ? '#F2D5BF' : (isDark ? '#E8A27E' : '#C98C6D');
           return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <defs><linearGradient id="g01_${variant}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
-            <rect width="120" height="120" fill="url(#g01_${variant})"/>
-            <path d="M22 36 C22 31.5 25.5 28 30 28 H49 L56 36 H90 C94.5 36 98 39.5 98 44 V84 C98 88.5 94.5 92 90 92 H30 C25.5 92 22 88.5 22 84 Z" fill="${folder}"/>
+            ${plate}
+            <defs><linearGradient id="${fgid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${folderTop}"/><stop offset="100%" stop-color="${folderBot}"/></linearGradient></defs>
+            <path d="M22 36 C22 31.5 25.5 28 30 28 H49 L56 36 H90 C94.5 36 98 39.5 98 44 V84 C98 88.5 94.5 92 90 92 H30 C25.5 92 22 88.5 22 84 Z" fill="url(#${fgid})"/>
             <circle cx="60" cy="64" r="18" fill="${hole}"/>
-            <circle cx="60" cy="64" r="11.5" fill="none" stroke="${folder}" stroke-width="2.6" opacity="0.9"/>
-            <circle cx="60" cy="64" r="4.5" fill="${copper}"/>
-            <circle cx="86" cy="48" r="4" fill="${copper}"/>
+            <circle cx="60" cy="64" r="11.5" fill="none" stroke="${folderTop}" stroke-width="2.8"/>
+            <circle cx="60" cy="64" r="5" fill="${copper}"/>
+            <circle cx="86" cy="48" r="4.2" fill="${copper}"/>
           </svg>`;
         }
       },
@@ -452,21 +482,25 @@
         badge: '辨識度最強',
         name: '取景驚嘆號',
         en: 'Aperture Bang (!)',
-        desc: '直接把 Shotfile! 的「!」化為超級符號：四個相機對焦角標框住極簡豎條與下方赤銅色實體快門圓點，縮到 20px 都一眼認出是你的 App。',
+        desc: '把 Shotfile! 的「!」化為超級符號：四個相機對焦角標框住極簡豎條與下方赤銅色實體快門圓點。深色模式強化金屬底階與銀白角標亮度，夜間桌面依然超銳利。',
         svg(variant = 'light') {
           const isDark = variant === 'dark';
           const isTint = variant === 'tinted';
-          const bg = isTint ? '#16171B' : (isDark ? '#121316' : '#EAEBED');
-          const fg = isTint ? '#DEC0AA' : (isDark ? '#F2F3F5' : '#111113');
-          const copper = isTint ? '#E4C5AE' : '#B5785A';
+          const plate = isTint
+            ? darkPlate('#35312F', '#1B1918', 0.22)
+            : (isDark ? darkPlate('#3A3E4A', '#1E2128', 0.28) : `<rect width="120" height="120" fill="#EAEBED"/>`);
+          const fg = isTint ? '#F0D4BE' : (isDark ? '#FFFFFF' : '#111113');
+          const cornerColor = isTint ? '#D8B69E' : (isDark ? '#C8CDD8' : '#111113');
+          const cornerOp = isDark ? '0.72' : (isTint ? '0.62' : '0.36');
+          const copper = isTint ? '#F2D5BF' : (isDark ? '#EA9F78' : '#B5785A');
           return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <rect width="120" height="120" fill="${bg}"/>
-            <g stroke="${fg}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.34">
-              <path d="M24 38 V26 H36"/><path d="M84 26 H96 V38"/>
-              <path d="M96 82 V94 H84"/><path d="M36 94 H24 V82"/>
+            ${plate}
+            <g stroke="${cornerColor}" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${cornerOp}">
+              <path d="M24 39 V25 H38"/><path d="M82 25 H96 V39"/>
+              <path d="M96 81 V95 H82"/><path d="M38 95 H24 V81"/>
             </g>
             <rect x="52" y="29" width="16" height="40" rx="8" fill="${fg}"/>
-            <circle cx="60" cy="85" r="9.5" fill="${copper}"/>
+            <circle cx="60" cy="85" r="9.8" fill="${copper}"/>
           </svg>`;
         }
       },
@@ -475,21 +509,24 @@
         badge: '最精品商務',
         name: '鈦銀對開夾',
         en: 'Titanium Split Folio',
-        desc: '呼應品牌核心「工作歸檔，生活留白」：左半黑曜代表工作檔案夾、右半冷霧鈦銀代表留白生活，中間嵌入精密赤銅鏡頭圓環。',
+        desc: '呼應品牌核心「工作歸檔，生活留白」：左半黑曜代表工作檔案夾、右半冷霧鈦銀代表留白生活，中間嵌入精密赤銅鏡頭圓環。深色模式維持明確雙色金屬階差。',
         svg(variant = 'light') {
           const isDark = variant === 'dark';
           const isTint = variant === 'tinted';
-          const left = isTint ? '#1C1D22' : '#131417';
-          const right = isTint ? '#2A2B30' : (isDark ? '#25272C' : '#E3E5E9');
-          const ring = isTint ? '#DEC0AA' : '#F7F7F8';
-          const copper = isTint ? '#E4C5AE' : '#B5785A';
+          const left = isTint ? '#262321' : (isDark ? '#252831' : '#141519');
+          const right = isTint ? '#463F3B' : (isDark ? '#4E5462' : '#E3E5E9');
+          const ring = isTint ? '#F0D4BE' : '#FFFFFF';
+          const copper = isTint ? '#F2D5BF' : (isDark ? '#EA9F78' : '#B5785A');
+          const rid = uid('r03');
           return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs><linearGradient id="${rid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/></linearGradient></defs>
             <rect width="60" height="120" fill="${left}"/>
             <rect x="60" width="60" height="120" fill="${right}"/>
-            <rect x="18" y="34" width="24" height="5" rx="2.5" fill="#F2F3F5" opacity="0.28"/>
-            <rect x="18" y="45" width="16" height="5" rx="2.5" fill="#F2F3F5" opacity="0.18"/>
-            <circle cx="60" cy="60" r="24" fill="${left}" stroke="${ring}" stroke-width="4.5"/>
-            <circle cx="60" cy="60" r="9" fill="${copper}"/>
+            <rect x="18" y="34" width="24" height="5" rx="2.5" fill="#F2F3F5" opacity="${isDark?0.48:0.32}"/>
+            <rect x="18" y="45" width="16" height="5" rx="2.5" fill="#F2F3F5" opacity="${isDark?0.34:0.20}"/>
+            <circle cx="60" cy="60" r="24" fill="${left}" stroke="${ring}" stroke-width="4.6"/>
+            <circle cx="60" cy="60" r="9.5" fill="${copper}"/>
+            <rect x="1.5" y="1.5" width="117" height="117" rx="25" fill="none" stroke="url(#${rid})" stroke-width="2.2"/>
           </svg>`;
         }
       },
@@ -498,18 +535,21 @@
         badge: '建築精工風',
         name: '觀景窗 S 標',
         en: 'Precision Viewfinder S',
-        desc: '像 Leica / Braun 工業設計一樣極簡：黑曜底上用相機對焦框定格俐落的「S」字標，右下角點一顆低飽和赤銅圓點，穩重耐看。',
+        desc: '像 Leica / Braun 工業設計一樣極簡：深鈦金屬底上用清晰對焦框定格純白「S」字標，右下角點一顆溫潤赤銅圓點，穩重又高辨識度。',
         svg(variant = 'light') {
           const isDark = variant === 'dark';
           const isTint = variant === 'tinted';
-          const bg = isTint ? '#17181C' : (isDark ? '#121316' : '#15161A');
-          const fg = isTint ? '#E1C4AE' : '#F4F5F7';
-          const copper = isTint ? '#E4C5AE' : '#C98C6D';
+          const plate = isTint
+            ? darkPlate('#35312F', '#1B1918', 0.22)
+            : (isDark ? darkPlate('#3B404C', '#1E2128', 0.28) : darkPlate('#23252C', '#121317', 0.16));
+          const fg = isTint ? '#F0D4BE' : '#FFFFFF';
+          const frameOp = isDark ? '0.32' : '0.20';
+          const copper = isTint ? '#F2D5BF' : (isDark ? '#EA9F78' : '#C98C6D');
           return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <rect width="120" height="120" fill="${bg}"/>
-            <rect x="16" y="16" width="88" height="88" rx="18" fill="none" stroke="${fg}" stroke-opacity="0.16" stroke-width="2"/>
+            ${plate}
+            <rect x="16" y="16" width="88" height="88" rx="18" fill="none" stroke="${fg}" stroke-opacity="${frameOp}" stroke-width="2.4"/>
             <text x="53" y="81" text-anchor="middle" font-family="-apple-system,SF Pro Display,sans-serif" font-size="66" font-weight="800" fill="${fg}">S</text>
-            <circle cx="84" cy="76" r="8.5" fill="${copper}"/>
+            <circle cx="84" cy="76" r="9" fill="${copper}"/>
           </svg>`;
         }
       },
@@ -518,22 +558,27 @@
         badge: '分類秩序感',
         name: '層疊歸檔卡',
         en: 'Stacked Archive',
-        desc: '三層錯落堆疊的檔案頁（赤銅標籤卡＋鈦銀頁＋黑曜鏡頭前景），直觀傳達「多資料夾整齊收納、照片一目瞭然」的秩序美感。',
+        desc: '三層錯落堆疊的檔案頁（亮赤銅標籤卡＋拉絲鈦銀中頁＋高對比精工鏡頭前頁），已特別拉開深色模式的三層明度階差，立體感完全不被暗底吃掉。',
         svg(variant = 'light') {
           const isDark = variant === 'dark';
           const isTint = variant === 'tinted';
-          const bg = isTint ? '#17181C' : (isDark ? '#131417' : '#ECEEEF');
-          const topCard = isTint ? '#E4C5AE' : '#B5785A';
-          const midCard = isTint ? '#8C817A' : (isDark ? '#32353D' : '#C9CDD4');
-          const front = isTint ? '#232429' : '#141518';
-          const ring = isTint ? '#DEC0AA' : '#F2F3F5';
+          const plate = isTint
+            ? darkPlate('#34302E', '#1A1817', 0.22)
+            : (isDark ? darkPlate('#3A3E4A', '#1E2128', 0.28) : `<rect width="120" height="120" fill="#ECEEEF"/>`);
+          const topCard = isTint ? '#F2D5BF' : (isDark ? '#EA9F78' : '#B5785A');
+          const midCard = isTint ? '#B59B8A' : (isDark ? '#AEB4C2' : '#C9CDD4');
+          const frontTop = isTint ? '#48413D' : (isDark ? '#4B505E' : '#24262D');
+          const frontBot = isTint ? '#2B2725' : (isDark ? '#2B2F39' : '#121317');
+          const fgid = uid('c05');
+          const ring = isTint ? '#F5DEC9' : '#FFFFFF';
           return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <rect width="120" height="120" fill="${bg}"/>
+            ${plate}
+            <defs><linearGradient id="${fgid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${frontTop}"/><stop offset="100%" stop-color="${frontBot}"/></linearGradient></defs>
             <rect x="30" y="21" width="60" height="36" rx="10" fill="${topCard}"/>
             <rect x="24" y="33" width="72" height="46" rx="12" fill="${midCard}"/>
-            <rect x="18" y="45" width="84" height="55" rx="14" fill="${front}"/>
-            <circle cx="60" cy="72.5" r="14" fill="none" stroke="${ring}" stroke-width="3.5"/>
-            <circle cx="60" cy="72.5" r="5" fill="${topCard}"/>
+            <rect x="18" y="45" width="84" height="55" rx="14" fill="url(#${fgid})" stroke="#FFFFFF" stroke-opacity="${isDark?0.26:0.12}" stroke-width="1.6"/>
+            <circle cx="60" cy="72.5" r="14" fill="none" stroke="${ring}" stroke-width="3.6"/>
+            <circle cx="60" cy="72.5" r="5.4" fill="${topCard}"/>
           </svg>`;
         }
       },
@@ -542,15 +587,17 @@
         badge: '當代極簡字標',
         name: '瑞士字標 Sf!',
         en: 'Swiss Monogram Sf!',
-        desc: '借鏡當代精品效率工具（Things / Craft / Linear）的純文字標路線：極致克制的純白 `Sf` 搭配赤銅 `!`，高冷高級、完全不過時。',
+        desc: '借鏡當代精品效率工具（Things / Craft / Linear）的純文字標路線：深鈦金屬漸層底配純白 `Sf` 與亮赤銅 `!`，高冷俐落、在深淺桌面都自帶立體邊緣。',
         svg(variant = 'light') {
           const isDark = variant === 'dark';
           const isTint = variant === 'tinted';
-          const bg = isTint ? '#17181C' : (isDark ? '#141518' : '#111113');
-          const fg = isTint ? '#E1C4AE' : '#F5F6F8';
-          const copper = isTint ? '#E4C5AE' : '#C98C6D';
+          const plate = isTint
+            ? darkPlate('#35312F', '#1B1918', 0.22)
+            : (isDark ? darkPlate('#3B404C', '#1E2128', 0.28) : darkPlate('#22242B', '#111216', 0.16));
+          const fg = isTint ? '#F0D4BE' : '#FFFFFF';
+          const copper = isTint ? '#F2D5BF' : (isDark ? '#EA9F78' : '#C98C6D');
           return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <rect width="120" height="120" fill="${bg}"/>
+            ${plate}
             <text x="58" y="79" text-anchor="middle" font-family="-apple-system,SF Pro Display,sans-serif" font-size="48" font-weight="800" letter-spacing="-2.5" fill="${fg}">Sf<tspan fill="${copper}">!</tspan></text>
           </svg>`;
         }
@@ -565,27 +612,35 @@
       { name: 'Slate Muted', zh: '鈦岩次文字', hex: '#6E7075', role: '輔助說明、等寬數字計數' },
       { name: 'Warm Copper', zh: '溫潤赤銅（主識別）', hex: '#B5785A', role: '快門球、「!」點綴、未分類焦點' },
       { name: 'Titanium Dark', zh: '深鈦黑曜底', hex: '#0F1012', role: '深色模式主畫布背景' },
-      { name: 'Luminous Copper', zh: '深色亮銅', hex: '#C98C6D', role: '深色模式品牌強調色' },
+      { name: 'Luminous Copper', zh: '深色亮銅', hex: '#E8A27E', role: '深色模式 Icon 與焦點提亮色' },
       { name: 'Steel Blue', zh: '霧鋼藍（語意色）', hex: '#5C7D99', role: '選單「照片」分類標記' },
       { name: 'Muted Plum', zh: '煙薰紫（語意色）', hex: '#8B6B8A', role: '選單「影片」分類標記' },
       { name: 'Sage Note', zh: '苔蘚綠（語意色）', hex: '#5F7464', role: '選單「已加備註」標記' },
       { name: 'Alert Rust', zh: '磚紅警示', hex: '#C85A4A', role: '刪除確認與危險操作' }
     ];
 
+    // Realistic iOS 18/26 Light, Dark & Tinted Neighbor Icons
     function nativeIcon(type) {
+      const dark = hsMode === 'dark';
       const tinted = hsMode === 'tinted';
-      if (type === 'camera') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#D6D8DC'}"/><rect x="12" y="19" width="36" height="24" rx="5" fill="${tinted?'#DEC0AA':'#2A2C30'}"/><circle cx="30" cy="31" r="7.5" fill="${tinted?'#1C1D22':'#545861'}" stroke="${tinted?'#DEC0AA':'#F2F3F5'}" stroke-width="2"/><circle cx="42" cy="24" r="2" fill="${tinted?'#E4C5AE':'#F59E0B'}"/></svg>`;
-      if (type === 'photos') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#FFFFFF'}"/><g transform="translate(30 30)" opacity="${tinted?0.85:0.9}"><ellipse rx="5.5" ry="12" cy="-10" fill="${tinted?'#DEC0AA':'#FF9500'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(60)" fill="${tinted?'#C7A892':'#34C759'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(120)" fill="${tinted?'#B29480':'#007AFF'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(180)" fill="${tinted?'#9F826E':'#AF52DE'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(240)" fill="${tinted?'#B29480':'#FF2D55'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(300)" fill="${tinted?'#C7A892':'#FFCC00'}"/></g></svg>`;
-      if (type === 'files') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#FFFFFF'}"/><path d="M12 20 C12 17 14 15 17 15 H26 L30 19 H43 C46 19 48 21 48 24 V42 C48 45 46 47 43 47 H17 C14 47 12 45 12 42 Z" fill="${tinted?'#DEC0AA':'#0A84FF'}"/></svg>`;
-      if (type === 'notes') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#FFFFFF'}"/><rect width="60" height="17" fill="${tinted?'#C9A892':'#FFCC00'}"/><path d="M10 27 H50 M10 36 H50 M10 45 H38" stroke="${tinted?'#7E756F':'#D1D5DB'}" stroke-width="2"/></svg>`;
-      if (type === 'mail') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#1E88E5'}"/><rect x="11" y="18" width="38" height="24" rx="4" fill="${tinted?'#DEC0AA':'#FFFFFF'}"/><path d="M12 20 L30 33 L48 20" fill="none" stroke="${tinted?'#222429':'#1E88E5'}" stroke-width="2.6"/></svg>`;
-      if (type === 'maps') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#E3ECE5'}"/><path d="M0 36 L60 18" stroke="${tinted?'#9F8E82':'#0A84FF'}" stroke-width="8"/><circle cx="38" cy="24" r="6" fill="${tinted?'#DEC0AA':'#34C759'}" stroke="#fff" stroke-width="2"/></svg>`;
-      return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#E5E7EB'}"/><circle cx="30" cy="30" r="14" fill="none" stroke="${tinted?'#DEC0AA':'#6B7280'}" stroke-width="4"/></svg>`;
+      const gid = uid('ni');
+      const dBg = tinted
+        ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#33302E"/><stop offset="100%" stop-color="#1B1918"/></linearGradient></defs><rect width="60" height="60" fill="url(#${gid})"/>`
+        : `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#353842"/><stop offset="100%" stop-color="#1B1D23"/></linearGradient></defs><rect width="60" height="60" fill="url(#${gid})"/>`;
+
+      if (type === 'camera') return `<svg viewBox="0 0 60 60" width="100%" height="100%">${(dark||tinted)?dBg:'<rect width="60" height="60" fill="#D6D8DC"/>'}<rect x="12" y="19" width="36" height="24" rx="5" fill="${tinted?'#DEC0AA':(dark?'#A8AEBC':'#2A2C30')}"/><circle cx="30" cy="31" r="7.5" fill="${tinted?'#221F1D':(dark?'#262932':'#545861')}" stroke="${tinted?'#F0D4BE':'#F2F3F5'}" stroke-width="2"/><circle cx="42" cy="24" r="2" fill="${tinted?'#F2D5BF':'#F59E0B'}"/></svg>`;
+      if (type === 'photos') return `<svg viewBox="0 0 60 60" width="100%" height="100%">${(dark||tinted)?dBg:'<rect width="60" height="60" fill="#FFFFFF"/>'}<g transform="translate(30 30)" opacity="${tinted?0.88:0.94}"><ellipse rx="5.5" ry="12" cy="-10" fill="${tinted?'#F0D4BE':'#FF9F0A'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(60)" fill="${tinted?'#D8B8A2':'#30D158'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(120)" fill="${tinted?'#C2A28C':'#0A84FF'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(180)" fill="${tinted?'#AE8F7B':'#BF5AF2'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(240)" fill="${tinted?'#C2A28C':'#FF375F'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(300)" fill="${tinted?'#D8B8A2':'#FFD60A'}"/></g></svg>`;
+      if (type === 'files') return `<svg viewBox="0 0 60 60" width="100%" height="100%">${(dark||tinted)?dBg:'<rect width="60" height="60" fill="#FFFFFF"/>'}<path d="M12 20 C12 17 14 15 17 15 H26 L30 19 H43 C46 19 48 21 48 24 V42 C48 45 46 47 43 47 H17 C14 47 12 45 12 42 Z" fill="${tinted?'#E6C6AF':(dark?'#409CFF':'#0A84FF')}"/></svg>`;
+      if (type === 'notes') return `<svg viewBox="0 0 60 60" width="100%" height="100%">${(dark||tinted)?dBg:'<rect width="60" height="60" fill="#FFFFFF"/>'}<rect width="60" height="17" fill="${tinted?'#D8B8A2':(dark?'#FFD60A':'#FFCC00')}"/><path d="M10 27 H50 M10 36 H50 M10 45 H38" stroke="${tinted?'#8C7D73':(dark?'#5A5E6B':'#D1D5DB')}" stroke-width="2"/></svg>`;
+      if (type === 'mail') return `<svg viewBox="0 0 60 60" width="100%" height="100%">${(dark||tinted)?dBg:'<rect width="60" height="60" fill="#1E88E5"/>'}<rect x="11" y="18" width="38" height="24" rx="4" fill="${tinted?'#E6C6AF':(dark?'#409CFF':'#FFFFFF')}"/><path d="M12 20 L30 33 L48 20" fill="none" stroke="${(dark||tinted)?'#1E2027':'#1E88E5'}" stroke-width="2.6"/></svg>`;
+      if (type === 'maps') return `<svg viewBox="0 0 60 60" width="100%" height="100%">${(dark||tinted)?dBg:'<rect width="60" height="60" fill="#E3ECE5"/>'}<path d="M0 36 L60 18" stroke="${tinted?'#B89C88':(dark?'#409CFF':'#0A84FF')}" stroke-width="7"/><circle cx="38" cy="24" r="6" fill="${tinted?'#F0D4BE':'#30D158'}" stroke="${(dark||tinted)?'#1E2027':'#fff'}" stroke-width="2"/></svg>`;
+      return `<svg viewBox="0 0 60 60" width="100%" height="100%">${(dark||tinted)?dBg:'<rect width="60" height="60" fill="#E5E7EB"/>'}<circle cx="30" cy="30" r="14" fill="none" stroke="${tinted?'#E6C6AF':(dark?'#B0B6C3':'#6B7280')}" stroke-width="4"/></svg>`;
     }
 
     function renderAll() {
       const cur = iconsData.find(x => x.id === selectedId) || iconsData[0];
-      document.getElementById('hero-icon-slot').innerHTML = cur.svg('light');
+      const isPageDark = document.body.classList.contains('dark');
+      document.getElementById('hero-icon-slot').innerHTML = cur.svg(isPageDark ? 'dark' : 'light');
       document.getElementById('hero-icon-caption').textContent = `目前預覽：CI ${cur.id} · ${cur.name}`;
 
       // 6 Icon Cards
@@ -624,7 +679,7 @@
         `;
       }).join('');
 
-      // Home Screen Live Preview
+      // Home Screen Live Preview (No artificial ring — honest silhouette & edge contrast!)
       const hs = document.getElementById('homescreen');
       hs.classList.toggle('dark-wall', hsMode !== 'light');
       const apps = [
@@ -641,10 +696,12 @@
         const isSF = a.type === 'shotfile';
         return `
           <div class="hs-item">
-            <div class="ios-icon ${isSF ? 'hs-active-ring' : ''}" style="width:54px; height:54px;">
+            <div class="ios-icon" style="width:54px; height:54px;">
               ${isSF ? cur.svg(hsMode) : nativeIcon(a.type)}
             </div>
-            <span class="hs-lbl" style="font-weight:${isSF ? 700 : 500};">${a.label}</span>
+            <span class="hs-lbl" style="font-weight:${isSF ? 700 : 500};">
+              ${isSF ? '<span class="hs-sf-dot"></span>' : ''}${a.label}
+            </span>
           </div>
         `;
       }).join('');
