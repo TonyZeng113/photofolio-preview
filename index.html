@@ -854,8 +854,13 @@
       ` : '';
 
       const showLogicPill = state.selectedTags.length >= 2;
+      const hasTags = state.selectedTags.length > 0;
       const tagStrip = `
         <div class="no-scrollbar" style="padding:0 16px 12px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
+          <button onclick="clearTags()" class="pill-btn"
+            style="background:${!hasTags ? c.accentBg : c.surface}; color:${!hasTags ? c.accentText : c.text}; border-color:${!hasTags ? 'transparent' : c.border}; font-weight:${!hasTags ? 600 : 500};">
+            ${t('f_all')}
+          </button>
           ${allTags.map(tg => {
             const isSel = state.selectedTags.includes(tg.id);
             const dim = !isSel && state.selectedTags.length >= 1 && state.tagMode === 'AND' && tagIntersectionCount(tg.id) === 0;
@@ -896,6 +901,7 @@
                         </div>
                       ` : (cover ? renderArtSVG(cover.art) : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:${c.muted};">尚無照片</div>`)}
                       ${subLocked ? `<span class="pro-tag" style="position:absolute; top:8px; right:8px;">PRO</span>` : ''}
+                      ${f.locked && !isLockedNow ? `<span style="position:absolute; top:8px; left:8px; padding:2px 6px; border-radius:999px; font-size:10px; background:rgba(0,0,0,0.55); color:#fff;">🔓</span>` : ''}
                     </div>
                     <div style="padding:8px 11px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
                       <span class="truncate" style="font-size:12.5px; font-weight:600; color:${c.text};">${state.lang === 'zh' ? f.name : f.nameEn}</span>
@@ -909,18 +915,23 @@
         </div>
       ` : '';
 
+      const gridSectionLabel = hasTags
+        ? (state.lang === 'zh' ? `符合 ${filtered.length} 張` : `${filtered.length} matching`)
+        : `${state.mediaFilter !== 'all' ? t('f_' + (state.mediaFilter === 'uncategorized' ? 'uncat' : state.mediaFilter)) : t('all_photos')} · ${filtered.length}`;
+
       const gridHtml = `
         <div style="padding:0 16px 88px;">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:8px;">
-            <span style="font-size:12px; font-weight:600; color:${c.muted};">
-              ${state.mediaFilter !== 'all' ? t('f_' + (state.mediaFilter === 'uncategorized' ? 'uncat' : state.mediaFilter)) : t('all_photos')} · ${filtered.length}
-            </span>
+            <span style="font-size:12px; font-weight:600; color:${c.muted};">${gridSectionLabel}</span>
             <div style="display:flex; align-items:center; gap:8px;">
               ${showLogicPill ? `
                 <button onclick="toggleTagMode()" style="font-size:12px; font-weight:600; color:${c.gold}; display:inline-flex; align-items:center; gap:3px; padding:3px 9px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">
                   <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
                   <span>⇅</span>
                 </button>
+              ` : ''}
+              ${hasTags ? `
+                <button onclick="clearTags()" style="font-size:12px; font-weight:500; color:${c.muted};">${state.lang === 'zh' ? '清除' : 'Clear'}</button>
               ` : `
                 <button onclick="openImportModal()" style="font-size:12px; font-weight:600; color:${c.text};">＋ ${t('import_btn')}</button>
               `}
@@ -967,19 +978,16 @@
       const filterLabelMap = { photo: t('f_photo'), video: t('f_video'), uncategorized: t('f_uncat'), memo: t('f_memo') };
       const isFilteredView = !activeFolder && state.mediaFilter !== 'all';
       const displayTitle = isFilteredView ? (filterLabelMap[state.mediaFilter] || folderTitle) : folderTitle;
+      const showBackBtn = !!activeFolder || isFilteredView;
 
       return `
         <div class="header-row">
           <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-            ${activeFolder ? `
-              <button onclick="goBackFolder()" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+            ${showBackBtn ? `
+              <button onclick="${activeFolder ? 'goBackFolder()' : 'clearMediaFilter()'}" aria-label="Back" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m15 18-6-6 6-6"/></svg>
               </button>
-            ` : (isFilteredView ? `
-              <button onclick="clearMediaFilter()" style="padding:6px 11px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border}; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:3px; flex-shrink:0;">
-                <span>‹</span><span>${t('all_photos')}</span>
-              </button>
-            ` : '')}
+            ` : ''}
             <h1 class="h1-title">${displayTitle}</h1>
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -1013,6 +1021,19 @@
       pop.style.borderColor = c.border;
       pop.style.color = c.text;
 
+      const activeFolder = folders.find(f => f.id === state.activeFolderId);
+      const folderActions = activeFolder ? `
+        <div style="padding:8px 14px; font-size:11px; font-weight:600; color:${c.muted}; border-bottom:1px solid ${c.border};">資料夾管理</div>
+        <button onclick="toggleFolderLock('${activeFolder.id}')" style="width:100%; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; text-align:left; font-size:12.5px; font-weight:500;">
+          <span>${activeFolder.locked ? '取消 Face ID 上鎖' : '使用 Face ID 上鎖'}</span>
+          <span>${activeFolder.locked ? '🔓' : '🔒'}</span>
+        </button>
+        <button onclick="closeAppleMenu(); if(!state.isPro){openPaywall();}else{showToast('已開啟自訂封面選擇');}" style="width:100%; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; text-align:left; font-size:12.5px;">
+          <span>自訂封面圖</span>
+          ${!state.isPro ? `<span class="pro-tag">PRO</span>` : ''}
+        </button>
+      ` : '';
+
       const sortRow = (id, label) => {
         const active = state.sortBy === id;
         return `<button onclick="setSort('${id}')" style="width:100%; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; text-align:left; font-size:12.5px;">
@@ -1029,6 +1050,7 @@
       };
 
       pop.innerHTML = `
+        ${folderActions}
         <div style="padding:8px 14px; font-size:11px; font-weight:600; color:${c.muted}; border-bottom:1px solid ${c.border};">${t('sort_section')}</div>
         ${sortRow('captured', t('sort_captured'))}
         ${sortRow('added', t('sort_added'))}
@@ -1054,8 +1076,23 @@
     }
     function setMediaFilter(f) { state.mediaFilter = f; closeAppleMenu(); render(); }
 
+    function clearTags() { state.selectedTags = []; render(); }
     function clearMediaFilter() { state.mediaFilter = 'all'; render(); }
     function relockFolder(id) { delete state.unlockedFolders[id]; state.activeFolderId = null; showToast('已重新上鎖'); render(); }
+    function toggleFolderLock(id) {
+      const f = folders.find(x => x.id === id);
+      if (!f) return;
+      closeAppleMenu();
+      f.locked = !f.locked;
+      if (f.locked) {
+        delete state.unlockedFolders[id];
+        state.activeFolderId = null;
+        showToast(`已以 Face ID 鎖定「${f.name}」`);
+      } else {
+        showToast(`已取消「${f.name}」鎖定`);
+      }
+      render();
+    }
 
     // ====== 2. CAMERA ======
     function renderCamera() {
@@ -1519,6 +1556,10 @@
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:22px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="font-size:15px; font-weight:700;">${(!fromCamera && state.activeFolderId) ? '新增子資料夾' : '新增資料夾'}</div>
             <input id="new-folder-name" type="text" placeholder="輸入資料夾名稱" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
+            <label style="display:flex; align-items:center; justify-content:space-between; font-size:12.5px; padding:4px 2px; cursor:pointer;">
+              <span>🔒 使用 Face ID 上鎖</span>
+              <input id="new-folder-lock" type="checkbox" style="width:17px; height:17px; accent-color:${c.gold};" />
+            </label>
             <div style="display:flex; gap:8px;">
               <button onclick="closeModal()" style="flex:1; padding:10px; border-radius:12px; background:${c.surface2}; font-size:13px; font-weight:500;">取消</button>
               <button onclick="createNewFolder(${fromCamera})" style="flex:1; padding:10px; border-radius:12px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">建立</button>
@@ -1530,9 +1571,11 @@
     }
     function createNewFolder(fromCamera = false) {
       const inp = document.getElementById('new-folder-name');
+      const lockEl = document.getElementById('new-folder-lock');
       const name = (inp && inp.value.trim()) || '未命名資料夾';
+      const locked = !!(lockEl && lockEl.checked);
       const newId = 'f_' + Date.now();
-      folders.push({ id: newId, parentId: fromCamera ? null : state.activeFolderId, name, nameEn: name, locked: false, coverId: null });
+      folders.push({ id: newId, parentId: fromCamera ? null : state.activeFolderId, name, nameEn: name, locked, coverId: null });
       if (fromCamera) state.cameraTargetFolderId = newId;
       closeModal(); render();
     }
