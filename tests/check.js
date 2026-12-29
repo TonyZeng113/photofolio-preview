@@ -209,6 +209,41 @@ const results = [];
   T('folder row counts equal the opened folder', async p => {
     const bad = await p.evaluate(() => { const out = []; for (const f of folders.filter(x => !x.parentId && !x.locked)) { switchTab('folders'); const n = +[...document.querySelectorAll('#screen-content button')].find(b => b.getAttribute('onclick') === `openFolder('${f.id}')`).querySelector('.mono').textContent; openFolder(f.id); const g = document.querySelectorAll('.photo-tile').length; if (n !== g) out.push(f.id + ':' + n + '/' + g); } return out; }); return { ok: !bad.length, info: bad.join() || 'all equal' };
   });
+  T('dark mode: map pin counts are readable', async p => {
+    const r = await p.evaluate(() => { setPhoneTheme('dark'); switchTab('map'); const lum = v => { const [a, b, c] = v.match(/\d+/g).map(x => (x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * a + 0.7152 * b + 0.0722 * c; };
+      return [...document.querySelectorAll('[onclick^="selectMapPin"] > span')].map(e => { const s = getComputedStyle(e), a = lum(s.color), b = lum(s.backgroundColor); return +((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(1); }); });
+    return { ok: r.every(x => x > 2.5), info: 'contrast=' + r };
+  });
+  T('folder opened after a quick filter shows its photos', async p => {
+    await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '未分類' }).tap(); await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '大安微笑牙醫' }).tap();
+    const n = await p.locator('.photo-tile').count(); return { ok: n === 9, info: `tiles=${n}, expected 9` };
+  });
+  T('quick filter: Back returns to Folders', async p => {
+    await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '影片' }).first().tap(); await p.tap('.header-row [aria-label="Back"]'); const v = await p.evaluate(() => state.tab + ':' + state.mediaFilter); return { ok: v === 'folders:all', info: v };
+  });
+  T('photos beside the timeline handle stay tappable', async p => {
+    await p.evaluate(() => { document.getElementById('screen-content').scrollTop = 60; }); await p.waitForTimeout(150);
+    const r = await p.evaluate(() => { const h = document.getElementById('scrub-handle').getBoundingClientRect(); const pts = [...document.querySelectorAll('.photo-tile')].filter((_, i) => i % 4 === 3).map(e => e.getBoundingClientRect()).filter(q => q.top > 140 && q.bottom < 650 && (q.top > h.bottom || q.bottom < h.top)); return { n: pts.length, blocked: pts.filter(q => !document.elementFromPoint(q.right - 8, q.top + q.height / 2)?.closest('.photo-tile')).length }; });
+    return { ok: r.n > 0 && r.blocked === 0, info: JSON.stringify(r) };
+  });
+  T('menu: last item reachable on a small phone', async p => {
+    const r = await p.evaluate(() => { openFolder('f_daan'); toggleAppleMenu(); const m = document.getElementById('apple-menu-popover'); m.scrollTop = 1e6; return { last: Math.round([...m.querySelectorAll('button')].pop().getBoundingClientRect().bottom), screen: innerHeight }; });
+    return { ok: r.last <= r.screen, info: JSON.stringify(r) };
+  }, { viewport: { width: 375, height: 553 } });
+  T('every search suggestion finds something', async p => {
+    const r = await p.evaluate(() => ['zh', 'en'].flatMap(l => { setLang(l); switchTab('folders'); return [...document.querySelectorAll('#search-chips button')].map(b => b.textContent).filter(w => { setSearchWord(w); return !document.querySelector('#search-results [onclick]'); }); })); return { ok: !r.length, info: r.length ? 'no results: ' + r : 'ok' };
+  });
+  T('scroll: folders open at the top, the photo wall keeps its place', async p => {
+    const r = await p.evaluate(() => { const s = document.getElementById('screen-content'); applyGridColsDOM(2); s.scrollTop = 900; switchTab('settings'); const settings = s.scrollTop; switchTab('folders'); openFolder('f_daan'); const folder = s.scrollTop; switchTab('folders'); switchTab('library'); return { settings, folder, wall: s.scrollTop }; });
+    return { ok: r.settings === 0 && r.folder === 0 && r.wall === 900, info: JSON.stringify(r) };
+  });
+  T('import adds the photos to the open folder', async p => {
+    await p.evaluate(() => { openFolder('f_daan'); openImportModal(); }); await p.locator('#modal-layer button', { hasText: '僅匯入' }).tap(); const n = await p.locator('.photo-tile').count(); return { ok: n === 12, info: `tiles=${n}, expected 12` };
+  });
+  T('Free: Pro-only choices do not linger', async p => {
+    const r = await p.evaluate(() => { state.spaceSaver = true; state.cameraTargetFolderId = 'f_daan_sub1'; setTier(false); switchTab('camera'); captureWorkPhoto(); openQuickFolderPicker('p1'); return { mb: photos[0].sizeMB, folder: photos[0].folderId, sub: document.getElementById('modal-layer').innerText.includes('12 月場勘') }; });
+    return { ok: r.mb === 3.2 && r.folder === null && !r.sub, info: JSON.stringify(r) };
+  });
   // regressions that must keep working
   T('drag select + click toggle (mouse)', async p => {
     await p.evaluate(() => demoSwipeSelect()); const a = await p.locator('.photo-tile').nth(0).boundingBox(), z = await p.locator('.photo-tile').nth(2).boundingBox();

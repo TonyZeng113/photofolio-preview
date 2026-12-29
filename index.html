@@ -159,7 +159,7 @@
       .tab-bar-wrap { padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 10px) !important; }
       .tab-btn { min-width: 48px; }
       .toast { top: calc(env(safe-area-inset-top, 0px) + 54px) !important; }
-      .apple-menu { top: calc(env(safe-area-inset-top, 0px) + 96px) !important; }
+      .apple-menu { top: calc(env(safe-area-inset-top, 0px) + 96px) !important; max-height: calc(100% - env(safe-area-inset-top, 0px) - 110px); }
       .mobile-bar {
         display: flex;
         align-items: center;
@@ -380,7 +380,8 @@
       opacity: 0;
       transition: opacity 220ms ease;
     }
-    .timeline-scrubber.visible { opacity: 1; pointer-events: auto; }
+    .timeline-scrubber.visible { opacity: 1; }
+    .timeline-scrubber.visible .scrub-handle { pointer-events: auto; }
     .scrub-handle {
       position: absolute;
       right: 3px;
@@ -432,7 +433,7 @@
     .menu-backdrop { position: absolute; inset: 0; z-index: 45; }
     .apple-menu {
       position: absolute; top: 96px; right: 14px; width: 236px; z-index: 50;
-      border-radius: 18px; overflow: hidden; border: 1px solid transparent;
+      border-radius: 18px; overflow: hidden auto; max-height: calc(100% - 110px); border: 1px solid transparent;
       box-shadow: 0 20px 52px rgba(0,0,0,0.24); font-size: 13px;
       backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
     }
@@ -621,6 +622,7 @@
       tab: 'library',
       activeFolderId: null,
       folderReturnTab: 'library',
+      filterReturnTab: null,
       selectedTags: [],
       tagMode: 'AND',
       sortBy: 'captured',
@@ -1144,7 +1146,15 @@
     }
     function setPhoneTheme(m) { state.theme = m; render(); }
     function setLang(l) { state.lang = l; render(); }
-    function setTier(pro) { state.isPro = pro; render(); }
+    function setTier(pro) {
+      state.isPro = pro;
+      if (!pro) { // drop choices that only Pro can make
+        state.spaceSaver = false;
+        const target = folders.find(f => f.id === state.cameraTargetFolderId);
+        if (target && target.parentId) state.cameraTargetFolderId = null;
+      }
+      render();
+    }
 
     function isPhotoHiddenByLock(p) {
       if (!p.folderId) return false;
@@ -1282,6 +1292,11 @@
       `;
     }
 
+    // Each view keeps its own scroll position; folders and filtered views open at the top
+    let currentView = 'library:all';
+    const savedScroll = {};
+    const viewName = () => state.tab === 'library' ? 'library:' + (state.activeFolderId || state.mediaFilter) : state.tab;
+
     function render() {
       updateStudioControls();
       const c = ph();
@@ -1329,6 +1344,9 @@
       }
 
       const container = document.getElementById('screen-content');
+      const previousView = currentView;
+      currentView = viewName();
+      if (currentView !== previousView) savedScroll[previousView] = container.scrollTop;
       if (state.tab === 'library') {
         if (state.selectedPhotoIds.length > 0) {
           const shown = new Set(getFilteredPhotos().map(p => p.id));
@@ -1343,6 +1361,9 @@
       else if (state.tab === 'camera') container.innerHTML = renderCamera();
       else if (state.tab === 'map') container.innerHTML = renderMap();
       else if (state.tab === 'settings') container.innerHTML = renderSettings();
+      if (currentView !== previousView) {
+        container.scrollTop = ['library:all', 'folders', 'map'].includes(currentView) ? (savedScroll[currentView] || 0) : 0;
+      }
     }
 
     // ====== 1. PHOTOS WALL (Style 06 Titanium Mono × Layout 7+10 × Transparent iPhone Top Bar) ======
@@ -1590,10 +1611,14 @@
       else { state.sortBy = by; state.sortDesc = true; }
       closeAppleMenu(); render();
     }
-    function setMediaFilter(f) { state.mediaFilter = f; closeAppleMenu(); render(); }
+    function setMediaFilter(f) { state.mediaFilter = f; state.filterReturnTab = null; closeAppleMenu(); render(); }
 
     function clearTags() { state.selectedTags = []; render(); }
-    function clearMediaFilter() { state.mediaFilter = 'all'; render(); }
+    function clearMediaFilter() {
+      state.mediaFilter = 'all';
+      if (state.filterReturnTab) { state.tab = state.filterReturnTab; state.filterReturnTab = null; }
+      render();
+    }
     function relockFolder(id) { delete state.unlockedFolders[id]; state.activeFolderId = null; showToast('已重新上鎖'); render(); }
     function toggleFolderLock(id) {
       const f = folders.find(x => x.id === id);
@@ -1816,7 +1841,7 @@
                   <div style="width:48px; height:48px; border-radius:15px; overflow:hidden; border:2.5px solid ${isSel?c.gold:'#fff'}; box-shadow:0 8px 20px rgba(17,17,19,0.22); background:#fff;">
                     ${cover ? renderArtSVG(cover.art) : ''}
                   </div>
-                  <span style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${isSel?c.gold:c.accentBg}; color:#fff;">${cnt}</span>
+                  <span style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${isSel?c.gold:c.accentBg}; color:${isSel?'#fff':c.accentText};">${cnt}</span>
                 </button>
               `;
             }).join('')}
@@ -1894,7 +1919,7 @@
       const c = ph();
       return `
           <span style="color:${c.muted}; flex-shrink:0;">${state.lang === 'zh' ? '試搜：' : 'Try:'}</span>
-          ${['明德', 'Planmeca', '280cm', 'TW884920', '220V'].map(w => `
+          ${[state.lang === 'zh' ? '大安' : 'Da-an', 'Planmeca', '280cm', 'TW884920', '220V'].map(w => `
             <button onclick="setSearchWord('${w}')" class="pill-btn" style="background:${state.searchQuery===w?c.accentBg:c.surface}; border-color:${state.searchQuery===w?'transparent':c.border}; color:${state.searchQuery===w?c.accentText:c.text}; padding:3.5px 10px; font-size:11.5px;">${w}</button>
           `).join('')}
       `;
@@ -2053,7 +2078,7 @@
       document.getElementById('search-results').innerHTML = renderSearchResults();
     }
     function setSearchWord(w) { state.searchQuery = w; render(); }
-    function quickFilter(f) { state.mediaFilter = f; state.selectedTags = []; state.tab = 'library'; state.activeFolderId = null; render(); }
+    function quickFilter(f) { state.filterReturnTab = state.tab; state.mediaFilter = f; state.selectedTags = []; state.tab = 'library'; state.activeFolderId = null; render(); }
 
     // ====== 5. SETTINGS ======
     function renderSettings() {
@@ -2155,6 +2180,7 @@
       } else if (name === 'library' && state.tab !== 'library') {
         state.activeFolderId = null;
       }
+      state.filterReturnTab = null;
       state.tab = name;
       closeAppleMenu();
       render();
@@ -2175,7 +2201,12 @@
       if (!f) return;
       if (f.parentId && !state.isPro) { openPaywall(); return; }
       if (f.locked && !state.unlockedFolders[f.id]) state.unlockedFolders[f.id] = true;
-      if (state.tab !== 'library') state.folderReturnTab = state.tab;
+      if (state.tab !== 'library') {
+        state.folderReturnTab = state.tab;
+        // A filter left over from the photo wall would make the folder look empty
+        state.mediaFilter = 'all';
+        state.selectedTags = [];
+      }
       state.activeFolderId = id;
       state.tab = 'library';
       render();
@@ -2629,6 +2660,24 @@
       closeModal(); render();
     }
 
+    const importSamples = [
+      { art: 'clinic_room', title: '診間全景', titleEn: 'Clinic Overview' },
+      { art: 'plumbing', title: '管線配置', titleEn: 'Pipe Layout' },
+      { art: 'doc_scan', title: '文件照片', titleEn: 'Document Photo' }
+    ];
+    function importPhotos(removeOriginals) {
+      const folderId = state.tab === 'library' ? state.activeFolderId : null;
+      const stamp = Date.now();
+      photos.unshift(...importSamples.map((x, i) => ({
+        id: `p_import_${stamp}_${i}`, type: 'photo', folderId, tags: [],
+        title: x.title, titleEn: x.titleEn,
+        date: '2026/12/28 18:30', sizeMB: 2.4, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
+        memo: '', ocrText: '', art: x.art
+      })));
+      closeModal();
+      showToast(removeOriginals ? '已匯入 3 張並移除原檔' : '已匯入 3 張');
+    }
     function openImportModal() {
       const c = ph();
       openModal(`
@@ -2636,7 +2685,7 @@
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="font-size:15px; font-weight:700;">自「照片」匯入</div>
             <div class="grid-3">
-              ${['clinic_room', 'plumbing', 'doc_scan'].map(art => `
+              ${importSamples.map(({ art }) => `
                 <div class="square" style="border-radius:14px; border:2px solid ${c.accentBg};">
                   ${renderArtSVG(art)}
                   <span style="position:absolute; bottom:6px; right:6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${c.accentBg}; color:${c.accentText}; border:1.5px solid #fff;">✓</span>
@@ -2644,8 +2693,8 @@
               `).join('')}
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <button onclick="closeModal(); showToast('已匯入 3 張並移除原檔');" style="width:100%; padding:12px; border-radius:15px; font-size:13px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">匯入 3 張並自「照片」移除</button>
-              <button onclick="closeModal(); showToast('已匯入 3 張');" style="width:100%; padding:11px; border-radius:15px; font-size:13px; font-weight:500; background:${c.surface2};">僅匯入，保留原檔</button>
+              <button onclick="importPhotos(true)" style="width:100%; padding:12px; border-radius:15px; font-size:13px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">匯入 3 張並自「照片」移除</button>
+              <button onclick="importPhotos(false)" style="width:100%; padding:11px; border-radius:15px; font-size:13px; font-weight:500; background:${c.surface2};">僅匯入，保留原檔</button>
             </div>
           </div>
         </div>
@@ -2872,7 +2921,7 @@
             <button onclick="assignPhotoFolder('${id}', null, ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${!p.folderId?600:400};">
               <span>未分類</span><span>${!p.folderId ? '✓' : ''}</span>
             </button>
-            ${folders.map(f => `
+            ${folders.filter(f => state.isPro || !f.parentId || f.id === p.folderId).map(f => `
               <button onclick="assignPhotoFolder('${id}', '${f.id}', ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${p.folderId===f.id?600:400};">
                 <span>${f.parentId ? '↳ ' : '📁 '}${folderName(f)}</span><span>${p.folderId===f.id ? '✓' : ''}</span>
               </button>
