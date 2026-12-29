@@ -522,6 +522,7 @@
     .modal-layer > div { min-height: 0; }
     .sheet-layer { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; }
     .sheet-layer > div { min-height: 0; }
+    @container start-camera (max-height: 105px) { .cam-extra { display: none !important; } } /* very short phones */
     /* Plan page: --h is the height of the pictures. fitPaywall() makes them, and .tight the space around them,
        smaller when the prices would not fit on the screen */
     .pw { --h: 204px; --gap: 18px; --pad: 16px; --in: 13px; --title: 27px; --plan: 15px; }
@@ -5618,14 +5619,28 @@
     function openOnboarding() {
       const c = ph(), dark = state.theme === 'dark', copper = dark ? '#EA9F78' : '#9A5A3A'; // light needs the deeper copper to be readable
       const photo = (art) => `<span style="position:relative; display:block; min-height:0; border-radius:10px; overflow:hidden;"><span style="position:absolute; inset:0;">${renderArtSVG(art)}</span></span>`;
-      const corner = (at) => `<span style="position:absolute; width:16px; height:16px; ${at}"></span>`, line = '2.5px solid #fff';
+      // A small iPhone camera page: viewfinder with grid, focus and zoom, the modes, then thumbnail, shutter and flip. No picture in it
+      const third = 'rgba(255,255,255,0.24)', gridLine = (at) => `<span style="position:absolute; background:${third}; ${at}"></span>`, iconPart = (body, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+      const cameraPage = `<span id="start-camera" style="position:absolute; inset:0; border-radius:14px; overflow:hidden; background:#000; border:1px solid rgba(255,255,255,0.16); color:#fff; display:flex; flex-direction:column; gap:5px; padding:5px 5px 7px;">
+                <span style="flex:1; min-height:0; position:relative; border-radius:9px; overflow:hidden; background:linear-gradient(160deg, #4A4F58, #23262C);">
+                  ${gridLine('left:33.3%; top:0; bottom:0; width:1px;')}${gridLine('left:66.6%; top:0; bottom:0; width:1px;')}${gridLine('top:33.3%; left:0; right:0; height:1px;')}${gridLine('top:66.6%; left:0; right:0; height:1px;')}
+                  <span style="position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; border:1.5px solid #FFD60A; border-radius:2px;"></span>
+                  <span class="cam-extra" style="position:absolute; left:50%; bottom:4px; transform:translateX(-50%); padding:2px 6px; border-radius:999px; background:rgba(0,0,0,0.5); color:#FFD60A; font-size:8px; font-weight:700; line-height:1.2;">1x</span>
+                </span>
+                <span class="cam-extra" style="display:flex; justify-content:center; gap:min(9px, 5cqw); font-size:8.5px; font-weight:600; line-height:1.2; white-space:nowrap;"><span style="opacity:0.72;">${t('cam_video')}</span><span style="color:#FFD60A;">${t('cam_photo')}</span><span style="opacity:0.72;">${t('cam_scan')}</span></span>
+                <span style="display:flex; align-items:center; justify-content:space-between; padding:0 min(9px, 6cqw);">
+                  <span style="width:18px; height:18px; border-radius:5px; background:#3A3E46; border:1px solid rgba(255,255,255,0.3);"></span>
+                  <span style="flex-shrink:0; width:30px; height:30px; border-radius:999px; border:2px solid #fff; padding:2px; display:block;"><span style="display:block; width:100%; height:100%; border-radius:999px; background:#fff;"></span></span>
+                  <span style="width:20px; height:20px; border-radius:999px; background:rgba(255,255,255,0.16); display:flex; align-items:center; justify-content:center;">${iconPart('<path d="M20 11a8 8 0 0 0-14.5-3.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 3.5L20 15"/><path d="M20 20v-5h-5"/>', 11)}</span>
+                </span>
+              </span>`;
       const card = (page, title, sub, picture) => `
         <button class="start-choice" onclick="state.startupPage='${page}'; closeModal(); switchTab('${page}');" style="flex:1 1 0; min-height:104px; width:100%; text-align:left; padding:12px 12px 12px 18px; border-radius:24px; border:1.5px solid ${dark ? 'rgba(234,159,120,0.5)' : 'rgba(154,90,58,0.42)'}; background:${c.surface}; color:${c.text}; display:flex; align-items:stretch; gap:12px;">
           <span style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:5px;">
             <span style="font-size:22px; font-weight:800; letter-spacing:-0.02em; line-height:1.25;">${title}</span>
             <span style="font-size:14.5px; font-weight:600; line-height:1.4; color:${copper};">${sub}</span>
           </span>
-          <span aria-hidden="true" style="flex:0 0 40%; position:relative; display:block;">${picture}</span>
+          <span aria-hidden="true" style="flex:0 0 40%; position:relative; display:block; container:start-camera / size;">${picture}</span>
         </button>`;
       openModal(`
         <div style="flex:1; min-height:0; overflow-y:auto; container-type:inline-size; background:${c.bg}; color:${c.text};">
@@ -5635,10 +5650,7 @@
             <p style="font-size:17px; font-weight:700; line-height:1.4; color:${copper}; margin:16px 0 12px;">${tr('打開 App 時，先看到哪一頁？')}</p>
             <div style="flex:1; display:flex; flex-direction:column; gap:12px;">
               ${card('library', tr('先看相簿'), tr('看照片、找資料夾'), `<span style="position:absolute; inset:0; display:grid; grid-template:1fr 1fr / 1fr 1fr; gap:5px;">${['living_room', 'cafe_counter', 'floor_plan', 'desk_lamp'].map(photo).join('')}</span>`)}
-              ${card('camera', tr('直接拍照'), tr('打開 App 就能馬上拍'), `<span style="position:absolute; inset:0; border-radius:14px; overflow:hidden; background:#000;">
-                <span style="position:absolute; inset:0;">${renderArtSVG('window_seat')}</span>
-                ${corner(`left:10px; top:10px; border-left:${line}; border-top:${line};`)}${corner(`right:10px; top:10px; border-right:${line}; border-top:${line};`)}
-                <span style="position:absolute; left:50%; bottom:9px; width:34px; height:34px; margin-left:-17px; border-radius:999px; background:#fff; border:3px solid rgba(0,0,0,0.5); outline:2.5px solid #fff; outline-offset:-1px; box-sizing:border-box;"></span></span>`)}
+              ${card('camera', tr('直接拍照'), tr('打開 App 就能馬上拍'), cameraPage)}
             </div>
             <div style="text-align:center; font-size:13px; line-height:1.4; color:${c.muted}; margin-top:14px;">${tr('之後可以在「設定」更改')}</div>
           </div>
