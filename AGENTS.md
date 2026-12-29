@@ -1,0 +1,56 @@
+# PhotoFolio 協作規則
+
+這個 repo 由 Antigravity 和 Claude 共同修改。兩邊看不到對方的工作進度，**GitHub 是唯一的最新版**。
+
+- `index.html`：主要原型（單檔、無建置步驟）
+- `styles.html`、`sage-layouts.html`、`nav-layouts.html`：風格與版面提案，僅供比較
+- `main` 會直接發布到 https://tonyzeng113.github.io/photofolio-preview/
+
+## 每次開工前
+
+1. `git fetch origin`，從最新的 `origin/main` 開新分支：
+   - Antigravity 用 `antigravity/<主題>`
+   - Claude 用 `claude/<主題>`
+2. 查看還沒合併的分支和 PR。對方正在改同一段時，先告訴使用者，不要同時改。
+
+## 收工時
+
+1. 執行 `npm test`，全部通過才推。
+2. 推送前再 `git fetch origin` 一次。`main` 有新版就先合併進自己的分支，再重跑測試。
+3. 推上 GitHub 並開 PR，等 GitHub Actions 檢查通過。
+4. Claude 的 PR 檢查通過後直接合併到 `main`，讓線上永遠是最新版（使用者已同意）。Antigravity 的 PR 由使用者決定何時合併。
+
+## 不可以做的事
+
+- 直接推到 `main`，或 force push
+- 拿自己手上的舊檔整份覆蓋 `index.html`；一律在最新版上做小範圍修改
+- 解衝突時丟掉對方的改動；無法兩邊都保留時，先問使用者
+- 為了讓測試通過而刪除或略過檢查。改版讓測試找不到元素時，更新選取器
+
+## 分工
+
+- **Antigravity**：版面、視覺、動畫
+- **Claude**：功能邏輯、測試、合併前檢查
+
+## 容易改壞的地方
+
+| 規則 | 原因 |
+| --- | --- |
+| 打字時只更新 `#search-chips` 和 `#search-results`，不可重建 `#search-input` | 重建輸入框會讓注音、拼音打不出字 |
+| 使用者輸入的文字（資料夾名稱、備註、搜尋字）放進 HTML 前要經過 `esc()` 或 `folderName()` | 否則引號會破版，輸入的程式碼會被執行 |
+| 要顯示給使用者的照片，從 `getVisiblePhotos()`、`getFilteredPhotos()`、`getTempPhotos()` 或 `getFolderCover()` 取，不直接用 `photos` | 直接用 `photos` 會露出上鎖資料夾的內容 |
+| 刪除照片的按鈕要先開 `openDeleteConfirm()` | 避免誤刪工作照片 |
+| 刪除照片一律用 `removePhotos(ids)` | 同時清掉暫存與選取清單裡的殘留 |
+| 計算資料夾內容用 `getFolderTreeIds(id)` | 涵蓋所有層級的子資料夾 |
+| 新增介面文字時用 `tr('中文')`，並在 `EN` 補上英文 | 否則切到英文時會混到中文 |
+| `closeModal()` 會重新繪製畫面 | 在彈出視窗裡的修改才會反映到底下的畫面 |
+
+## 測試
+
+```
+npm install
+npx playwright install chromium   # 第一次才需要
+npm test
+```
+
+每次推送，GitHub Actions 也會自動執行同一套檢查。

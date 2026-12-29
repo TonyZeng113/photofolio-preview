@@ -1,0 +1,10 @@
+{
+  "name": "photofolio-preview",
+  "private": true,
+  "scripts": {
+    "test": "node tests/check.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
