@@ -421,9 +421,9 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    let selectedId = '02';
+    let selectedId = '07';
     let hsMode = 'light';
-    const favs = new Set(['02']);
+    const favs = new Set(['02', '07']);
 
     let _svgUid = 0;
     const uid = (p) => `${p}_${++_svgUid}`;
@@ -606,10 +606,10 @@
       },
       {
         id: '07',
-        badge: '★ 2+5 融合版 A',
-        name: '層疊取景驚嘆號',
-        en: 'Stacked Aperture Bang (2+5 A)',
-        desc: '把 CI 05 的「三層錯落歸檔卡（赤銅頂卡＋鈦銀中頁＋曜石前頁）」與 CI 02 的「取景角標＋驚嘆號快門」融為一體：一眼看懂「工作歸檔 × 拍照」，層次立體且深色桌面極亮眼。',
+        badge: '★ 5 的卡片＋2 的驚嘆號',
+        name: '層疊驚嘆號（純淨 5+2）',
+        en: 'Stacked Archive Bang (Pure 5+2)',
+        desc: '100% 保留 CI 05 的三層錯落歸檔卡（赤銅頂卡＋鈦銀中頁＋曜石前頁），只把正面原本的鏡頭圓圈直接換成 CI 02 的純粹「！」（純白豎條＋赤銅圓點），乾淨俐落、零多餘線條。',
         svg(variant = 'light') {
           const isDark = variant === 'dark';
           const isTint = variant === 'tinted';
@@ -617,25 +617,19 @@
             ? darkPlate('#34302E', '#1A1817', 0.22)
             : (isDark ? darkPlate('#3A3E4A', '#1E2128', 0.28) : `<rect width="120" height="120" fill="#ECEEEF"/>`);
           const topCard = isTint ? '#F2D5BF' : (isDark ? '#EA9F78' : '#B5785A');
-          const midCard = isTint ? '#B59B8A' : (isDark ? '#B2B8C6' : '#C9CDD4');
-          const frontTop = isTint ? '#48413D' : (isDark ? '#4B505E' : '#262830');
-          const frontBot = isTint ? '#2B2725' : (isDark ? '#292D37' : '#121317');
+          const midCard = isTint ? '#B59B8A' : (isDark ? '#AEB4C2' : '#C9CDD4');
+          const frontTop = isTint ? '#48413D' : (isDark ? '#4B505E' : '#24262D');
+          const frontBot = isTint ? '#2B2725' : (isDark ? '#2B2F39' : '#121317');
           const fg = isTint ? '#F5DEC9' : '#FFFFFF';
-          const dot = isTint ? '#F2D5BF' : (isDark ? '#F0AA84' : '#E29872');
-          const cornerOp = isDark ? '0.46' : (isTint ? '0.45' : '0.32');
           const fgid = uid('c07');
           return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
             ${plate}
             <defs><linearGradient id="${fgid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${frontTop}"/><stop offset="100%" stop-color="${frontBot}"/></linearGradient></defs>
-            <rect x="32" y="17" width="56" height="28" rx="9" fill="${topCard}"/>
-            <rect x="24" y="28" width="72" height="40" rx="11" fill="${midCard}"/>
-            <rect x="16" y="39" width="88" height="64" rx="15" fill="url(#${fgid})" stroke="#FFFFFF" stroke-opacity="${isDark?0.28:0.14}" stroke-width="1.6"/>
-            <g stroke="${fg}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${cornerOp}">
-              <path d="M27 59 V49 H37"/><path d="M83 49 H93 V59"/>
-              <path d="M93 83 V93 H83"/><path d="M37 93 H27 V83"/>
-            </g>
-            <rect x="54.5" y="50" width="11" height="24.5" rx="5.5" fill="${fg}"/>
-            <circle cx="60" cy="85.5" r="6.6" fill="${dot}"/>
+            <rect x="30" y="21" width="60" height="36" rx="10" fill="${topCard}"/>
+            <rect x="24" y="33" width="72" height="46" rx="12" fill="${midCard}"/>
+            <rect x="18" y="45" width="84" height="55" rx="14" fill="url(#${fgid})" stroke="#FFFFFF" stroke-opacity="${isDark?0.26:0.12}" stroke-width="1.6"/>
+            <rect x="54.5" y="53" width="11" height="23.5" rx="5.5" fill="${fg}"/>
+            <circle cx="60" cy="86.5" r="6.3" fill="${topCard}"/>
           </svg>`;
         }
       },
