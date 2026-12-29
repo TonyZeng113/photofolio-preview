@@ -463,6 +463,11 @@
     }
     .hidden { display: none !important; }
     .menu-backdrop { position: absolute; inset: 0; z-index: 45; }
+    #map-canvas { position: absolute; inset: 0; overflow: hidden; }
+    #map-canvas .maplibregl-canvas-container, #map-canvas .maplibregl-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; touch-action: none; }
+    #map-canvas .maplibregl-canvas-container { cursor: grab; }
+    #map-canvas .maplibregl-control-container { display: none; }
+    .map-credit a { color: inherit; text-decoration: none; }
     .apple-menu {
       position: absolute; top: 96px; right: 14px; width: 250px; z-index: 50;
       border-radius: 18px; overflow: hidden auto; max-height: calc(100% - 110px); border: 1px solid transparent;
@@ -755,7 +760,7 @@
       cameraFolderMenuOpen: false,
       videoQuality: '1080p',
       selectedMapPin: 'daan',
-      mapView: { lat: 25.044, lng: 121.584, zoom: 12.2 },
+      mapView: { lat: 25.044, lng: 121.584, zoom: 11.2 },
       searchQuery: '',
       startupPage: 'library',
       silentShutter: true,
@@ -1172,14 +1177,9 @@
       '放大地圖': 'Zoom in',
       '縮小地圖': 'Zoom out',
       '重設地圖視角': 'Reset map view',
-      '拖曳移動 · 雙指縮放': 'Drag to pan · Pinch to zoom',
       '大安區': 'Da-an',
       '信義區': 'Xinyi',
-      '松山區': 'Songshan',
-      '南港區': 'Nangang',
       '仁愛路四段': 'Ren’ai Rd.',
-      '信義路': 'Xinyi Rd.',
-      '大安森林公園': 'Da-an Park',
       '三秒找到任何工作照': 'Find any work photo in 3s',
       '離線文字搜尋 · 地圖 · 標示 · 空間清理': 'Offline OCR · Map · Markup · Smart Cleanup',
       '拍下銘牌就能直接搜': 'Search text right off labels',
@@ -1193,7 +1193,8 @@
       '一次付費永久使用': 'Pay once, own forever',
       '含 7 天免費試用': '7-day free trial',
       '/年': '/yr',
-      '左右滑動或點圓點預覽功能': 'Swipe or tap dots to preview'
+      '左右滑動或點圓點預覽功能': 'Swipe or tap dots to preview',
+      '連上網路後會顯示地圖': 'The map appears when you’re online'
     };
     const tr = (zh) => state.lang === 'zh' ? zh : (EN[zh] || zh);
     // User-entered text must be escaped before it goes into innerHTML / attributes
@@ -2185,7 +2186,6 @@
       const previousView = currentView;
       currentView = viewName();
       if (currentView !== previousView) savedScroll[previousView] = container.scrollTop;
-      if (state.tab !== 'map' && window._cleanupMapListeners) { window._cleanupMapListeners(); window._cleanupMapListeners = null; }
       if (state.tab === 'library') {
         if (state.selectedPhotoIds.length > 0) {
           const shown = new Set(getFilteredPhotos().map(p => p.id));
@@ -2198,7 +2198,7 @@
       }
       else if (state.tab === 'folders') container.innerHTML = renderFoldersTab();
       else if (state.tab === 'camera') container.innerHTML = renderCamera();
-      else if (state.tab === 'map') { container.innerHTML = renderMap(); initMapInteractions(); }
+      else if (state.tab === 'map') { container.innerHTML = renderMap(); mountMap(); }
       else if (state.tab === 'settings') container.innerHTML = renderSettings();
       else if (state.tab === 'deleted') container.innerHTML = renderRecentlyDeleted();
       if (currentView !== previousView) {
@@ -2305,7 +2305,7 @@
               <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
                 <h1 class="h1-title">${displayTitle}</h1>
               </div>
-            ` : state.selectMode ? `<h1 id="select-count-label" class="h1-title app-logo" style="font-size:17px;">${selectTitle()}</h1>` : `<h1 class="h1-title app-logo" style="display:inline-flex; align-items:center; gap:8px;">${renderBrandIconSVG(26, dark)}<span>Shotfile<span style="color:${dark ? '#EA9F78' : '#B5785A'};">!</span></span></h1>`}
+            ` : state.selectMode ? `<h1 id="select-count-label" class="h1-title app-logo" style="font-size:17px;">${selectTitle()}</h1>` : `<h1 class="h1-title app-logo">Shotfile<span style="color:${dark ? '#EA9F78' : '#B5785A'};">!</span></h1>`}
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
             ${activeFolder && activeFolder.locked && !state.selectMode ? `
@@ -2598,30 +2598,13 @@
       setTimeout(() => render(), 220);
     }
 
-    // ====== 3. MAP (Real Interactive Web Mercator World Map · Carto Light/Dark + Offline SVG Fallback) ======
-    const MAP_DEFAULT = { lat: 25.044, lng: 121.584, zoom: 12.2 };
-    const MAP_MIN_Z = 2, MAP_MAX_Z = 17;
+    // ====== 3. MAP: MapLibre (lib/) draws OpenFreeMap's free street data, no key needed, in the app's own colours ======
+    const MAP_DEFAULT = { lat: 25.044, lng: 121.584, zoom: 11.2 };
     const MAP_PIN_META = [
       { key: 'daan', label: '大安區 · 仁愛路', labelEn: 'Da-an', lat: 25.0376, lng: 121.5518 },
       { key: 'xinyi', label: '信義區 · 松仁路', labelEn: 'Xinyi', lat: 25.0338, lng: 121.5685 },
       { key: 'nangang', label: '南港展覽館', labelEn: 'Nangang', lat: 25.0566, lng: 121.6181 }
     ];
-    const mapProject = (lat, lng, z) => {
-      const s = 256 * Math.pow(2, z);
-      const x = ((lng + 180) / 360) * s;
-      const rad = Math.max(-82, Math.min(82, lat)) * Math.PI / 180;
-      const y = (0.5 - Math.log((1 + Math.sin(rad)) / (1 - Math.sin(rad))) / (4 * Math.PI)) * s;
-      return { x, y };
-    };
-    const mapUnproject = (x, y, z) => {
-      const s = 256 * Math.pow(2, z);
-      let lng = (x / s) * 360 - 180;
-      while (lng < -180) lng += 360;
-      while (lng > 180) lng -= 360;
-      const n = Math.PI - (2 * Math.PI * y) / s;
-      const lat = Math.max(-82, Math.min(82, (180 / Math.PI) * Math.atan(Math.sinh(n))));
-      return { lat, lng };
-    };
     const getMapPhotos = (keepId = null) => getVisiblePhotos().filter(p => p.locationKey === state.selectedMapPin || p.id === keepId);
     function renderMap() {
       const c = ph();
@@ -2634,17 +2617,8 @@
       if (pins.length && !pins.some(x => x.key === state.selectedMapPin)) state.selectedMapPin = pins[0].key;
       const activeList = getMapPhotos();
       const activePinObj = pins.find(x => x.key === state.selectedMapPin);
-      if (!state.mapView || typeof state.mapView.lat !== 'number') state.mapView = { ...MAP_DEFAULT };
-      const mv = state.mapView;
       const mapCtrlBg = dark ? 'rgba(34,38,48,0.88)' : 'rgba(255,255,255,0.88)';
       const mapCtrlBd = dark ? 'rgba(255,255,255,0.18)' : 'rgba(17,17,19,0.10)';
-      const lblFill = dark ? 'rgba(220,224,234,0.48)' : 'rgba(65,70,78,0.52)';
-      const roadMajor = dark ? '#2B303A' : '#FFFFFF';
-      const roadMinor = dark ? '#20242C' : '#F1F2F4';
-      const waterCol = dark ? '#1E2A36' : '#C3D3E0';
-      const parkCol = dark ? '#1D2B24' : '#CFDCD1';
-      const isMoved = Math.abs(mv.zoom - MAP_DEFAULT.zoom) > 0.15 || Math.abs(mv.lat - MAP_DEFAULT.lat) > 0.008 || Math.abs(mv.lng - MAP_DEFAULT.lng) > 0.008;
-
       return `
         <div style="display:flex; flex-direction:column; min-height:100%;">
           <div class="header-row">
@@ -2654,58 +2628,31 @@
             <span class="pro-tag" style="padding:4px 9px; font-size:10px; border-radius:999px;">PRO</span>
           </div>
 
-          <div id="map-viewport" style="margin:0 14px; height:310px; flex-shrink:0; border-radius:22px; overflow:hidden; position:relative; border:1px solid ${c.border}; background:${dark?'#13161B':'#E2E6EB'}; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;">
-            <div id="map-stage" style="position:relative; width:100%; height:310px; overflow:hidden;">
-              <!-- Offline / Initial Vector Fallback Layer (fades smoothly once live world map tiles load) -->
-              <svg id="map-fallback-svg" viewBox="0 0 360 320" style="position:absolute; inset:0; width:100%; height:100%; display:block; z-index:0; transition:opacity .28s;">
-                <path d="M-10 92 Q90 66 185 88 T370 62" stroke="${waterCol}" stroke-width="24" fill="none" stroke-linecap="round"/>
-                <path d="M-10 296 Q85 276 150 326" stroke="${waterCol}" stroke-width="18" fill="none"/>
-                <rect x="64" y="196" width="54" height="46" rx="10" fill="${parkCol}"/>
-                <rect x="252" y="138" width="66" height="40" rx="10" fill="${parkCol}"/>
-                <g stroke="${roadMinor}" stroke-width="1.6">
-                  <path d="M22 0 V320 M66 0 V320 M96 0 V320 M162 0 V320 M196 0 V320 M274 0 V320 M312 0 V320"/>
-                  <path d="M0 44 H360 M0 128 H360 M0 156 H360 M0 218 H360 M0 286 H360"/>
-                </g>
-                <g stroke="${roadMajor}" stroke-width="4.6" stroke-linecap="round">
-                  <path d="M44 0 V320 M132 0 V320 M236 0 V320"/>
-                  <path d="M0 144 H360 M0 184 H360 M0 252 H360"/>
-                  <path d="M132 144 L236 106 L360 88" fill="none" stroke-width="3.6"/>
-                </g>
-                <g fill="${lblFill}" font-family="-apple-system,PingFang TC,sans-serif" font-weight="600">
-                  <text x="140" y="178" font-size="8.5" letter-spacing="1">${tr('大安區')}</text>
-                  <text x="244" y="198" font-size="8.5" letter-spacing="1">${tr('信義區')}</text>
-                  <text x="272" y="54" font-size="8" letter-spacing="1">${tr('南港區')}</text>
-                </g>
-              </svg>
-
-              <!-- Real Interactive World Map Tile Layer (CartoDB Voyager / Dark Matter @2x) -->
-              <div id="map-tiles" style="position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none;"></div>
-
-              <!-- Real GPS-Anchored Photo Pins -->
-              <div id="map-pins-layer" style="position:absolute; inset:0; z-index:10; pointer-events:none;">
-                ${pins.map(pin => {
-                  const cnt = visible.filter(p => p.locationKey === pin.key).length;
-                  const cover = visible.find(p => p.locationKey === pin.key);
-                  const isSel = state.selectedMapPin === pin.key;
-                  return `
-                    <button class="map-pin" data-pin="${pin.key}" data-lat="${pin.lat}" data-lng="${pin.lng}" onclick="selectMapPin('${pin.key}')" style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(${isSel?1.1:1}); z-index:${isSel?20:10}; pointer-events:auto; transition:box-shadow .15s;">
-                      <div style="width:48px; height:48px; border-radius:15px; overflow:hidden; border:2.5px solid ${isSel?c.gold:'#fff'}; box-shadow:0 8px 20px rgba(17,17,19,0.34); background:#fff;">
-                        ${cover ? renderPhoto(cover) : ''}
-                      </div>
-                      <span style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${isSel?c.gold:c.accentBg}; color:${isSel?'#fff':c.accentText};">${cnt}</span>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
+          <div id="map-viewport" style="margin:0 14px; height:310px; flex-shrink:0; border-radius:22px; overflow:hidden; position:relative; border:1px solid ${c.border}; background:${MAP_COLOURS[state.theme].land}; touch-action:none; user-select:none; -webkit-user-select:none;">
+            <div id="map-note" class="${mapFailed ? '' : 'hidden'}" style="position:absolute; top:14px; left:50%; transform:translateX(-50%); z-index:12; white-space:nowrap; padding:6px 13px; border-radius:999px; font-size:12px; font-weight:500; background:${mapCtrlBg}; border:1px solid ${mapCtrlBd}; color:${c.text}; pointer-events:none;">${tr('連上網路後會顯示地圖')}</div>
+            <div id="map-pins-layer" style="position:absolute; inset:0; z-index:10; pointer-events:none;">
+              ${pins.map(pin => {
+                const cnt = visible.filter(p => p.locationKey === pin.key).length;
+                const cover = visible.find(p => p.locationKey === pin.key);
+                const isSel = state.selectedMapPin === pin.key;
+                return `
+                  <button class="map-pin" data-pin="${pin.key}" onclick="selectMapPin('${pin.key}')" style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(${isSel?1.1:1}); z-index:${isSel?20:10}; pointer-events:auto; transition:box-shadow .15s;">
+                    <div style="width:48px; height:48px; border-radius:15px; overflow:hidden; border:2.5px solid ${isSel?c.gold:'#fff'}; box-shadow:0 8px 20px rgba(17,17,19,0.34); background:#fff;">
+                      ${cover ? renderPhoto(cover) : ''}
+                    </div>
+                    <span style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${isSel?c.gold:c.accentBg}; color:${isSel?'#fff':c.accentText};">${cnt}</span>
+                  </button>
+                `;
+              }).join('')}
             </div>
 
             ${state.isPro ? `
-              <!-- Subtle Map Attribution -->
-              <div style="position:absolute; left:10px; bottom:8px; z-index:20; font-size:8.5px; font-weight:500; color:${dark?'rgba(242,243,245,0.48)':'rgba(17,17,19,0.48)'}; pointer-events:none; text-shadow:0 1px 2px ${dark?'rgba(0,0,0,0.6)':'rgba(255,255,255,0.8)'};">© OSM · CARTO</div>
+              <!-- The licences of the map data ask for this credit and its links -->
+              <div class="map-credit" style="position:absolute; left:8px; bottom:8px; z-index:20; padding:2px 7px; border-radius:999px; font-size:9.5px; line-height:1.4; color:${c.muted}; background:${MAP_COLOURS[state.theme].halo}D9;"><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 
               <!-- Apple Glass Zoom & Recenter Controls (1-handed friendly) -->
               <div style="position:absolute; right:10px; bottom:10px; z-index:25; display:flex; flex-direction:column; gap:6px;">
-                <button id="map-reset-btn" onclick="resetMapView()" aria-label="${tr('重設地圖視角')}" style="width:32px; height:32px; border-radius:10px; background:${mapCtrlBg}; border:1px solid ${mapCtrlBd}; color:${c.gold}; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); display:${isMoved ? 'flex' : 'none'}; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.16);">
+                <button id="map-reset-btn" onclick="resetMapView()" aria-label="${tr('重設地圖視角')}" style="width:32px; height:32px; border-radius:10px; background:${mapCtrlBg}; border:1px solid ${mapCtrlBd}; color:${c.gold}; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); display:none; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.16);">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>
                 </button>
                 <div style="display:flex; flex-direction:column; border-radius:10px; overflow:hidden; background:${mapCtrlBg}; border:1px solid ${mapCtrlBd}; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 4px 14px rgba(0,0,0,0.16);">
@@ -2740,300 +2687,106 @@
       `;
     }
 
-    let _mapTileNodes = new Map();
-    let _mapAnimRaf = 0;
+    // Greys of the app with a touch of its copper on the motorways, so the photo pins stand out
+    const MAP_COLOURS = {
+      dark: { land: '#1A1D24', park: '#1D2726', water: '#0C141E', building: '#21252E', road: '#303642', main: '#414856', motorway: '#79594A', edge: '#14171C', rail: '#383E4A', border: '#555B68', text: '#ECEEF2', small: '#A2A6B0', wet: '#63778D', halo: '#14171C' },
+      light: { land: '#EFF0F2', park: '#E1E8E1', water: '#CDD7E0', building: '#E5E6E9', road: '#FFFFFF', main: '#FFFFFF', motorway: '#EBCFBE', edge: '#D8DADF', rail: '#D3D5DA', border: '#A9ADB5', text: '#33353A', small: '#6E7075', wet: '#7389A0', halo: '#F7F7F8' }
+    };
+    function mapStyle() {
+      const k = MAP_COLOURS[state.theme], name = ['coalesce', ...(state.lang === 'zh' ? ['name:zh-Hant', 'name:zh', 'name'] : ['name:en', 'name:latin', 'name']).map(f => ['get', f])];
+      const grow = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops], is = (...classes) => ['in', ['get', 'class'], ['literal', classes]];
+      const layer = (id, type, from, filter, paint, more = {}) => ({ id, type, source: 'streets', 'source-layer': from, ...(filter ? { filter } : {}), paint, ...more });
+      const road = (id, classes, colour, width, minzoom = 0) => layer(id, 'line', 'transportation', ['all', is(...classes), ['!=', ['get', 'brunnel'], 'tunnel']], { 'line-color': colour, 'line-width': width }, { minzoom, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+      const label = (id, from, filter, colour, size, more = {}, layout = {}) => layer(id, 'symbol', from, filter, { 'text-color': colour, 'text-halo-color': k.halo, 'text-halo-width': 1.4 }, { ...more, layout: { 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': size, 'text-max-width': 7, ...layout } });
+      return {
+        version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: { streets: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }, pins: { type: 'geojson', data: { type: 'FeatureCollection', features: MAP_PIN_META.map(m => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [m.lng, m.lat] } })) } } },
+        layers: [
+          { id: 'land', type: 'background', paint: { 'background-color': k.land } },
+          layer('green', 'fill', 'landcover', is('wood', 'grass'), { 'fill-color': k.park, 'fill-opacity': 0.75 }),
+          layer('parks', 'fill', 'landuse', is('park', 'cemetery', 'pitch'), { 'fill-color': k.park }),
+          layer('water', 'fill', 'water', ['!=', ['get', 'brunnel'], 'tunnel'], { 'fill-color': k.water }),
+          layer('streams', 'line', 'waterway', ['!=', ['get', 'brunnel'], 'tunnel'], { 'line-color': k.water, 'line-width': grow(9, 0.6, 14, 2.4, 18, 10) }),
+          layer('buildings', 'fill', 'building', null, { 'fill-color': k.building }, { minzoom: 14 }),
+          layer('runways', 'line', 'aeroway', is('runway', 'taxiway'), { 'line-color': k.main, 'line-width': grow(10, 0.8, 14, 9, 18, 60) }),
+          layer('rail', 'line', 'transportation', ['all', is('rail', 'transit'), ['!=', ['get', 'brunnel'], 'tunnel']], { 'line-color': k.rail, 'line-width': grow(10, 0.6, 16, 2.4) }, { minzoom: 10 }),
+          road('paths', ['path', 'track'], k.road, grow(15, 0.8, 18, 3), 15),
+          road('street-edges', ['minor', 'service'], k.edge, grow(13, 1.4, 16, 9, 19, 30), 14),
+          road('streets', ['minor', 'service'], k.road, grow(12, 0.5, 14, 1.8, 16, 7.4, 19, 27), 12),
+          road('road-edges', ['trunk', 'primary', 'secondary', 'tertiary'], k.edge, grow(9, 1, 12, 3, 16, 15, 19, 46), 10),
+          road('small-roads', ['secondary', 'tertiary'], k.main, grow(9, 0.4, 12, 1.4, 16, 10.5, 19, 40), 9),
+          road('roads', ['trunk', 'primary'], k.main, grow(7, 0.5, 12, 2.2, 16, 13, 19, 44), 7),
+          road('motorway-edges', ['motorway'], k.edge, grow(7, 1, 12, 4, 16, 17, 19, 48), 9),
+          road('motorways', ['motorway'], k.motorway, grow(5, 0.5, 12, 2.6, 16, 14, 19, 44), 5),
+          layer('borders', 'line', 'boundary', ['all', ['<=', ['coalesce', ['get', 'admin_level'], 99], 4], ['!=', ['get', 'maritime'], 1]], { 'line-color': k.border, 'line-width': 0.8, 'line-dasharray': [3, 2] }),
+          label('water-names', 'water_name', null, k.wet, 11),
+          label('street-names', 'transportation_name', is('trunk', 'primary', 'secondary', 'tertiary', 'minor'), k.small, 11, { minzoom: 13 }, { 'symbol-placement': 'line', 'symbol-spacing': 320 }),
+          label('station-names', 'poi', ['all', is('railway'), ['==', ['get', 'subclass'], 'station']], k.small, 11, { minzoom: 13 }),
+          label('small-area-names', 'place', is('village', 'quarter', 'neighbourhood'), k.small, 11, { minzoom: 13.5 }),
+          label('area-names', 'place', is('suburb'), k.text, grow(12, 12, 15, 14), { minzoom: 11.5 }),
+          label('town-names', 'place', is('town'), k.small, grow(9, 11, 14, 14), { minzoom: 8 }),
+          label('city-names', 'place', is('city'), k.text, grow(4, 11, 12, 17), { minzoom: 4, maxzoom: 14 }, { 'text-font': ['Noto Sans Bold'], 'text-variable-anchor': ['center', 'bottom', 'top', 'left', 'right', 'bottom-left', 'bottom-right'], 'text-radial-offset': 2.7 }),
+          label('country-names', 'place', is('country'), k.text, grow(1, 10, 6, 15), { maxzoom: 7 }, { 'text-font': ['Noto Sans Bold'] }),
+          { id: 'pin-space', type: 'symbol', source: 'pins', layout: { 'icon-image': 'pin-space', 'icon-allow-overlap': true } } // see-through: keeps names from ending up under a photo pin
+        ]
+      };
+    }
 
-    function updateWorldMapDOM() {
-      const vp = document.getElementById('map-viewport');
-      const tilesEl = document.getElementById('map-tiles');
-      if (!vp || !tilesEl) return;
-      const vw = vp.clientWidth || 360;
-      const vh = vp.clientHeight || 310;
-      const mv = state.mapView;
-      mv.zoom = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, mv.zoom));
-      mv.lat = Math.max(-82, Math.min(82, mv.lat));
-      while (mv.lng < -180) mv.lng += 360;
-      while (mv.lng > 180) mv.lng -= 360;
-
-      const dark = state.theme === 'dark';
-      const styleKey = dark ? 'dark' : 'light';
-      const tz = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, Math.round(mv.zoom)));
-      const tileScale = Math.pow(2, mv.zoom - tz);
-      const tileSize = 256 * tileScale;
-      const center = mapProject(mv.lat, mv.lng, mv.zoom);
-      const topLeftX = center.x - vw / 2;
-      const topLeftY = center.y - vh / 2;
-
-      const minTX = Math.floor(topLeftX / tileSize) - 1;
-      const maxTX = Math.floor((topLeftX + vw) / tileSize) + 1;
-      const minTY = Math.floor(topLeftY / tileSize) - 1;
-      const maxTY = Math.floor((topLeftY + vh) / tileSize) + 1;
-      const n = Math.pow(2, tz);
-      const subs = ['a', 'b', 'c', 'd'];
-
-      const needed = new Set();
-      for (let tx = minTX; tx <= maxTX; tx++) {
-        for (let ty = minTY; ty <= maxTY; ty++) {
-          if (ty < 0 || ty >= n) continue;
-          const wrapX = ((tx % n) + n) % n;
-          const key = `${styleKey}|${tz}|${tx}|${ty}`;
-          needed.add(key);
-          let img = _mapTileNodes.get(key);
-          if (!img || img.parentNode !== tilesEl) {
-            img = document.createElement('img');
-            img.alt = '';
-            img.decoding = 'async';
-            img.draggable = false;
-            img.style.cssText = 'position:absolute; left:0; top:0; pointer-events:none; user-select:none; opacity:0; transition:opacity .22s ease-out;';
-            const sub = subs[(wrapX + ty) % 4];
-            const path = dark ? 'dark_all' : 'rastertiles/voyager';
-            img.onload = () => {
-              img.style.opacity = '1';
-              const fb = document.getElementById('map-fallback-svg');
-              if (fb) fb.style.opacity = '0';
-            };
-            img.onerror = () => { img.style.opacity = '0'; };
-            img.src = `https://${sub}.basemaps.cartocdn.com/${path}/${tz}/${wrapX}/${ty}@2x.png`;
-            tilesEl.appendChild(img);
-            _mapTileNodes.set(key, img);
-          }
-          const px = tx * tileSize - topLeftX;
-          const py = ty * tileSize - topLeftY;
-          img.style.width = (tileSize + 0.75).toFixed(2) + 'px';
-          img.style.height = (tileSize + 0.75).toFixed(2) + 'px';
-          img.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
-        }
+    // One map for the whole session: render() rebuilds the page around it, and mountMap() puts it back
+    let map = null, mapBox = null, mapLib = null, mapLook = '', mapDrawn = false, mapFailed = false;
+    const loadMapLib = () => mapLib ||= new Promise((done, fail) => {
+      const s = document.createElement('script');
+      s.src = 'lib/maplibre-gl.js'; s.onload = done;
+      s.onerror = () => { s.remove(); mapLib = null; fail(); };
+      document.head.append(s);
+    });
+    function noteMap(failed) {
+      mapFailed = failed && !mapDrawn;
+      document.getElementById('map-note')?.classList.toggle('hidden', !mapFailed);
+    }
+    // Pins are placed with the map's own projection, so they also work while the map is still loading or offline
+    function placePins() {
+      const view = document.getElementById('map-viewport'); if (!view) return;
+      const { lat, lng, zoom } = state.mapView, world = 512 * 2 ** zoom, point = (la, ln) => { const y = Math.sin(la * Math.PI / 180); return [(ln + 180) / 360 * world, (0.5 - Math.log((1 + y) / (1 - y)) / (4 * Math.PI)) * world]; };
+      const centre = point(lat, lng), half = world / 2;
+      for (const pin of view.querySelectorAll('.map-pin')) {
+        const at = MAP_PIN_META.find(m => m.key === pin.dataset.pin), [x, y] = point(at.lat, at.lng);
+        pin.style.left = view.clientWidth / 2 + (((x - centre[0] + half) % world + world) % world - half) + 'px';
+        pin.style.top = view.clientHeight / 2 + y - centre[1] + 'px';
       }
-      for (const [k, node] of _mapTileNodes) {
-        if (!needed.has(k)) {
-          if (node.parentNode === tilesEl) tilesEl.removeChild(node);
-          _mapTileNodes.delete(k);
-        }
-      }
-
-      // Position GPS pins accurately on the world map (handling world wrap)
-      const worldW = 256 * Math.pow(2, mv.zoom);
-      vp.querySelectorAll('.map-pin').forEach(btn => {
-        const lat = parseFloat(btn.dataset.lat);
-        const lng = parseFloat(btn.dataset.lng);
-        const pt = mapProject(lat, lng, mv.zoom);
-        let dx = pt.x - center.x;
-        if (dx > worldW / 2) dx -= worldW;
-        if (dx < -worldW / 2) dx += worldW;
-        const dy = pt.y - center.y;
-        const sx = vw / 2 + dx;
-        const sy = vh / 2 + dy;
-        const inView = sx > -60 && sx < vw + 60 && sy > -60 && sy < vh + 60;
-        btn.style.left = sx.toFixed(1) + 'px';
-        btn.style.top = sy.toFixed(1) + 'px';
-        btn.style.display = inView ? '' : 'none';
-      });
-
-      const resetBtn = document.getElementById('map-reset-btn');
-      if (resetBtn) {
-        const isMoved = Math.abs(mv.zoom - MAP_DEFAULT.zoom) > 0.15 || Math.abs(mv.lat - MAP_DEFAULT.lat) > 0.008 || Math.abs(mv.lng - MAP_DEFAULT.lng) > 0.008;
-        resetBtn.style.display = isMoved ? 'flex' : 'none';
-      }
+      const moved = Math.abs(zoom - MAP_DEFAULT.zoom) > 0.15 || Math.abs(lat - MAP_DEFAULT.lat) > 0.008 || Math.abs(lng - MAP_DEFAULT.lng) > 0.008, reset = document.getElementById('map-reset-btn');
+      if (reset) reset.style.display = map && moved ? 'flex' : 'none';
     }
-
-    function animateMapTo(targetLat, targetLng, targetZoom, ms = 240) {
-      if (_mapAnimRaf) cancelAnimationFrame(_mapAnimRaf);
-      const start = { ...state.mapView };
-      const t0 = performance.now();
-      const tz = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, targetZoom));
-      const step = (now) => {
-        const p = Math.min(1, (now - t0) / ms);
-        const ease = 1 - Math.pow(1 - p, 3);
-        state.mapView.lat = start.lat + (targetLat - start.lat) * ease;
-        state.mapView.lng = start.lng + (targetLng - start.lng) * ease;
-        state.mapView.zoom = start.zoom + (tz - start.zoom) * ease;
-        updateWorldMapDOM();
-        if (p < 1) _mapAnimRaf = requestAnimationFrame(step);
-        else _mapAnimRaf = 0;
-      };
-      _mapAnimRaf = requestAnimationFrame(step);
+    function startMap(view) {
+      mapBox = document.createElement('div'); mapBox.id = 'map-canvas'; view.prepend(mapBox);
+      mapLook = state.theme + state.lang;
+      map = new maplibregl.Map({ container: mapBox, style: mapStyle(), center: [state.mapView.lng, state.mapView.lat], zoom: state.mapView.zoom, minZoom: 1, maxZoom: 18, attributionControl: false, dragRotate: false, touchPitch: false, trackResize: false, localIdeographFontFamily: "'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif" });
+      map.touchZoomRotate.disableRotation(); map.keyboard.disable();
+      map.on('move', () => { const at = map.getCenter(); state.mapView = { lat: at.lat, lng: at.lng, zoom: map.getZoom() }; placePins(); });
+      map.on('sourcedata', e => { if (e.tile && e.sourceId === 'streets' && !mapDrawn) { mapDrawn = true; noteMap(false); } });
+      map.on('error', () => noteMap(true));
+      map.on('styleimagemissing', e => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 58, height: 58, data: new Uint8Array(58 * 58 * 4) }); });
+      new ResizeObserver(() => { if (mapBox.isConnected) { map.resize(); placePins(); } }).observe(mapBox);
     }
-
-    function zoomMapAt(nextZoom, focalX, focalY, animate = false) {
-      const vp = document.getElementById('map-viewport');
-      if (!vp) return;
-      const vw = vp.clientWidth || 360;
-      const vh = vp.clientHeight || 310;
-      const mv = state.mapView;
-      const clampedZ = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, nextZoom));
-      const c0 = mapProject(mv.lat, mv.lng, mv.zoom);
-      const focalGeo = mapUnproject(c0.x + (focalX - vw / 2), c0.y + (focalY - vh / 2), mv.zoom);
-      const f1 = mapProject(focalGeo.lat, focalGeo.lng, clampedZ);
-      const c1 = mapUnproject(f1.x - (focalX - vw / 2), f1.y - (focalY - vh / 2), clampedZ);
-      if (animate) {
-        animateMapTo(c1.lat, c1.lng, clampedZ, 220);
-      } else {
-        if (_mapAnimRaf) { cancelAnimationFrame(_mapAnimRaf); _mapAnimRaf = 0; }
-        mv.lat = c1.lat; mv.lng = c1.lng; mv.zoom = clampedZ;
-        updateWorldMapDOM();
-      }
+    function retryMap() { if (map && !mapDrawn) map.setStyle(mapStyle(), { diff: false }); else if (!map && state.tab === 'map') mountMap(); }
+    window.addEventListener('online', retryMap);
+    function mountMap() {
+      const view = document.getElementById('map-viewport'); if (!view) return;
+      // The map has its own gestures: the page must not swipe or scroll along
+      if (!view.dataset.ready) { view.dataset.ready = 1; ['touchstart', 'touchmove'].forEach(type => view.addEventListener(type, e => e.stopPropagation(), { passive: true })); }
+      placePins();
+      if (!window.maplibregl) { loadMapLib().then(mountMap, () => noteMap(true)); return; }
+      try { if (!map) startMap(view); else view.prepend(mapBox); }
+      catch (e) { mapBox.remove(); map = null; noteMap(true); return; } // no WebGL on this device
+      if (mapFailed) retryMap();
+      if (mapLook !== state.theme + state.lang) { mapLook = state.theme + state.lang; map.setStyle(mapStyle()); }
+      map.resize();
+      // Inside the map, so that a drag may also start on a pin
+      const holder = map.getCanvasContainer(), pins = view.querySelector(':scope > #map-pins-layer');
+      if (pins) { holder.querySelector('#map-pins-layer')?.remove(); holder.append(pins); }
+      placePins();
     }
-
-    function zoomMapBy(deltaZ) {
-      const vp = document.getElementById('map-viewport');
-      if (!vp) return;
-      zoomMapAt(state.mapView.zoom + deltaZ, (vp.clientWidth || 360) / 2, (vp.clientHeight || 310) / 2, true);
-    }
-
-    function resetMapView() {
-      animateMapTo(MAP_DEFAULT.lat, MAP_DEFAULT.lng, MAP_DEFAULT.zoom, 280);
-    }
-
-    function initMapInteractions() {
-      if (window._cleanupMapListeners) { window._cleanupMapListeners(); window._cleanupMapListeners = null; }
-      _mapTileNodes = new Map();
-      const vp = document.getElementById('map-viewport');
-      if (!vp) return;
-      updateWorldMapDOM();
-      if (!state.isPro) return;
-
-      let dragging = false, moved = false;
-      let startX = 0, startY = 0, origCenterPx = null, origZ = 12.2;
-      let pinching = false;
-      let pDist = 1, pZoom = 12.2, pGeoMid = null;
-      let lastTapTime = 0, suppressPinClick = false;
-
-      const dist = (a, b) => Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
-      const mid = (a, b, r) => ({ x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top });
-
-      const onTouchStart = (e) => {
-        if (e.target.closest('#map-reset-btn') || e.target.closest('[onclick^="zoomMapBy"]')) return;
-        e.stopPropagation();
-        if (_mapAnimRaf) { cancelAnimationFrame(_mapAnimRaf); _mapAnimRaf = 0; }
-        const rect = vp.getBoundingClientRect();
-        const vw = vp.clientWidth || 360, vh = vp.clientHeight || 310;
-        if (e.touches.length === 2) {
-          dragging = false; pinching = true; moved = true;
-          pDist = dist(e.touches[0], e.touches[1]) || 1;
-          pZoom = state.mapView.zoom;
-          const m = mid(e.touches[0], e.touches[1], rect);
-          const c0 = mapProject(state.mapView.lat, state.mapView.lng, pZoom);
-          pGeoMid = mapUnproject(c0.x + (m.x - vw / 2), c0.y + (m.y - vh / 2), pZoom);
-        } else if (e.touches.length === 1) {
-          pinching = false; dragging = true; moved = false;
-          startX = e.touches[0].clientX; startY = e.touches[0].clientY;
-          origZ = state.mapView.zoom;
-          origCenterPx = mapProject(state.mapView.lat, state.mapView.lng, origZ);
-        }
-      };
-
-      const onTouchMove = (e) => {
-        if (!dragging && !pinching) return;
-        e.stopPropagation();
-        if (e.cancelable) e.preventDefault();
-        const rect = vp.getBoundingClientRect();
-        const vw = vp.clientWidth || 360, vh = vp.clientHeight || 310;
-        if (pinching && e.touches.length === 2 && pGeoMid) {
-          const curDist = dist(e.touches[0], e.touches[1]) || 1;
-          const nextZ = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, pZoom + Math.log2(curDist / pDist)));
-          const m = mid(e.touches[0], e.touches[1], rect);
-          const fm = mapProject(pGeoMid.lat, pGeoMid.lng, nextZ);
-          const nextCenter = mapUnproject(fm.x - (m.x - vw / 2), fm.y - (m.y - vh / 2), nextZ);
-          state.mapView.lat = nextCenter.lat;
-          state.mapView.lng = nextCenter.lng;
-          state.mapView.zoom = nextZ;
-          updateWorldMapDOM();
-        } else if (dragging && e.touches.length === 1 && origCenterPx) {
-          const dx = e.touches[0].clientX - startX;
-          const dy = e.touches[0].clientY - startY;
-          if (Math.hypot(dx, dy) > 5) moved = true;
-          const nextCenter = mapUnproject(origCenterPx.x - dx, origCenterPx.y - dy, origZ);
-          state.mapView.lat = nextCenter.lat;
-          state.mapView.lng = nextCenter.lng;
-          updateWorldMapDOM();
-        }
-      };
-
-      const onTouchEnd = (e) => {
-        if (pinching && e.touches.length < 2) {
-          pinching = false;
-          suppressPinClick = true;
-          setTimeout(() => { suppressPinClick = false; }, 160);
-        }
-        if (dragging && e.touches.length === 0) {
-          dragging = false;
-          if (moved) {
-            suppressPinClick = true;
-            setTimeout(() => { suppressPinClick = false; }, 140);
-          } else if (!e.target.closest('.map-pin')) {
-            const now = Date.now();
-            if (now - lastTapTime < 300) {
-              const rect = vp.getBoundingClientRect();
-              const t = e.changedTouches[0];
-              zoomMapAt(state.mapView.zoom + 1.4, t.clientX - rect.left, t.clientY - rect.top, true);
-              lastTapTime = 0;
-            } else {
-              lastTapTime = now;
-            }
-          }
-        }
-      };
-
-      const onMouseDown = (e) => {
-        if (e.button !== 0 || e.target.closest('#map-reset-btn') || e.target.closest('[onclick^="zoomMapBy"]')) return;
-        if (_mapAnimRaf) { cancelAnimationFrame(_mapAnimRaf); _mapAnimRaf = 0; }
-        dragging = true; moved = false;
-        vp.style.cursor = 'grabbing';
-        startX = e.clientX; startY = e.clientY;
-        origZ = state.mapView.zoom;
-        origCenterPx = mapProject(state.mapView.lat, state.mapView.lng, origZ);
-      };
-      const onWinMouseMove = (e) => {
-        if (!dragging || !origCenterPx) return;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        if (Math.hypot(dx, dy) > 5) moved = true;
-        const nextCenter = mapUnproject(origCenterPx.x - dx, origCenterPx.y - dy, origZ);
-        state.mapView.lat = nextCenter.lat;
-        state.mapView.lng = nextCenter.lng;
-        updateWorldMapDOM();
-      };
-      const onWinMouseUp = () => {
-        if (!dragging) return;
-        dragging = false;
-        vp.style.cursor = 'grab';
-        if (moved) {
-          suppressPinClick = true;
-          setTimeout(() => { suppressPinClick = false; }, 120);
-        }
-      };
-      const onWheel = (e) => {
-        e.preventDefault();
-        const rect = vp.getBoundingClientRect();
-        const deltaZ = e.deltaY < 0 ? 0.45 : -0.45;
-        zoomMapAt(state.mapView.zoom + deltaZ, e.clientX - rect.left, e.clientY - rect.top, false);
-      };
-      const onDblClick = (e) => {
-        if (e.target.closest('.map-pin') || e.target.closest('[onclick^="zoomMapBy"]') || e.target.closest('#map-reset-btn')) return;
-        const rect = vp.getBoundingClientRect();
-        zoomMapAt(state.mapView.zoom + 1.4, e.clientX - rect.left, e.clientY - rect.top, true);
-      };
-      const onClickCapture = (e) => {
-        if (suppressPinClick && e.target.closest('.map-pin')) { e.stopPropagation(); e.preventDefault(); }
-      };
-
-      vp.addEventListener('touchstart', onTouchStart, { passive: true });
-      vp.addEventListener('touchmove', onTouchMove, { passive: false });
-      vp.addEventListener('touchend', onTouchEnd, { passive: true });
-      vp.addEventListener('touchcancel', onTouchEnd, { passive: true });
-      vp.addEventListener('mousedown', onMouseDown);
-      vp.addEventListener('wheel', onWheel, { passive: false });
-      vp.addEventListener('dblclick', onDblClick);
-      vp.addEventListener('click', onClickCapture, true);
-      window.addEventListener('mousemove', onWinMouseMove);
-      window.addEventListener('mouseup', onWinMouseUp);
-
-      window._cleanupMapListeners = () => {
-        if (_mapAnimRaf) { cancelAnimationFrame(_mapAnimRaf); _mapAnimRaf = 0; }
-        window.removeEventListener('mousemove', onWinMouseMove);
-        window.removeEventListener('mouseup', onWinMouseUp);
-      };
-    }
+    const zoomMapBy = (step) => { if (map) map.zoomTo(map.getZoom() + step, { duration: 240 }); };
+    const resetMapView = () => { if (map) map.easeTo({ center: [MAP_DEFAULT.lng, MAP_DEFAULT.lat], zoom: MAP_DEFAULT.zoom, duration: 280 }); };
 
     function selectMapPin(k) { state.selectedMapPin = k; render(); }
 

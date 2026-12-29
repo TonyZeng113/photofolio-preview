@@ -3,6 +3,7 @@
 這個 repo 由 Antigravity 和 Claude 共同修改。兩邊看不到對方的工作進度，**GitHub 是唯一的最新版**。
 
 - `index.html`：主要原型（單檔、無建置步驟）
+- `lib/maplibre-gl.js`：地圖程式（MapLibre 5，別人的程式，不要改），打開地圖頁才載入
 - `styles.html`、`sage-layouts.html`、`nav-layouts.html`：風格與版面提案，僅供比較
 - `main` 會直接發布到 https://tonyzeng113.github.io/photofolio-preview/
 
@@ -65,9 +66,12 @@
 | 搬移資料夾用 `moveFolder(id, 上層 id 或 null)`；入口是長按選單，以及長按後拖到另一個資料夾上（`initFolderRows`） | 會擋掉搬進自己裡面，並在搬進上鎖資料夾時離開畫面。多層資料夾是 Pro 功能，免費版會看到方案頁 |
 | 標籤的順序就是 `allTags` 的順序，在編輯標籤裡長按拖曳調整（`initTagSort`） | 照片頁的標籤列和選標籤的畫面會跟著同一個順序 |
 | 選單的每一列都用 `renderMenuItem()`，圖示在左、只用一種文字顏色，紅色只給刪除；不同類別之間放 `MENU_GAP`。排序和篩選各一列，點進去再選（`fillAppleMenu()`） | 使用者指定，顏色太雜、選單太長會看不清楚 |
+| 地圖用 MapLibre 加 OpenFreeMap 的圖磚，不需要金鑰。不要換回 CARTO（現在要金鑰，會整片顯示 API KEY REQUIRED），也不要用 Facebook 的圖磚（查不到開放給其他 App 的授權）。左下角的來源標示和連結是授權條件，不能拿掉 | 使用者的手機上曾經整張地圖顯示不出來 |
+| 地圖的顏色都在 `MAP_COLOURS`，跟著 App 的深淺色；高速公路用淡赤銅，其他都用灰階 | 使用者指定，地圖要配合整個 App，照片標記才明顯 |
+| 整個 App 只有一張地圖（`map`），`render()` 之後由 `mountMap()` 放回去，不要每次重建 | 重建會閃白，手機也會很快用完繪圖資源 |
 | 選取照片時，底部只有「分享｜編輯｜刪除」（`renderSelectBar()`），三個要分開；新的批次功能加進「編輯」選單（`openSelectedEdit()`） | 使用者指定，太靠近會誤按刪除。「最近刪除」的刪除和復原也要放在兩側 |
 | App 內中英文都叫「Shotfile!」，付費版叫「Shotfile Pro」；中文名「拍檔」只用在 App Store 頁面 | 使用者指定 |
-| 左上角的 Shotfile! 採官方 CI 02 圖示＋純文字（赤銅「!」），不加膠囊底或外框 | 使用者指定，保持透明底不像按鈕 |
+| 左上角的 Shotfile! 只有文字（赤銅「!」），不加圖示、膠囊底、點點或外框 | 使用者指定，加了會像按鈕 |
 | 新增類按鈕（匯入、新增資料夾、新增子資料夾）用 `.list-add`，放在該清單標題的右邊，不放頂端列 | 使用者指定，放在頂端不直觀 |
 | `photofolio-prefs` 和網址維持不變 | 改了會遺失使用者的設定、舊連結也會失效 |
 | `closeModal()` 會重新繪製畫面 | 在彈出視窗裡的修改才會反映到底下的畫面 |
