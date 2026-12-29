@@ -235,6 +235,14 @@
       padding: 0 14px;
       pointer-events: none;
     }
+    .floating-tag-logic-row {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 0 14px;
+      pointer-events: none;
+    }
+    .floating-tag-logic-row > * { pointer-events: auto; }
     .floating-tag-rail {
       flex: 1;
       min-width: 0;
@@ -244,8 +252,44 @@
       overflow-x: auto;
       padding: 4px 12px 4px 2px;
       pointer-events: auto;
-      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
-      mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+    }
+    @keyframes drawerFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes drawerSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    .tag-drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 42;
+      background: rgba(5, 6, 9, 0.44);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: flex-end;
+      animation: drawerFadeIn 180ms ease;
+    }
+    .tag-drawer {
+      width: 74%;
+      max-width: 296px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: calc(var(--safe-top) + 12px) 14px 26px;
+      box-shadow: -14px 0 38px rgba(0, 0, 0, 0.36);
+      animation: drawerSlideIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tag-drawer-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      text-align: left;
+      transition: background .12s, opacity .14s;
     }
     .tab-bar {
       pointer-events: auto;
@@ -685,12 +729,18 @@
             <div id="apple-menu-backdrop" onclick="closeAppleMenu()" class="menu-backdrop hidden"></div>
             <div id="apple-menu-popover" class="apple-menu hidden"></div>
 
+            <!-- Right-Side Slide-Out Tag Drawer (TG 04) -->
+            <div id="tag-drawer-backdrop" onclick="closeTagDrawer()" class="tag-drawer-backdrop hidden">
+              <div id="tag-drawer" onclick="event.stopPropagation()" class="tag-drawer"></div>
+            </div>
+
             <!-- Modal Layer -->
             <div id="modal-layer" class="modal-layer hidden"></div>
 
-            <!-- Layout 7+10: Floating Tag Rail + Elevated Right Camera FAB + Centered Slim Dock -->
+            <!-- Layout 7+10: Elevated AND/OR Row + Floating Tag Rail (TG 04) + Right Camera FAB + Centered Slim Dock -->
             <div id="bottom-tab-wrap" class="tab-bar-wrap">
               <div id="floating-select-bar" class="select-bar"></div>
+              <div id="floating-tag-logic-row" class="floating-tag-logic-row"></div>
               <div id="bottom-upper-row" class="bottom-upper-row">
                 <div id="floating-tag-rail" class="floating-tag-rail no-scrollbar"></div>
                 <button onclick="switchTab('camera')" id="fab-camera" class="fab-cam" aria-label="Camera">
@@ -737,6 +787,8 @@
       settingsReturn: null,
       selectedTags: [],
       tagMode: 'AND',
+      tagDrawerOpen: false,
+      tagDrawerQuery: '',
       sortBy: 'captured',
       sortDesc: true,
       mediaFilter: 'all',
@@ -1160,6 +1212,13 @@
       '相似連拍與大型影片': 'Spot duplicates & large videos',
       '壓縮與 ZIP 匯出': 'Optimize & ZIP',
       '省空間、整夾打包帶走': 'Save storage & export full folders',
+      '篩選標籤': 'Filter Tags',
+      '全部標籤': 'All Tags',
+      '快速找標籤…': 'Search tags…',
+      '清除已選': 'Clear Selected',
+      '找不到符合的標籤': 'No matching tags',
+      '編輯': 'Edit',
+      '清除': 'Clear',
       '早鳥優惠 · 省 NT$200': 'Early Bird · Save NT$200',
       '一次付費，永久使用，免月費': 'Pay once, own forever — no subscription',
       '含 7 天免費試用 · 月均 NT$24': '7-day free trial · NT$24/mo',
@@ -2072,10 +2131,14 @@
 
     function renderBottomTagRail() {
       const rail = document.getElementById('floating-tag-rail');
+      const logicRow = document.getElementById('floating-tag-logic-row');
       if (!rail) return;
-      if (state.tab !== 'library') {
+      if (state.tab !== 'library' || state.selectMode) {
+        state.tagDrawerOpen = false;
         rail.style.display = 'none';
         rail.innerHTML = '';
+        if (logicRow) { logicRow.style.display = 'none'; logicRow.innerHTML = ''; }
+        renderTagDrawer();
         return;
       }
       rail.style.display = 'flex';
@@ -2086,30 +2149,175 @@
       const hasTags = state.selectedTags.length > 0;
       const showLogicPill = state.selectedTags.length >= 2;
 
-      rail.innerHTML = `
-        <button id="edit-tags" onclick="openTagManager()" aria-label="${tr('編輯標籤')}" class="pill-btn glass-btn" style="background:${glassBg}; color:${c.text}; border-color:${glassBd}; width:33px; height:33px; padding:0; justify-content:center; flex-shrink:0;">${ICONS.tag}</button>
-        <button onclick="clearTags()" class="pill-btn glass-btn"
-          style="background:${!hasTags ? c.accentBg : glassBg}; color:${!hasTags ? c.accentText : c.text}; border-color:${!hasTags ? 'transparent' : glassBd}; font-weight:${!hasTags ? 700 : 500}; padding:6.5px 12px;">
-          ${t('f_all')}
-        </button>
-        ${showLogicPill ? `
-          <button onclick="toggleTagMode()" class="pill-btn glass-btn"
-            style="background:${c.gold}; color:#FFFFFF; border-color:transparent; font-weight:700; padding:6.5px 11px; display:inline-flex; align-items:center; gap:3px;">
-            <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
-            <span>⇅</span>
-          </button>
-        ` : ''}
-        ${allTags.map(tg => {
-          const isSel = state.selectedTags.includes(tg.id);
-          const dim = !isSel && state.selectedTags.length >= 1 && state.tagMode === 'AND' && tagIntersectionCount(tg.id) === 0;
-          return `
-            <button onclick="toggleTag('${tg.id}')" class="pill-btn glass-btn"
-              style="background:${isSel ? c.accentBg : glassBg}; color:${isSel ? c.accentText : c.text}; border-color:${isSel ? 'transparent' : glassBd}; opacity:${dim ? 0.38 : 1}; font-weight:${isSel ? 700 : 500}; padding:6.5px 11.5px;">
-              #${tagName(tg)}
+      // Dedicated row strictly ABOVE the tag pills when 2+ tags are selected (never squeezed on the same line)
+      if (logicRow) {
+        if (showLogicPill) {
+          logicRow.style.display = 'flex';
+          logicRow.innerHTML = `
+            <button id="tag-logic-pill" onclick="toggleTagMode()" class="pill-btn glass-btn"
+              style="background:${c.gold}; color:#FFFFFF; border-color:transparent; font-weight:700; padding:5.5px 12px; display:inline-flex; align-items:center; gap:4px; box-shadow:0 6px 16px rgba(181,120,90,0.34);">
+              <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
+              <span>⇅</span>
             </button>
           `;
-        }).join('')}
+        } else {
+          logicRow.style.display = 'none';
+          logicRow.innerHTML = '';
+        }
+      }
+
+      // Preserve horizontal scroll and keep selected tags in original allTags order (never jumping to the left)
+      const prevScrollLeft = rail.scrollLeft;
+      const selectedOrdered = allTags.filter(tg => state.selectedTags.includes(tg.id));
+      rail.innerHTML = `
+        <button id="open-tag-drawer" onclick="openTagDrawer()" class="pill-btn glass-btn"
+          style="background:${hasTags ? c.gold : glassBg}; color:${hasTags ? '#FFFFFF' : c.text}; border-color:${hasTags ? 'transparent' : glassBd}; font-weight:${hasTags ? 700 : 600}; padding:6.5px 12px; display:inline-flex; align-items:center; gap:5px; flex-shrink:0; ${hasTags ? 'box-shadow:0 4px 12px rgba(181,120,90,0.32);' : ''}">
+          ${ICONS.tag}
+          <span>${tr('篩選標籤')}</span>
+          <span style="opacity:0.75; font-size:10px;">▸</span>
+        </button>
+        ${selectedOrdered.map(tg => `
+          <button onclick="toggleTag('${tg.id}')" class="pill-btn glass-btn"
+            style="background:${c.accentBg}; color:${c.accentText}; border-color:transparent; font-weight:700; padding:6.5px 11px; display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
+            <span>#${tagName(tg)}</span><span style="opacity:0.65; font-size:11px;">×</span>
+          </button>
+        `).join('')}
+        ${selectedOrdered.length >= 2 ? `
+          <button onclick="clearTags()" class="pill-btn glass-btn"
+            style="background:${glassBg}; color:${c.muted}; border-color:${glassBd}; font-weight:600; padding:6.5px 10px; flex-shrink:0;">
+            ${tr('清除')}
+          </button>
+        ` : ''}
       `;
+      rail.scrollLeft = prevScrollLeft;
+      renderTagDrawer();
+    }
+
+    function openTagDrawer() {
+      if (state.tab !== 'library' || state.selectMode) return;
+      state.tagDrawerOpen = true;
+      renderTagDrawer(true);
+    }
+    function closeTagDrawer() {
+      if (!state.tagDrawerOpen) return;
+      state.tagDrawerOpen = false;
+      state.tagDrawerQuery = '';
+      renderTagDrawer();
+    }
+    function onTagDrawerSearch(val) {
+      state.tagDrawerQuery = val;
+      updateTagDrawerBody();
+    }
+    function renderTagDrawer(forceShell = false) {
+      const backdrop = document.getElementById('tag-drawer-backdrop');
+      const drawer = document.getElementById('tag-drawer');
+      if (!backdrop || !drawer) return;
+      if (!state.tagDrawerOpen || state.tab !== 'library' || state.selectMode) {
+        backdrop.classList.add('hidden');
+        drawer.innerHTML = '';
+        return;
+      }
+      const c = ph();
+      const dark = state.theme === 'dark';
+      backdrop.classList.remove('hidden');
+      drawer.style.background = dark ? '#161920' : '#F7F7F8';
+      drawer.style.color = c.text;
+      drawer.style.borderLeft = `1px solid ${c.border}`;
+
+      const hasShell = !!document.getElementById('tag-drawer-search') && drawer.dataset.lang === state.lang && drawer.dataset.theme === state.theme;
+      if (forceShell || !hasShell) {
+        drawer.dataset.lang = state.lang;
+        drawer.dataset.theme = state.theme;
+        drawer.innerHTML = `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-shrink:0;">
+            <span style="font-size:15.5px; font-weight:700; letter-spacing:-0.015em;">${tr('全部標籤')}</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button id="edit-tags" onclick="openTagManager(() => { closeSheet(); openTagDrawer(); })" style="font-size:12.5px; font-weight:600; color:${c.gold}; padding:4px 6px;">${tr('編輯')}</button>
+              <button onclick="closeTagDrawer()" style="font-size:13px; font-weight:700; color:${c.text}; padding:4px 2px;">${t('done')}</button>
+            </div>
+          </div>
+          <div style="position:relative; flex-shrink:0;">
+            <input id="tag-drawer-search" type="text" value="${esc(state.tagDrawerQuery)}" oninput="onTagDrawerSearch(this.value)" placeholder="${tr('快速找標籤…')}"
+              style="width:100%; padding:8px 11px; border-radius:11px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
+          </div>
+          <div id="tag-drawer-logic" style="flex-shrink:0;"></div>
+          <div id="tag-drawer-list" class="no-scrollbar" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:3px; min-height:0;"></div>
+          <div id="tag-drawer-footer" style="flex-shrink:0;"></div>
+        `;
+      }
+      updateTagDrawerBody();
+    }
+    function updateTagDrawerBody() {
+      const logicEl = document.getElementById('tag-drawer-logic');
+      const listEl = document.getElementById('tag-drawer-list');
+      const footerEl = document.getElementById('tag-drawer-footer');
+      if (!listEl) return;
+      const c = ph();
+      const dark = state.theme === 'dark';
+
+      // AND / OR segmented toggle right inside the drawer when 2+ tags are selected
+      if (logicEl) {
+        if (state.selectedTags.length >= 2) {
+          logicEl.style.display = 'block';
+          logicEl.innerHTML = `
+            <div style="display:grid; grid-template-columns:1fr 1fr; padding:3px; border-radius:11px; background:${c.surface2}; border:1px solid ${c.border}; gap:3px;">
+              <button onclick="if(state.tagMode!=='AND') toggleTagMode()" aria-pressed="${state.tagMode === 'AND'}"
+                style="padding:6px 4px; border-radius:8px; font-size:12px; font-weight:${state.tagMode === 'AND' ? 700 : 500}; background:${state.tagMode === 'AND' ? c.gold : 'transparent'}; color:${state.tagMode === 'AND' ? '#FFFFFF' : c.muted};">
+                ${t('and_mode')}
+              </button>
+              <button onclick="if(state.tagMode!=='OR') toggleTagMode()" aria-pressed="${state.tagMode === 'OR'}"
+                style="padding:6px 4px; border-radius:8px; font-size:12px; font-weight:${state.tagMode === 'OR' ? 700 : 500}; background:${state.tagMode === 'OR' ? c.gold : 'transparent'}; color:${state.tagMode === 'OR' ? '#FFFFFF' : c.muted};">
+                ${t('or_mode')}
+              </button>
+            </div>
+          `;
+        } else {
+          logicEl.style.display = 'none';
+          logicEl.innerHTML = '';
+        }
+      }
+
+      // Preserve vertical scroll and keep exact original allTags order (NEVER jump clicked tags!)
+      const prevTop = listEl.scrollTop;
+      const q = (state.tagDrawerQuery || '').trim().toLowerCase();
+      const scoped = getScopedPhotos();
+      const shownTags = allTags.filter(tg => !q || tg.zh.toLowerCase().includes(q) || tg.en.toLowerCase().includes(q));
+
+      if (!shownTags.length) {
+        listEl.innerHTML = `<div style="padding:24px 8px; text-align:center; font-size:12.5px; color:${c.muted};">${tr('找不到符合的標籤')}</div>`;
+      } else {
+        listEl.innerHTML = shownTags.map(tg => {
+          const isSel = state.selectedTags.includes(tg.id);
+          const cnt = scoped.filter(p => p.tags.includes(tg.id)).length;
+          const dim = !isSel && state.selectedTags.length >= 1 && state.tagMode === 'AND' && tagIntersectionCount(tg.id) === 0;
+          const rowBg = isSel ? (dark ? 'rgba(201,140,109,0.20)' : 'rgba(181,120,90,0.14)') : 'transparent';
+          return `
+            <button class="tag-drawer-row" data-drawer-tag="${tg.id}" onclick="toggleTag('${tg.id}')" aria-pressed="${isSel}"
+              style="background:${rowBg}; color:${isSel ? (dark ? '#EA9F78' : '#9E5F41') : c.text}; font-weight:${isSel ? 700 : 500}; opacity:${dim ? 0.38 : 1};">
+              <span class="truncate">#${tagName(tg)}</span>
+              <span style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+                <span class="mono" style="font-size:11.5px; opacity:${isSel ? 0.9 : 0.55};">${cnt}</span>
+                ${isSel ? `<span style="font-size:13px; font-weight:800;">✓</span>` : ''}
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
+      listEl.scrollTop = prevTop;
+
+      if (footerEl) {
+        if (state.selectedTags.length > 0) {
+          footerEl.style.display = 'block';
+          footerEl.innerHTML = `
+            <button onclick="clearTags()" style="width:100%; padding:9px 12px; border-radius:12px; font-size:12.5px; font-weight:600; background:${c.surface2}; color:${c.muted};">
+              ${tr('清除已選')} (${state.selectedTags.length})
+            </button>
+          `;
+        } else {
+          footerEl.style.display = 'none';
+          footerEl.innerHTML = '';
+        }
+      }
     }
 
     // Each view keeps its own scroll position; folders and filtered views open at the top

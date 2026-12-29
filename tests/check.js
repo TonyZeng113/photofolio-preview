@@ -137,8 +137,8 @@ const results = [];
     const s = await p.locator('#toast-bar').innerText(); return { ok: s.includes('3.4'), info: 'removed 1 photo of 3.4 MB, toast=' + s };
   });
   T('tag dimming counts subfolders', async p => {
-    await p.evaluate(() => { openFolder('f_daan'); toggleTag('場勘'); });
-    const o = await p.locator('button', { hasText: '#管線' }).evaluate(e => e.style.opacity); await p.evaluate(() => toggleTag('管線'));
+    await p.evaluate(() => { openFolder('f_daan'); toggleTag('場勘'); openTagDrawer(); });
+    const o = await p.locator('#tag-drawer-list button', { hasText: '#管線' }).evaluate(e => e.style.opacity); await p.evaluate(() => toggleTag('管線'));
     const n = await p.locator('.photo-tile').count(); return { ok: !(o !== '1' && n > 0), info: `opacity=${o} but ${n} match` };
   });
   T('nested (3-level) subfolder photos counted in ancestor', async p => {
@@ -146,7 +146,7 @@ const results = [];
     return { ok: r, info: 'visible from top folder=' + r };
   });
   T('quick filter count == result count', async p => {
-    await p.locator('button', { hasText: '#CBCT' }).first().tap(); await p.tap('#tab-folders');
+    await p.tap('#open-tag-drawer'); await p.locator('#tag-drawer-list button', { hasText: '#CBCT' }).first().tap(); await p.evaluate(() => closeTagDrawer()); await p.tap('#tab-folders');
     const want = +(await p.evaluate(() => document.querySelector('#open-uncategorized .mono').innerText));
     await p.evaluate(() => quickFilter('uncategorized')); const got = await p.locator('.photo-tile').count(); return { ok: want === got, info: `card says ${want}, list shows ${got}` };
   });
@@ -597,14 +597,14 @@ const results = [];
   // tags
   const button = (p, text, root = '#modal-layer') => p.locator(`${root} button`, { hasText: text });
   T('tags: add, rename and delete from the photo wall; photos and filters follow', async p => {
-    const rail = () => p.locator('#floating-tag-rail').innerText().then(x => x.replace(/\s+/g, '')), row = id => p.locator(`#tag-manager [data-tag="${id}"]`);
-    await p.locator('#floating-tag-rail button', { hasText: '#CBCT' }).tap(); await p.evaluate(() => { state.unlockedFolders.f_cbct = true; removePhotos(['p3']); }); await p.tap('#edit-tags');
+    const rail = () => p.locator('#tag-drawer-list').innerText().then(x => x.replace(/\s+/g, '')), row = id => p.locator(`#tag-manager [data-tag="${id}"]`);
+    await p.tap('#open-tag-drawer'); await p.locator('#tag-drawer-list button', { hasText: '#CBCT' }).tap(); await p.evaluate(() => { state.unlockedFolders.f_cbct = true; removePhotos(['p3']); }); await p.tap('#edit-tags');
     await p.fill('#tag-manager form input', ' ＃急件<b> '); await button(p, /^新增$/).tap(); const id = await p.evaluate(() => allTags.at(-1).id), shown = await row(id).locator('input').inputValue();
     await p.fill('#tag-manager form input', 'cbct'); await p.keyboard.press('Enter'); const twice = await p.locator('#toast-bar').innerText();
     await row('場勘').locator('input').fill('現場'); await p.keyboard.press('Enter'); await row('管線').locator('input').fill('CBCT'); await p.keyboard.press('Enter'); await row('型錄').locator('input').fill('  '); await p.keyboard.press('Enter');
     const names = await p.locator('#tag-manager [data-tag] input').evaluateAll(l => l.map(e => e.value).join()), behind = await rail();
     await row('CBCT').locator('[aria-label="刪除標籤"]').tap(); const asked = await p.locator('#modal-layer').innerText(), notYet = await p.evaluate(() => allTags.some(x => x.id === 'CBCT')); await button(p, /^取消$/).tap(); const back = await row('CBCT').count(); await row('CBCT').locator('[aria-label="刪除標籤"]').tap(); await button(p, '刪除標籤').tap();
-    const gone = await p.evaluate(() => ({ photos: [...photos, ...state.deletedPhotos.map(d => d.photo)].filter(x => x.tags.includes('CBCT')).length, filter: state.selectedTags.length, survey: photos.filter(x => x.tags.includes('場勘')).length > 0, en: (setLang('en'), document.getElementById('floating-tag-rail').innerText) }));
+    const gone = await p.evaluate(() => ({ photos: [...photos, ...state.deletedPhotos.map(d => d.photo)].filter(x => x.tags.includes('CBCT')).length, filter: state.selectedTags.length, survey: photos.filter(x => x.tags.includes('場勘')).length > 0, en: (setLang('en'), document.getElementById('tag-drawer-list').innerText) }));
     return { ok: shown === '急件<b>' && /已經有/.test(twice) && names === '現場,CBCT,報價單,管線,完工照,型錄,急件<b>' && behind.includes('#現場') && behind.includes('#急件<b>') && /不會刪除/.test(asked) && notYet && back === 1 && gone.photos === 0 && gone.filter === 0 && gone.survey && gone.en.includes('#現場') && !gone.en.includes('CBCT'), info: JSON.stringify({ shown, twice, names, behind, gone }) };
   });
   T('tags: a new tag typed on a photo is put on it, and the editor leads back', async p => {
@@ -676,12 +676,35 @@ const results = [];
     return { ok: over.menu === 1 && over.mid.ghost && !over.mid.menu && over.mid.over === 'f_daan' && into === 'f_daan' && tidy && /大安微笑牙醫/.test(said) && nowhere && cancelled && here === 'f_daan' && free, info: JSON.stringify({ over, into, tidy, said, self, nowhere, cancelled, here, f, free }) };
   });
   T('tags: hold and drag to change the order; a tap still renames, a pull still closes', async p => {
-    await p.tap('#edit-tags'); const order = () => p.evaluate(() => [allTags.map(x => x.zh).join(), [...document.querySelectorAll('.tag-row input')].map(e => e.value).join(), document.getElementById('floating-tag-rail').innerText.replace(/\s+/g, '')].join('|')), mid = async name => { const b = await p.locator(`.tag-row[data-tag="${name}"]`).boundingBox(); return [b.x + 60, b.y + b.height / 2]; };
+    await p.tap('#open-tag-drawer'); await p.tap('#edit-tags'); const order = () => p.evaluate(() => [allTags.map(x => x.zh).join(), [...document.querySelectorAll('.tag-row input')].map(e => e.value).join(), [...document.querySelectorAll('#tag-drawer-list .tag-drawer-row > span:first-child')].map(e => e.innerText).join('')].join('|')), mid = async name => { const b = await p.locator(`.tag-row[data-tag="${name}"]`).boundingBox(); return [b.x + 60, b.y + b.height / 2]; };
     const move = async (from, to, wait = 420) => { const send = await touch(p); await send('touchStart', from); await p.waitForTimeout(wait); for (let i = 1; i <= 8; i++) await send('touchMove', [from[0], from[1] + (to[1] - from[1]) * i / 8]); await send('touchEnd'); await p.waitForTimeout(260); };
     await p.fill('#tag-manager form input', '打到一半'); await move(await mid('型錄'), await mid('場勘')); const up = await order(), typed = await p.inputValue('#tag-manager form input'), focused = await p.evaluate(() => document.activeElement.tagName); await move(await mid('型錄'), [0, 2000]); const down = await order();
     await p.locator('.tag-row[data-tag="CBCT"]').tap({ position: { x: 60, y: 15 } }); const editing = await p.evaluate(() => document.activeElement.value); await p.keyboard.type('X'); await p.keyboard.press('Enter'); const renamed = (await order()).includes('#CBCTX'); const same = await p.evaluate(() => { const t = allTags.find(x => x.id === 'CBCT'); return photos.some(x => x.tags.includes('CBCT')) && t.zh; });
     await move(await mid('場勘'), [0, 800], 0); await p.waitForTimeout(250); const closed = await p.evaluate(() => document.getElementById('modal-layer').classList.contains('hidden'));
-    return { ok: up === '型錄,場勘,CBCT,報價單,管線,完工照|型錄,場勘,CBCT,報價單,管線,完工照|全部#型錄#場勘#CBCT#報價單#管線#完工照' && typed === '打到一半' && focused === 'BODY' && down.startsWith('場勘,CBCT,報價單,管線,完工照,型錄|場勘,CBCT,報價單,管線,完工照,型錄|') && editing === 'CBCT' && renamed && same === 'CBCTX' && closed, info: JSON.stringify({ up, typed, focused, down, editing, renamed, same, closed }) };
+    return { ok: up === '型錄,場勘,CBCT,報價單,管線,完工照|型錄,場勘,CBCT,報價單,管線,完工照|#型錄#場勘#CBCT#報價單#管線#完工照' && typed === '打到一半' && focused === 'BODY' && down.startsWith('場勘,CBCT,報價單,管線,完工照,型錄|場勘,CBCT,報價單,管線,完工照,型錄|') && editing === 'CBCT' && renamed && same === 'CBCTX' && closed, info: JSON.stringify({ up, typed, focused, down, editing, renamed, same, closed }) };
+  });
+  T('tags: right drawer keeps original order and places AND/OR above the tag row', async p => {
+    await p.tap('#open-tag-drawer');
+    const before = await p.evaluate(() => [...document.querySelectorAll('#tag-drawer-list [data-drawer-tag]')].map(e => e.dataset.drawerTag).join());
+    await p.locator('#tag-drawer-list [data-drawer-tag="型錄"]').tap();
+    await p.locator('#tag-drawer-list [data-drawer-tag="場勘"]').tap();
+    const inside = await p.evaluate(() => ({
+      after: [...document.querySelectorAll('#tag-drawer-list [data-drawer-tag]')].map(e => e.dataset.drawerTag).join(),
+      drawerLogic: document.getElementById('tag-drawer-logic').innerText.replace(/\s+/g, '|'),
+      modeBefore: state.tagMode
+    }));
+    await p.locator('#tag-drawer-logic button', { hasText: '任一符合' }).tap();
+    await p.locator('#tag-drawer button', { hasText: '完成' }).tap();
+    const outside = await p.evaluate(() => {
+      const logic = document.getElementById('tag-logic-pill').getBoundingClientRect();
+      const rail = document.getElementById('floating-tag-rail').getBoundingClientRect();
+      return {
+        above: logic.bottom <= rail.top + 2,
+        modeAfter: state.tagMode,
+        railTags: [...document.querySelectorAll('#floating-tag-rail button[onclick^="toggleTag"]')].map(e => e.innerText.replace(/\s+/g, '')).join()
+      };
+    });
+    return { ok: before === inside.after && inside.drawerLogic === '同時符合|任一符合' && inside.modeBefore === 'AND' && outside.modeAfter === 'OR' && outside.above && outside.railTags === '#場勘×,#型錄×', info: JSON.stringify({ before, inside, outside }) };
   });
   T('selected photos: count on top, star and note together, nothing to press while none is selected', async p => {
     await button(p, '選取', '#screen-content').tap(); const none = await p.evaluate(() => [...document.querySelectorAll('#floating-select-bar button')].every(e => e.disabled)) && await p.locator('#select-count-label').innerText(); await p.tap(tile('p1')); await p.tap(tile('p2')); const two = await p.locator('#select-count-label').innerText(), edit = () => button(p, '編輯', '#floating-select-bar').tap(), pair = k => p.evaluate(k => ['p1', 'p2'].map(id => photos.find(x => x.id === id)[k]), k);
