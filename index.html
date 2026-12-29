@@ -750,7 +750,7 @@
       cameraFolderMenuOpen: false,
       videoQuality: '1080p',
       selectedMapPin: 'daan',
-      mapView: { scale: 1, x: 0, y: 0 },
+      mapView: { lat: 25.044, lng: 121.584, zoom: 12.2 },
       searchQuery: '',
       startupPage: 'library',
       silentShutter: true,
@@ -1175,7 +1175,21 @@
       '南港區': 'Nangang',
       '仁愛路四段': 'Ren’ai Rd.',
       '信義路': 'Xinyi Rd.',
-      '大安森林公園': 'Da-an Park'
+      '大安森林公園': 'Da-an Park',
+      '三秒找到任何工作照': 'Find any work photo in 3s',
+      '離線文字搜尋 · 地圖 · 標示 · 空間清理': 'Offline OCR · Map · Markup · Smart Cleanup',
+      '拍下銘牌就能直接搜': 'Search text right off labels',
+      '100% 離線辨識，不上傳雲端': '100% on-device OCR, never uploaded',
+      '點開地圖，案場照片一目瞭然': 'Tap any site on the map to browse shots',
+      '原圖無損保留，隨時可復原': 'Non-destructive edits, revert anytime',
+      '無限子資料夾與相似照清理': 'Unlimited subfolders & duplicate cleanup',
+      '早鳥省 NT$200': 'Save NT$200',
+      '終身買斷': 'Lifetime',
+      '原價 NT$690': 'Reg. NT$690',
+      '一次付費永久使用': 'Pay once, own forever',
+      '含 7 天免費試用': '7-day free trial',
+      '/年': '/yr',
+      '左右滑動或點圓點預覽功能': 'Swipe or tap dots to preview'
     };
     const tr = (zh) => state.lang === 'zh' ? zh : (EN[zh] || zh);
     // User-entered text must be escaped before it goes into innerHTML / attributes
@@ -2282,7 +2296,7 @@
               <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
                 <h1 class="h1-title">${displayTitle}</h1>
               </div>
-            ` : state.selectMode ? `<h1 id="select-count-label" class="h1-title app-logo" style="font-size:17px;">${selectTitle()}</h1>` : `<h1 class="h1-title app-logo">${displayTitle}</h1>`}
+            ` : state.selectMode ? `<h1 id="select-count-label" class="h1-title app-logo" style="font-size:17px;">${selectTitle()}</h1>` : `<h1 class="h1-title app-logo" style="display:inline-flex; align-items:center; gap:8px;">${renderBrandIconSVG(26, dark)}<span>Shotfile<span style="color:${dark ? '#EA9F78' : '#B5785A'};">!</span></span></h1>`}
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
             ${activeFolder && activeFolder.locked && !state.selectMode ? `
@@ -2622,7 +2636,30 @@
       setTimeout(() => render(), 220);
     }
 
-    // ====== 3. MAP (Interactive Pan & Pinch-to-Zoom Vector Taipei Map) ======
+    // ====== 3. MAP (Real Interactive Web Mercator World Map · Carto Light/Dark + Offline SVG Fallback) ======
+    const MAP_DEFAULT = { lat: 25.044, lng: 121.584, zoom: 12.2 };
+    const MAP_MIN_Z = 2, MAP_MAX_Z = 17;
+    const MAP_PIN_META = [
+      { key: 'daan', label: '大安區 · 仁愛路', labelEn: 'Da-an', lat: 25.0376, lng: 121.5518 },
+      { key: 'xinyi', label: '信義區 · 松仁路', labelEn: 'Xinyi', lat: 25.0338, lng: 121.5685 },
+      { key: 'nangang', label: '南港展覽館', labelEn: 'Nangang', lat: 25.0566, lng: 121.6181 }
+    ];
+    const mapProject = (lat, lng, z) => {
+      const s = 256 * Math.pow(2, z);
+      const x = ((lng + 180) / 360) * s;
+      const rad = Math.max(-82, Math.min(82, lat)) * Math.PI / 180;
+      const y = (0.5 - Math.log((1 + Math.sin(rad)) / (1 - Math.sin(rad))) / (4 * Math.PI)) * s;
+      return { x, y };
+    };
+    const mapUnproject = (x, y, z) => {
+      const s = 256 * Math.pow(2, z);
+      let lng = (x / s) * 360 - 180;
+      while (lng < -180) lng += 360;
+      while (lng > 180) lng -= 360;
+      const n = Math.PI - (2 * Math.PI * y) / s;
+      const lat = Math.max(-82, Math.min(82, (180 / Math.PI) * Math.atan(Math.sinh(n))));
+      return { lat, lng };
+    };
     const getMapPhotos = (keepId = null) => getVisiblePhotos().filter(p => p.locationKey === state.selectedMapPin || p.id === keepId);
     function renderMap() {
       const c = ph();
@@ -2630,16 +2667,13 @@
       const glassSurface = dark ? 'rgba(36,40,49,0.84)' : 'rgba(255,255,255,0.78)';
       const glassBorder = dark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.88)';
       const visible = getVisiblePhotos();
-      const pins = [
-        { key: 'daan', label: '大安區 · 仁愛路', labelEn: 'Da-an', x: '34%', y: '56%' },
-        { key: 'xinyi', label: '信義區 · 松仁路', labelEn: 'Xinyi', x: '62%', y: '50%' },
-        { key: 'nangang', label: '南港展覽館', labelEn: 'Nangang', x: '78%', y: '28%' }
-      ].filter(pin => visible.some(p => p.locationKey === pin.key));
+      const pins = MAP_PIN_META.filter(pin => visible.some(p => p.locationKey === pin.key));
       // The photos at the chosen place may all have been deleted or locked: go to one that still has some
       if (pins.length && !pins.some(x => x.key === state.selectedMapPin)) state.selectedMapPin = pins[0].key;
       const activeList = getMapPhotos();
       const activePinObj = pins.find(x => x.key === state.selectedMapPin);
-      const mv = state.mapView || { scale: 1, x: 0, y: 0 };
+      if (!state.mapView || typeof state.mapView.lat !== 'number') state.mapView = { ...MAP_DEFAULT };
+      const mv = state.mapView;
       const mapCtrlBg = dark ? 'rgba(34,38,48,0.88)' : 'rgba(255,255,255,0.88)';
       const mapCtrlBd = dark ? 'rgba(255,255,255,0.18)' : 'rgba(17,17,19,0.10)';
       const lblFill = dark ? 'rgba(220,224,234,0.48)' : 'rgba(65,70,78,0.52)';
@@ -2647,6 +2681,7 @@
       const roadMinor = dark ? '#20242C' : '#F1F2F4';
       const waterCol = dark ? '#1E2A36' : '#C3D3E0';
       const parkCol = dark ? '#1D2B24' : '#CFDCD1';
+      const isMoved = Math.abs(mv.zoom - MAP_DEFAULT.zoom) > 0.15 || Math.abs(mv.lat - MAP_DEFAULT.lat) > 0.008 || Math.abs(mv.lng - MAP_DEFAULT.lng) > 0.008;
 
       return `
         <div style="display:flex; flex-direction:column; min-height:100%;">
@@ -2658,68 +2693,62 @@
           </div>
 
           <div id="map-viewport" style="margin:0 14px; height:310px; flex-shrink:0; border-radius:22px; overflow:hidden; position:relative; border:1px solid ${c.border}; background:${dark?'#13161B':'#E2E6EB'}; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;">
-            <div id="map-stage" style="position:relative; width:100%; height:310px; transform-origin:0 0; will-change:transform; --map-scale:${mv.scale}; transform:translate3d(${mv.x}px, ${mv.y}px, 0) scale(${mv.scale});">
-              <svg viewBox="0 0 360 320" style="width:100%;height:100%;display:block;">
-                <!-- Rivers -->
+            <div id="map-stage" style="position:relative; width:100%; height:310px; overflow:hidden;">
+              <!-- Offline / Initial Vector Fallback Layer (fades smoothly once live world map tiles load) -->
+              <svg id="map-fallback-svg" viewBox="0 0 360 320" style="position:absolute; inset:0; width:100%; height:100%; display:block; z-index:0; transition:opacity .28s;">
                 <path d="M-10 92 Q90 66 185 88 T370 62" stroke="${waterCol}" stroke-width="24" fill="none" stroke-linecap="round"/>
                 <path d="M-10 296 Q85 276 150 326" stroke="${waterCol}" stroke-width="18" fill="none"/>
-                <!-- Parks -->
                 <rect x="64" y="196" width="54" height="46" rx="10" fill="${parkCol}"/>
                 <rect x="252" y="138" width="66" height="40" rx="10" fill="${parkCol}"/>
-                <rect x="278" y="218" width="44" height="34" rx="9" fill="${parkCol}"/>
-                <rect x="164" y="108" width="38" height="22" rx="7" fill="${parkCol}"/>
-                <!-- Fine Secondary Street Grid (crisp when zoomed in!) -->
                 <g stroke="${roadMinor}" stroke-width="1.6">
                   <path d="M22 0 V320 M66 0 V320 M96 0 V320 M162 0 V320 M196 0 V320 M274 0 V320 M312 0 V320"/>
                   <path d="M0 44 H360 M0 128 H360 M0 156 H360 M0 218 H360 M0 286 H360"/>
                 </g>
-                <!-- Major Taipei Boulevards -->
                 <g stroke="${roadMajor}" stroke-width="4.6" stroke-linecap="round">
                   <path d="M44 0 V320 M132 0 V320 M236 0 V320"/>
                   <path d="M0 144 H360 M0 184 H360 M0 252 H360"/>
                   <path d="M132 144 L236 106 L360 88" fill="none" stroke-width="3.6"/>
                 </g>
-                <!-- Subtle District & Road Labels -->
                 <g fill="${lblFill}" font-family="-apple-system,PingFang TC,sans-serif" font-weight="600">
-                  <text x="72" y="222" font-size="7.5">${tr('大安森林公園')}</text>
                   <text x="140" y="178" font-size="8.5" letter-spacing="1">${tr('大安區')}</text>
                   <text x="244" y="198" font-size="8.5" letter-spacing="1">${tr('信義區')}</text>
-                  <text x="148" y="102" font-size="8" letter-spacing="1">${tr('松山區')}</text>
                   <text x="272" y="54" font-size="8" letter-spacing="1">${tr('南港區')}</text>
-                  <text x="142" y="140" font-size="6.8" opacity="0.8">${tr('仁愛路四段')}</text>
-                  <text x="242" y="248" font-size="6.8" opacity="0.8">${tr('信義路')}</text>
                 </g>
               </svg>
 
-              ${pins.map(pin => {
-                const cnt = visible.filter(p => p.locationKey === pin.key).length;
-                const cover = visible.find(p => p.locationKey === pin.key);
-                const isSel = state.selectedMapPin === pin.key;
-                return `
-                  <button class="map-pin" data-pin="${pin.key}" onclick="selectMapPin('${pin.key}')" style="position:absolute; left:${pin.x}; top:${pin.y}; transform:translate(-50%,-50%) scale(calc(${isSel?1.12:1} / var(--map-scale, 1))); z-index:${isSel?20:10}; transition:transform .15s;">
-                    <div style="width:48px; height:48px; border-radius:15px; overflow:hidden; border:2.5px solid ${isSel?c.gold:'#fff'}; box-shadow:0 8px 20px rgba(17,17,19,0.28); background:#fff;">
-                      ${cover ? renderPhoto(cover) : ''}
-                    </div>
-                    <span style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${isSel?c.gold:c.accentBg}; color:${isSel?'#fff':c.accentText};">${cnt}</span>
-                  </button>
-                `;
-              }).join('')}
+              <!-- Real Interactive World Map Tile Layer (CartoDB Voyager / Dark Matter @2x) -->
+              <div id="map-tiles" style="position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none;"></div>
+
+              <!-- Real GPS-Anchored Photo Pins -->
+              <div id="map-pins-layer" style="position:absolute; inset:0; z-index:10; pointer-events:none;">
+                ${pins.map(pin => {
+                  const cnt = visible.filter(p => p.locationKey === pin.key).length;
+                  const cover = visible.find(p => p.locationKey === pin.key);
+                  const isSel = state.selectedMapPin === pin.key;
+                  return `
+                    <button class="map-pin" data-pin="${pin.key}" data-lat="${pin.lat}" data-lng="${pin.lng}" onclick="selectMapPin('${pin.key}')" style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(${isSel?1.1:1}); z-index:${isSel?20:10}; pointer-events:auto; transition:box-shadow .15s;">
+                      <div style="width:48px; height:48px; border-radius:15px; overflow:hidden; border:2.5px solid ${isSel?c.gold:'#fff'}; box-shadow:0 8px 20px rgba(17,17,19,0.34); background:#fff;">
+                        ${cover ? renderPhoto(cover) : ''}
+                      </div>
+                      <span style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${isSel?c.gold:c.accentBg}; color:${isSel?'#fff':c.accentText};">${cnt}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
             </div>
 
             ${state.isPro ? `
-              <!-- Zoom Scale Badge (only visible while zoomed in) -->
-              <div id="map-zoom-badge" class="mono" style="position:absolute; top:10px; left:10px; z-index:25; padding:3.5px 9px; border-radius:999px; font-size:10.5px; font-weight:700; background:${mapCtrlBg}; border:1px solid ${mapCtrlBd}; color:${c.text}; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); opacity:${mv.scale > 1.03 ? 1 : 0}; pointer-events:none; transition:opacity .18s;">
-                ${mv.scale.toFixed(1)}×
-              </div>
+              <!-- Subtle Map Attribution -->
+              <div style="position:absolute; left:10px; bottom:8px; z-index:20; font-size:8.5px; font-weight:500; color:${dark?'rgba(242,243,245,0.48)':'rgba(17,17,19,0.48)'}; pointer-events:none; text-shadow:0 1px 2px ${dark?'rgba(0,0,0,0.6)':'rgba(255,255,255,0.8)'};">© OSM · CARTO</div>
 
-              <!-- Apple Glass Zoom & Reset Controls (1-handed friendly) -->
+              <!-- Apple Glass Zoom & Recenter Controls (1-handed friendly) -->
               <div style="position:absolute; right:10px; bottom:10px; z-index:25; display:flex; flex-direction:column; gap:6px;">
-                <button id="map-reset-btn" onclick="resetMapView()" aria-label="${tr('重設地圖視角')}" style="width:32px; height:32px; border-radius:10px; background:${mapCtrlBg}; border:1px solid ${mapCtrlBd}; color:${c.gold}; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); display:${mv.scale > 1.03 ? 'flex' : 'none'}; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.16);">
+                <button id="map-reset-btn" onclick="resetMapView()" aria-label="${tr('重設地圖視角')}" style="width:32px; height:32px; border-radius:10px; background:${mapCtrlBg}; border:1px solid ${mapCtrlBd}; color:${c.gold}; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); display:${isMoved ? 'flex' : 'none'}; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.16);">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>
                 </button>
                 <div style="display:flex; flex-direction:column; border-radius:10px; overflow:hidden; background:${mapCtrlBg}; border:1px solid ${mapCtrlBd}; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 4px 14px rgba(0,0,0,0.16);">
-                  <button onclick="zoomMapBy(1.45)" aria-label="${tr('放大地圖')}" style="width:32px; height:31px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; color:${c.text}; border-bottom:1px solid ${mapCtrlBd};">＋</button>
-                  <button onclick="zoomMapBy(1 / 1.45)" aria-label="${tr('縮小地圖')}" style="width:32px; height:31px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; color:${c.text};">−</button>
+                  <button onclick="zoomMapBy(1)" aria-label="${tr('放大地圖')}" style="width:32px; height:31px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; color:${c.text}; border-bottom:1px solid ${mapCtrlBd};">＋</button>
+                  <button onclick="zoomMapBy(-1)" aria-label="${tr('縮小地圖')}" style="width:32px; height:31px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; color:${c.text};">−</button>
                 </div>
               </div>
             ` : `
@@ -2749,66 +2778,163 @@
       `;
     }
 
-    function applyMapTransform(animate = false) {
+    let _mapTileNodes = new Map();
+    let _mapAnimRaf = 0;
+
+    function updateWorldMapDOM() {
       const vp = document.getElementById('map-viewport');
-      const stage = document.getElementById('map-stage');
-      if (!vp || !stage) return;
-      const vw = vp.clientWidth || 340;
+      const tilesEl = document.getElementById('map-tiles');
+      if (!vp || !tilesEl) return;
+      const vw = vp.clientWidth || 360;
       const vh = vp.clientHeight || 310;
       const mv = state.mapView;
-      mv.scale = Math.max(1, Math.min(4, mv.scale));
-      const minX = -(mv.scale - 1) * vw;
-      const minY = -(mv.scale - 1) * vh;
-      mv.x = Math.max(minX, Math.min(0, mv.x));
-      mv.y = Math.max(minY, Math.min(0, mv.y));
+      mv.zoom = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, mv.zoom));
+      mv.lat = Math.max(-82, Math.min(82, mv.lat));
+      while (mv.lng < -180) mv.lng += 360;
+      while (mv.lng > 180) mv.lng -= 360;
 
-      stage.style.transition = animate ? 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
-      stage.style.setProperty('--map-scale', mv.scale.toFixed(4));
-      stage.style.transform = `translate3d(${mv.x.toFixed(2)}px, ${mv.y.toFixed(2)}px, 0) scale(${mv.scale.toFixed(4)})`;
+      const dark = state.theme === 'dark';
+      const styleKey = dark ? 'dark' : 'light';
+      const tz = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, Math.round(mv.zoom)));
+      const tileScale = Math.pow(2, mv.zoom - tz);
+      const tileSize = 256 * tileScale;
+      const center = mapProject(mv.lat, mv.lng, mv.zoom);
+      const topLeftX = center.x - vw / 2;
+      const topLeftY = center.y - vh / 2;
 
-      const badge = document.getElementById('map-zoom-badge');
+      const minTX = Math.floor(topLeftX / tileSize) - 1;
+      const maxTX = Math.floor((topLeftX + vw) / tileSize) + 1;
+      const minTY = Math.floor(topLeftY / tileSize) - 1;
+      const maxTY = Math.floor((topLeftY + vh) / tileSize) + 1;
+      const n = Math.pow(2, tz);
+      const subs = ['a', 'b', 'c', 'd'];
+
+      const needed = new Set();
+      for (let tx = minTX; tx <= maxTX; tx++) {
+        for (let ty = minTY; ty <= maxTY; ty++) {
+          if (ty < 0 || ty >= n) continue;
+          const wrapX = ((tx % n) + n) % n;
+          const key = `${styleKey}|${tz}|${tx}|${ty}`;
+          needed.add(key);
+          let img = _mapTileNodes.get(key);
+          if (!img || img.parentNode !== tilesEl) {
+            img = document.createElement('img');
+            img.alt = '';
+            img.decoding = 'async';
+            img.draggable = false;
+            img.style.cssText = 'position:absolute; left:0; top:0; pointer-events:none; user-select:none; opacity:0; transition:opacity .22s ease-out;';
+            const sub = subs[(wrapX + ty) % 4];
+            const path = dark ? 'dark_all' : 'rastertiles/voyager';
+            img.onload = () => {
+              img.style.opacity = '1';
+              const fb = document.getElementById('map-fallback-svg');
+              if (fb) fb.style.opacity = '0';
+            };
+            img.onerror = () => { img.style.opacity = '0'; };
+            img.src = `https://${sub}.basemaps.cartocdn.com/${path}/${tz}/${wrapX}/${ty}@2x.png`;
+            tilesEl.appendChild(img);
+            _mapTileNodes.set(key, img);
+          }
+          const px = tx * tileSize - topLeftX;
+          const py = ty * tileSize - topLeftY;
+          img.style.width = (tileSize + 0.75).toFixed(2) + 'px';
+          img.style.height = (tileSize + 0.75).toFixed(2) + 'px';
+          img.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
+        }
+      }
+      for (const [k, node] of _mapTileNodes) {
+        if (!needed.has(k)) {
+          if (node.parentNode === tilesEl) tilesEl.removeChild(node);
+          _mapTileNodes.delete(k);
+        }
+      }
+
+      // Position GPS pins accurately on the world map (handling world wrap)
+      const worldW = 256 * Math.pow(2, mv.zoom);
+      vp.querySelectorAll('.map-pin').forEach(btn => {
+        const lat = parseFloat(btn.dataset.lat);
+        const lng = parseFloat(btn.dataset.lng);
+        const pt = mapProject(lat, lng, mv.zoom);
+        let dx = pt.x - center.x;
+        if (dx > worldW / 2) dx -= worldW;
+        if (dx < -worldW / 2) dx += worldW;
+        const dy = pt.y - center.y;
+        const sx = vw / 2 + dx;
+        const sy = vh / 2 + dy;
+        const inView = sx > -60 && sx < vw + 60 && sy > -60 && sy < vh + 60;
+        btn.style.left = sx.toFixed(1) + 'px';
+        btn.style.top = sy.toFixed(1) + 'px';
+        btn.style.display = inView ? '' : 'none';
+      });
+
       const resetBtn = document.getElementById('map-reset-btn');
-      const zoomed = mv.scale > 1.03;
-      if (badge) { badge.textContent = mv.scale.toFixed(1) + '×'; badge.style.opacity = zoomed ? '1' : '0'; }
-      if (resetBtn) resetBtn.style.display = zoomed ? 'flex' : 'none';
+      if (resetBtn) {
+        const isMoved = Math.abs(mv.zoom - MAP_DEFAULT.zoom) > 0.15 || Math.abs(mv.lat - MAP_DEFAULT.lat) > 0.008 || Math.abs(mv.lng - MAP_DEFAULT.lng) > 0.008;
+        resetBtn.style.display = isMoved ? 'flex' : 'none';
+      }
     }
 
-    function zoomMapAt(nextScale, focalX, focalY, animate = false) {
+    function animateMapTo(targetLat, targetLng, targetZoom, ms = 240) {
+      if (_mapAnimRaf) cancelAnimationFrame(_mapAnimRaf);
+      const start = { ...state.mapView };
+      const t0 = performance.now();
+      const tz = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, targetZoom));
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / ms);
+        const ease = 1 - Math.pow(1 - p, 3);
+        state.mapView.lat = start.lat + (targetLat - start.lat) * ease;
+        state.mapView.lng = start.lng + (targetLng - start.lng) * ease;
+        state.mapView.zoom = start.zoom + (tz - start.zoom) * ease;
+        updateWorldMapDOM();
+        if (p < 1) _mapAnimRaf = requestAnimationFrame(step);
+        else _mapAnimRaf = 0;
+      };
+      _mapAnimRaf = requestAnimationFrame(step);
+    }
+
+    function zoomMapAt(nextZoom, focalX, focalY, animate = false) {
       const vp = document.getElementById('map-viewport');
       if (!vp) return;
+      const vw = vp.clientWidth || 360;
+      const vh = vp.clientHeight || 310;
       const mv = state.mapView;
-      const prev = mv.scale;
-      const clamped = Math.max(1, Math.min(4, nextScale));
-      const ratio = clamped / prev;
-      mv.x = focalX - (focalX - mv.x) * ratio;
-      mv.y = focalY - (focalY - mv.y) * ratio;
-      mv.scale = clamped;
-      applyMapTransform(animate);
+      const clampedZ = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, nextZoom));
+      const c0 = mapProject(mv.lat, mv.lng, mv.zoom);
+      const focalGeo = mapUnproject(c0.x + (focalX - vw / 2), c0.y + (focalY - vh / 2), mv.zoom);
+      const f1 = mapProject(focalGeo.lat, focalGeo.lng, clampedZ);
+      const c1 = mapUnproject(f1.x - (focalX - vw / 2), f1.y - (focalY - vh / 2), clampedZ);
+      if (animate) {
+        animateMapTo(c1.lat, c1.lng, clampedZ, 220);
+      } else {
+        if (_mapAnimRaf) { cancelAnimationFrame(_mapAnimRaf); _mapAnimRaf = 0; }
+        mv.lat = c1.lat; mv.lng = c1.lng; mv.zoom = clampedZ;
+        updateWorldMapDOM();
+      }
     }
 
-    function zoomMapBy(factor) {
+    function zoomMapBy(deltaZ) {
       const vp = document.getElementById('map-viewport');
       if (!vp) return;
-      zoomMapAt(state.mapView.scale * factor, vp.clientWidth / 2, vp.clientHeight / 2, true);
+      zoomMapAt(state.mapView.zoom + deltaZ, (vp.clientWidth || 360) / 2, (vp.clientHeight || 310) / 2, true);
     }
 
     function resetMapView() {
-      state.mapView = { scale: 1, x: 0, y: 0 };
-      applyMapTransform(true);
+      animateMapTo(MAP_DEFAULT.lat, MAP_DEFAULT.lng, MAP_DEFAULT.zoom, 280);
     }
 
     function initMapInteractions() {
       if (window._cleanupMapListeners) { window._cleanupMapListeners(); window._cleanupMapListeners = null; }
+      _mapTileNodes = new Map();
       const vp = document.getElementById('map-viewport');
-      if (!vp || !state.isPro) return;
+      if (!vp) return;
+      updateWorldMapDOM();
+      if (!state.isPro) return;
 
-      let dragging = false;
-      let moved = false;
-      let startX = 0, startY = 0, origX = 0, origY = 0;
+      let dragging = false, moved = false;
+      let startX = 0, startY = 0, origCenterPx = null, origZ = 12.2;
       let pinching = false;
-      let pDist = 0, pScale = 1, pMidX = 0, pMidY = 0, pOrigX = 0, pOrigY = 0;
-      let lastTapTime = 0;
-      let suppressPinClick = false;
+      let pDist = 1, pZoom = 12.2, pGeoMid = null;
+      let lastTapTime = 0, suppressPinClick = false;
 
       const dist = (a, b) => Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
       const mid = (a, b, r) => ({ x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top });
@@ -2816,24 +2942,21 @@
       const onTouchStart = (e) => {
         if (e.target.closest('#map-reset-btn') || e.target.closest('[onclick^="zoomMapBy"]')) return;
         e.stopPropagation();
+        if (_mapAnimRaf) { cancelAnimationFrame(_mapAnimRaf); _mapAnimRaf = 0; }
         const rect = vp.getBoundingClientRect();
+        const vw = vp.clientWidth || 360, vh = vp.clientHeight || 310;
         if (e.touches.length === 2) {
-          dragging = false;
-          pinching = true;
-          moved = true;
+          dragging = false; pinching = true; moved = true;
           pDist = dist(e.touches[0], e.touches[1]) || 1;
-          pScale = state.mapView.scale;
+          pZoom = state.mapView.zoom;
           const m = mid(e.touches[0], e.touches[1], rect);
-          pMidX = m.x; pMidY = m.y;
-          pOrigX = state.mapView.x; pOrigY = state.mapView.y;
+          const c0 = mapProject(state.mapView.lat, state.mapView.lng, pZoom);
+          pGeoMid = mapUnproject(c0.x + (m.x - vw / 2), c0.y + (m.y - vh / 2), pZoom);
         } else if (e.touches.length === 1) {
-          pinching = false;
-          dragging = true;
-          moved = false;
-          startX = e.touches[0].clientX;
-          startY = e.touches[0].clientY;
-          origX = state.mapView.x;
-          origY = state.mapView.y;
+          pinching = false; dragging = true; moved = false;
+          startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+          origZ = state.mapView.zoom;
+          origCenterPx = mapProject(state.mapView.lat, state.mapView.lng, origZ);
         }
       };
 
@@ -2842,31 +2965,25 @@
         e.stopPropagation();
         if (e.cancelable) e.preventDefault();
         const rect = vp.getBoundingClientRect();
-        if (pinching && e.touches.length === 2) {
-          const curDist = dist(e.touches[0], e.touches[1]);
-          const nextScale = Math.max(1, Math.min(4, pScale * (curDist / pDist)));
+        const vw = vp.clientWidth || 360, vh = vp.clientHeight || 310;
+        if (pinching && e.touches.length === 2 && pGeoMid) {
+          const curDist = dist(e.touches[0], e.touches[1]) || 1;
+          const nextZ = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, pZoom + Math.log2(curDist / pDist)));
           const m = mid(e.touches[0], e.touches[1], rect);
-          const ratio = nextScale / pScale;
-          state.mapView.scale = nextScale;
-          state.mapView.x = m.x - (pMidX - pOrigX) * ratio;
-          state.mapView.y = m.y - (pMidY - pOrigY) * ratio;
-          applyMapTransform(false);
-        } else if (dragging && e.touches.length === 1) {
+          const fm = mapProject(pGeoMid.lat, pGeoMid.lng, nextZ);
+          const nextCenter = mapUnproject(fm.x - (m.x - vw / 2), fm.y - (m.y - vh / 2), nextZ);
+          state.mapView.lat = nextCenter.lat;
+          state.mapView.lng = nextCenter.lng;
+          state.mapView.zoom = nextZ;
+          updateWorldMapDOM();
+        } else if (dragging && e.touches.length === 1 && origCenterPx) {
           const dx = e.touches[0].clientX - startX;
           const dy = e.touches[0].clientY - startY;
-          if (Math.hypot(dx, dy) > 6) moved = true;
-          if (state.mapView.scale > 1.01) {
-            state.mapView.x = origX + dx;
-            state.mapView.y = origY + dy;
-            applyMapTransform(false);
-          } else if (moved) {
-            // Subtle rubber-band feedback at 1x
-            const stage = document.getElementById('map-stage');
-            if (stage) {
-              stage.style.transition = 'none';
-              stage.style.transform = `translate3d(${(dx * 0.16).toFixed(1)}px, ${(dy * 0.16).toFixed(1)}px, 0) scale(1)`;
-            }
-          }
+          if (Math.hypot(dx, dy) > 5) moved = true;
+          const nextCenter = mapUnproject(origCenterPx.x - dx, origCenterPx.y - dy, origZ);
+          state.mapView.lat = nextCenter.lat;
+          state.mapView.lng = nextCenter.lng;
+          updateWorldMapDOM();
         }
       };
 
@@ -2879,7 +2996,6 @@
         if (dragging && e.touches.length === 0) {
           dragging = false;
           if (moved) {
-            applyMapTransform(true);
             suppressPinClick = true;
             setTimeout(() => { suppressPinClick = false; }, 140);
           } else if (!e.target.closest('.map-pin')) {
@@ -2887,8 +3003,7 @@
             if (now - lastTapTime < 300) {
               const rect = vp.getBoundingClientRect();
               const t = e.changedTouches[0];
-              const targetScale = state.mapView.scale >= 2.0 ? 1 : 2.2;
-              zoomMapAt(targetScale, t.clientX - rect.left, t.clientY - rect.top, true);
+              zoomMapAt(state.mapView.zoom + 1.4, t.clientX - rect.left, t.clientY - rect.top, true);
               lastTapTime = 0;
             } else {
               lastTapTime = now;
@@ -2899,22 +3014,22 @@
 
       const onMouseDown = (e) => {
         if (e.button !== 0 || e.target.closest('#map-reset-btn') || e.target.closest('[onclick^="zoomMapBy"]')) return;
-        dragging = true;
-        moved = false;
+        if (_mapAnimRaf) { cancelAnimationFrame(_mapAnimRaf); _mapAnimRaf = 0; }
+        dragging = true; moved = false;
         vp.style.cursor = 'grabbing';
         startX = e.clientX; startY = e.clientY;
-        origX = state.mapView.x; origY = state.mapView.y;
+        origZ = state.mapView.zoom;
+        origCenterPx = mapProject(state.mapView.lat, state.mapView.lng, origZ);
       };
       const onWinMouseMove = (e) => {
-        if (!dragging) return;
+        if (!dragging || !origCenterPx) return;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         if (Math.hypot(dx, dy) > 5) moved = true;
-        if (state.mapView.scale > 1.01) {
-          state.mapView.x = origX + dx;
-          state.mapView.y = origY + dy;
-          applyMapTransform(false);
-        }
+        const nextCenter = mapUnproject(origCenterPx.x - dx, origCenterPx.y - dy, origZ);
+        state.mapView.lat = nextCenter.lat;
+        state.mapView.lng = nextCenter.lng;
+        updateWorldMapDOM();
       };
       const onWinMouseUp = () => {
         if (!dragging) return;
@@ -2928,14 +3043,13 @@
       const onWheel = (e) => {
         e.preventDefault();
         const rect = vp.getBoundingClientRect();
-        const factor = e.deltaY < 0 ? 1.18 : (1 / 1.18);
-        zoomMapAt(state.mapView.scale * factor, e.clientX - rect.left, e.clientY - rect.top, false);
+        const deltaZ = e.deltaY < 0 ? 0.45 : -0.45;
+        zoomMapAt(state.mapView.zoom + deltaZ, e.clientX - rect.left, e.clientY - rect.top, false);
       };
       const onDblClick = (e) => {
         if (e.target.closest('.map-pin') || e.target.closest('[onclick^="zoomMapBy"]') || e.target.closest('#map-reset-btn')) return;
         const rect = vp.getBoundingClientRect();
-        const targetScale = state.mapView.scale >= 2.0 ? 1 : 2.2;
-        zoomMapAt(targetScale, e.clientX - rect.left, e.clientY - rect.top, true);
+        zoomMapAt(state.mapView.zoom + 1.4, e.clientX - rect.left, e.clientY - rect.top, true);
       };
       const onClickCapture = (e) => {
         if (suppressPinClick && e.target.closest('.map-pin')) { e.stopPropagation(); e.preventDefault(); }
@@ -2953,6 +3067,7 @@
       window.addEventListener('mouseup', onWinMouseUp);
 
       window._cleanupMapListeners = () => {
+        if (_mapAnimRaf) { cancelAnimationFrame(_mapAnimRaf); _mapAnimRaf = 0; }
         window.removeEventListener('mousemove', onWinMouseMove);
         window.removeEventListener('mouseup', onWinMouseUp);
       };
@@ -5493,134 +5608,112 @@
     }
 
     const proPlanName = () => state.proPlan === 'yearly' ? tr('已啟用年度方案') : tr('已啟用終身版');
+    let _pwSlide = 0;
+    function setPaywallSlide(idx) {
+      _pwSlide = ((idx % 4) + 4) % 4;
+      const track = document.getElementById('pw-hero-track');
+      if (track) track.scrollTo({ left: _pwSlide * track.clientWidth, behavior: 'smooth' });
+      document.querySelectorAll('.pw-dot').forEach((d, i) => {
+        const on = i === _pwSlide;
+        d.style.width = on ? '20px' : '6px';
+        d.style.opacity = on ? '1' : '0.32';
+        d.style.background = on ? ph().gold : ph().muted;
+      });
+    }
+    function syncPaywallDot(el) {
+      if (!el || !el.clientWidth) return;
+      const idx = Math.round(el.scrollLeft / el.clientWidth);
+      if (idx === _pwSlide) return;
+      _pwSlide = Math.max(0, Math.min(3, idx));
+      document.querySelectorAll('.pw-dot').forEach((d, i) => {
+        const on = i === _pwSlide;
+        d.style.width = on ? '20px' : '6px';
+        d.style.opacity = on ? '1' : '0.32';
+        d.style.background = on ? ph().gold : ph().muted;
+      });
+    }
+
     function openPaywall() {
       const c = ph();
       const dark = state.theme === 'dark';
       const isLife = state.paywallPlan === 'lifetime';
-      const cardGlow = dark ? 'rgba(201,140,109,0.14)' : 'rgba(181,120,90,0.09)';
+      const copperBright = dark ? '#EA9F78' : '#B5785A';
+      const cardGlow = dark ? 'rgba(201,140,109,0.16)' : 'rgba(181,120,90,0.10)';
       const heroGlow = dark
         ? 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(201,140,109,0.22) 0%, transparent 72%)'
-        : 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(181,120,90,0.16) 0%, transparent 72%)';
+        : 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(181,120,90,0.15) 0%, transparent 72%)';
+      const stageBg = dark ? 'linear-gradient(145deg,#13161D,#222733)' : 'linear-gradient(145deg,#E2E5EC,#F4F5F8)';
 
-      const showcaseCards = [
+      const slides = [
         {
-          title: tr('影像文字秒搜'),
-          sub: tr('拍下銘牌、型錄，輸入型號直接找到'),
-          accent: '#C98C6D',
+          title: tr('拍下銘牌就能直接搜'),
+          sub: tr('100% 離線辨識，不上傳雲端'),
           visual: `
-            <div style="height:86px; border-radius:12px; position:relative; overflow:hidden; background:${dark?'#111317':'#E2E4E9'}; border:1px solid ${c.border}; padding:8px; display:flex; flex-direction:column; justify-content:space-between;">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 8px; border-radius:8px; background:${dark?'rgba(24,26,32,0.92)':'rgba(255,255,255,0.92)'}; border:1px solid rgba(181,120,90,0.45); font-size:10px;">
-                <span style="display:inline-flex; align-items:center; gap:4px; font-weight:700; color:${c.text};">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="${c.gold}" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <div style="height:142px; border-radius:14px; background:${stageBg}; border:1px solid ${c.border}; padding:12px; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:10px; background:${dark?'rgba(14,16,20,0.9)':'rgba(255,255,255,0.94)'}; border:1px solid rgba(181,120,90,0.5); font-size:11px;">
+                <span style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:${c.text};">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${copperBright}" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                   Planmeca
                 </span>
-                <span class="mono" style="font-size:9.5px; color:${c.gold}; font-weight:700;">${tr('3 張符合')}</span>
+                <span class="mono" style="font-size:10px; color:${copperBright}; font-weight:700;">${tr('3 張符合')}</span>
               </div>
-              <div style="display:flex; align-items:center; gap:7px;">
-                <div style="width:42px; height:42px; border-radius:8px; overflow:hidden; position:relative; flex-shrink:0; border:1px solid ${c.border};">
+              <div style="display:flex; align-items:center; gap:11px;">
+                <div style="width:66px; height:66px; border-radius:11px; overflow:hidden; position:relative; flex-shrink:0; border:1px solid ${c.border};">
                   ${renderArtSVG('scanner_shot')}
-                  <div style="position:absolute; inset:10px 6px 14px; border:1.5px solid #E8A27E; border-radius:3px; background:rgba(232,162,126,0.22);"></div>
+                  <div style="position:absolute; inset:16px 8px 20px; border:2px solid #EA9F78; border-radius:4px; background:rgba(234,159,120,0.22);"></div>
                 </div>
                 <div style="min-width:0; flex:1;">
-                  <div class="mono" style="display:inline-block; padding:2px 6px; border-radius:5px; font-size:9.5px; font-weight:700; background:rgba(181,120,90,0.18); color:${c.gold};">OCR · Planmeca</div>
-                  <div class="mono" style="font-size:9.5px; color:${c.muted}; margin-top:3px;">SN: TW884920 · 220V</div>
+                  <div class="mono" style="display:inline-block; padding:2.5px 7px; border-radius:6px; font-size:10px; font-weight:700; background:rgba(181,120,90,0.2); color:${copperBright};">OCR · Planmeca</div>
+                  <div class="mono" style="font-size:10.5px; color:${c.muted}; margin-top:5px;">SN: TW884920 · 220V</div>
                 </div>
               </div>
             </div>`
         },
         {
           title: tr('地圖找診所案場'),
-          sub: tr('點開地圖，各地點拍的照片一目瞭然'),
-          accent: '#5C7D99',
+          sub: tr('點開地圖，案場照片一目瞭然'),
           visual: `
-            <div style="height:86px; border-radius:12px; position:relative; overflow:hidden; background:${dark?'#151920':'#DCE2E8'}; border:1px solid ${c.border};">
-              <svg viewBox="0 0 220 86" style="width:100%; height:100%; display:block;">
-                <path d="M0 30 Q90 20 220 34" stroke="${dark?'#242C36':'#C6D2DC'}" stroke-width="10" fill="none"/>
-                <path d="M35 0 V86 M110 0 V86 M175 0 V86 M0 60 H220" stroke="${dark?'#20242C':'#F5F6F8'}" stroke-width="3"/>
-                <path d="M46 54 Q108 32 168 28" stroke="#C98C6D" stroke-width="1.8" stroke-dasharray="3 3" fill="none" opacity="0.8"/>
+            <div style="height:142px; border-radius:14px; position:relative; overflow:hidden; background:${dark?'#151920':'#DCE2E8'}; border:1px solid ${c.border};">
+              <svg viewBox="0 0 300 142" style="width:100%; height:100%; display:block;">
+                <path d="M0 44 Q120 26 300 50" stroke="${dark?'#242C36':'#C6D2DC'}" stroke-width="14" fill="none"/>
+                <path d="M52 0 V142 M148 0 V142 M238 0 V142 M0 96 H300" stroke="${dark?'#20242C':'#F5F6F8'}" stroke-width="4"/>
+                <path d="M62 84 Q146 44 232 36" stroke="#C98C6D" stroke-width="2" stroke-dasharray="4 4" fill="none" opacity="0.85"/>
               </svg>
-              <span style="position:absolute; left:14px; top:42px; padding:2.5px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 4px 10px rgba(0,0,0,0.25);">📍 ${tr('大安 8')}</span>
-              <span style="position:absolute; left:92px; top:16px; padding:2.5px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:${dark?'#2B303A':'#111113'}; color:#fff; box-shadow:0 4px 10px rgba(0,0,0,0.2);">📍 ${tr('信義 5')}</span>
-              <span style="position:absolute; right:10px; top:44px; padding:2.5px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:#5C7D99; color:#fff; box-shadow:0 4px 10px rgba(0,0,0,0.2);">📍 ${tr('南港 4')}</span>
+              <span style="position:absolute; left:24px; top:68px; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 6px 14px rgba(0,0,0,0.28);">📍 ${tr('大安 8')}</span>
+              <span style="position:absolute; left:126px; top:26px; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; background:${dark?'#2B303A':'#111113'}; color:#fff; box-shadow:0 6px 14px rgba(0,0,0,0.24);">📍 ${tr('信義 5')}</span>
+              <span style="position:absolute; right:18px; top:76px; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; background:#5C7D99; color:#fff; box-shadow:0 6px 14px rgba(0,0,0,0.24);">📍 ${tr('南港 4')}</span>
             </div>`
         },
         {
           title: tr('標示與隱私遮蔽'),
-          sub: tr('紅框標記重點、馬賽克保護個資，原圖不損'),
-          accent: '#8B6B8A',
+          sub: tr('原圖無損保留，隨時可復原'),
           visual: `
-            <div style="height:86px; border-radius:12px; position:relative; overflow:hidden; border:1px solid ${c.border};">
+            <div style="height:142px; border-radius:14px; position:relative; overflow:hidden; border:1px solid ${c.border};">
               ${renderArtSVG('clinic_room')}
-              <div style="position:absolute; top:11px; left:14px; width:74px; height:36px; border:2px solid #EF4444; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.3);">
-                <span style="position:absolute; top:-9px; left:4px; padding:0.5px 5px; border-radius:4px; background:#EF4444; color:#fff; font-size:8.5px; font-weight:700;">220V</span>
+              <div style="position:absolute; top:18px; left:22px; width:104px; height:52px; border:2.2px solid #EF4444; border-radius:8px; box-shadow:0 3px 10px rgba(0,0,0,0.3);">
+                <span style="position:absolute; top:-10px; left:6px; padding:1px 6px; border-radius:4px; background:#EF4444; color:#fff; font-size:9.5px; font-weight:700;">220V</span>
               </div>
-              <div class="mosaic-blur" style="position:absolute; bottom:8px; left:12px; right:12px; height:22px; border-radius:6px; border:1px solid rgba(255,255,255,0.45); display:flex; align-items:center; justify-content:center;">
-                <span style="padding:1px 7px; border-radius:999px; background:rgba(17,17,19,0.72); color:#fff; font-size:9px; font-weight:600;">🔒 ${tr('已遮蔽個資')}</span>
+              <div class="mosaic-blur" style="position:absolute; bottom:12px; left:16px; right:16px; height:32px; border-radius:8px; border:1px solid rgba(255,255,255,0.45); display:flex; align-items:center; justify-content:center;">
+                <span style="padding:2px 10px; border-radius:999px; background:rgba(17,17,19,0.75); color:#fff; font-size:10.5px; font-weight:600;">🔒 ${tr('已遮蔽個資')}</span>
               </div>
             </div>`
         },
         {
           title: tr('多層夾＋空間整理'),
-          sub: tr('無限子資料夾與相似照清理，手機永不爆容量'),
-          accent: '#5F7464',
+          sub: tr('無限子資料夾與相似照清理'),
           visual: `
-            <div style="height:86px; border-radius:12px; background:${dark?'#14161A':'#E6E8EC'}; border:1px solid ${c.border}; padding:9px 10px; display:flex; flex-direction:column; justify-content:space-between;">
-              <div style="display:flex; align-items:center; gap:6px; font-size:10px; font-weight:600; color:${c.text};">
-                <span style="padding:2px 7px; border-radius:6px; background:${c.surface}; border:1px solid ${c.border};">📁 ${tr('大安牙醫 › 場勘')}</span>
+            <div style="height:142px; border-radius:14px; background:${stageBg}; border:1px solid ${c.border}; padding:14px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; align-items:center; gap:7px; font-size:11.5px; font-weight:600; color:${c.text};">
+                <span style="padding:5px 10px; border-radius:8px; background:${c.surface}; border:1px solid ${c.border};">📁 ${tr('大安牙醫 › 場勘')}</span>
               </div>
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; border-radius:9px; background:${c.surface}; border:1px solid ${c.border};">
-                <div style="display:flex; align-items:center; gap:4px;">
-                  <span style="width:20px; height:20px; border-radius:5px; overflow:hidden; display:inline-block;">${renderArtSVG('installed')}</span>
-                  <span style="width:20px; height:20px; border-radius:5px; overflow:hidden; display:inline-block; opacity:0.55;">${renderArtSVG('installed')}</span>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:11px; background:${c.surface}; border:1px solid ${c.border};">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="width:32px; height:32px; border-radius:7px; overflow:hidden; display:inline-block;">${renderArtSVG('installed')}</span>
+                  <span style="width:32px; height:32px; border-radius:7px; overflow:hidden; display:inline-block; opacity:0.5;">${renderArtSVG('installed')}</span>
                 </div>
-                <span class="mono" style="padding:2.5px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:rgba(95,116,100,0.18); color:${dark?'#9BC4A4':'#47604D'};">✨ ${tr('釋放 418 MB')}</span>
+                <span class="mono" style="padding:4px 10px; border-radius:999px; font-size:10.5px; font-weight:700; background:rgba(95,116,100,0.2); color:${dark?'#9BC4A4':'#47604D'};">✨ ${tr('釋放 418 MB')}</span>
               </div>
             </div>`
-        }
-      ];
-
-      const perks = [
-        {
-          title: tr('多層資料夾'),
-          sub: tr('無限層級與自訂封面'),
-          color: '#B5785A',
-          bg: 'rgba(181,120,90,0.15)',
-          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
-        },
-        {
-          title: tr('影像文字搜尋'),
-          sub: tr('銘牌型號離線秒搜'),
-          color: '#5C7D99',
-          bg: 'rgba(92,125,153,0.16)',
-          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`
-        },
-        {
-          title: tr('地圖檢視'),
-          sub: tr('依地點快速找案場'),
-          color: '#5F7464',
-          bg: 'rgba(95,116,100,0.16)',
-          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>`
-        },
-        {
-          title: tr('標示與馬賽克'),
-          sub: tr('畫筆紅框、原圖無損'),
-          color: '#8B6B8A',
-          bg: 'rgba(139,107,138,0.16)',
-          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`
-        },
-        {
-          title: tr('智慧空間整理'),
-          sub: tr('相似連拍與大型影片'),
-          color: '#B5785A',
-          bg: 'rgba(181,120,90,0.15)',
-          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/></svg>`
-        },
-        {
-          title: tr('壓縮與 ZIP 匯出'),
-          sub: tr('省空間、整夾打包帶走'),
-          color: '#5C7D99',
-          bg: 'rgba(92,125,153,0.16)',
-          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`
         }
       ];
 
@@ -5628,102 +5721,93 @@
         <div style="flex:1; display:flex; flex-direction:column; background:${c.bg}; color:${c.text}; position:relative; min-height:0; overflow:hidden;">
           <div style="position:absolute; inset:0 0 auto 0; height:240px; background:${heroGlow}; pointer-events:none;"></div>
 
-          <!-- Scrollable Hero + Visual Showcase + Bento Grid -->
-          <div class="no-scrollbar" style="flex:1; overflow-y:auto; padding:calc(var(--safe-top) + 10px) 16px 14px; display:flex; flex-direction:column; gap:14px; position:relative; z-index:2;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div style="display:inline-flex; align-items:center; gap:7px; padding:4px 11px 4px 8px; border-radius:999px; background:${dark?'rgba(201,140,109,0.16)':'rgba(181,120,90,0.14)'}; border:1px solid rgba(181,120,90,0.34);">
-                <span style="width:6.5px; height:6.5px; border-radius:999px; background:${c.gold};"></span>
-                <span class="mono" style="font-size:10.5px; font-weight:700; letter-spacing:0.08em; color:${c.gold};">PRO</span>
+          <!-- PW 01: Clean Single-Focus Hero Carousel + Side-by-Side Pricing -->
+          <div class="no-scrollbar" style="flex:1; overflow-y:auto; padding:calc(var(--safe-top) + 12px) 18px 18px; display:flex; flex-direction:column; gap:16px; position:relative; z-index:2;">
+            <div style="flex-shrink:0; display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:inline-flex; align-items:center; gap:8px;">
+                ${renderBrandIconSVG(26, dark)}
+                <span style="font-size:13px; font-weight:700; letter-spacing:-0.01em; color:${copperBright};">Shotfile Pro</span>
               </div>
               <button onclick="closeSheet()" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">✕</button>
             </div>
 
-            <div style="display:flex; align-items:center; gap:12px;">
-              ${renderBrandIconSVG(44, dark)}
-              <div style="min-width:0;">
-                <h2 style="font-size:24px; font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.12;">Shotfile Pro</h2>
-                <p style="font-size:12.5px; color:${c.muted}; margin:4px 0 0; line-height:1.4;">${tr('工作影像再多，三秒精準定位。')}</p>
+            <div style="flex-shrink:0; text-align:center; padding:4px 0 2px;">
+              <h2 style="font-size:24px; font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.2;">${tr('三秒找到任何工作照')}</h2>
+              <p style="font-size:12.5px; color:${c.muted}; margin:6px 0 0; line-height:1.45;">${tr('離線文字搜尋 · 地圖 · 標示 · 空間清理')}</p>
+            </div>
+
+            <!-- ONE Focused Interactive Hero Carousel (zero clutter!) -->
+            <div style="flex-shrink:0; border-radius:20px; background:${c.surface}; border:1px solid ${c.border}; padding:14px 14px 12px; display:flex; flex-direction:column; gap:12px; box-shadow:0 10px 28px rgba(0,0,0,${dark?0.28:0.06});">
+              <div id="pw-hero-track" class="no-scrollbar" onscroll="syncPaywallDot(this)" style="display:flex; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; gap:12px;">
+                ${slides.map((sl, i) => `
+                  <div onclick="setPaywallSlide(${(i + 1) % slides.length})" style="min-width:100%; scroll-snap-align:center; display:flex; flex-direction:column; gap:10px; cursor:pointer;">
+                    ${sl.visual}
+                    <div style="text-align:center; padding:0 4px;">
+                      <div style="font-size:14px; font-weight:700; letter-spacing:-0.01em;">${sl.title}</div>
+                      <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${sl.sub}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <div style="display:flex; justify-content:center; align-items:center; gap:6px; padding-top:2px;">
+                ${slides.map((_, i) => `
+                  <button class="pw-dot" onclick="setPaywallSlide(${i})" aria-label="Slide ${i + 1}" style="height:6px; width:${i === _pwSlide ? '20px' : '6px'}; border-radius:999px; background:${i === _pwSlide ? c.gold : c.muted}; opacity:${i === _pwSlide ? '1' : '0.32'}; transition:all .2s;"></button>
+                `).join('')}
               </div>
             </div>
 
-            <!-- Horizontal Visual Feature Showcase Carousel -->
-            <div class="no-scrollbar" style="flex-shrink:0; display:flex; gap:10px; overflow-x:auto; margin:0 -16px; padding:2px 16px 4px;">
-              ${showcaseCards.map(sc => `
-                <div style="width:228px; flex-shrink:0; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; padding:10px; display:flex; flex-direction:column; gap:8px; box-shadow:0 8px 22px rgba(0,0,0,${dark?0.24:0.06});">
-                  ${sc.visual}
-                  <div style="padding:0 2px;">
-                    <div style="font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:5px;">
-                      <span style="width:6px; height:6px; border-radius:999px; background:${sc.accent}; flex-shrink:0;"></span>
-                      <span class="truncate">${sc.title}</span>
-                    </div>
-                    <div style="font-size:11px; color:${c.muted}; margin-top:2px; line-height:1.35;">${sc.sub}</div>
-                  </div>
+            <!-- Side-by-Side Pricing Cards (PW 01 Clean Split) -->
+            ${state.isPro ? '' : `
+            <div style="flex-shrink:0; display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:6px;">
+              <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="text-align:left; padding:14px 13px 13px; border-radius:18px; background:${isLife ? cardGlow : c.surface}; border:2px solid ${isLife ? c.gold : c.border}; position:relative; display:flex; flex-direction:column; justify-content:space-between; transition:all .15s;">
+                <span style="position:absolute; top:-10px; left:11px; padding:2px 8px; border-radius:999px; font-size:9.5px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 3px 10px rgba(181,120,90,0.35);">${tr('早鳥省 NT$200')}</span>
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
+                  <span style="font-size:13.5px; font-weight:700;">${tr('終身買斷')}</span>
+                  <span style="width:17px; height:17px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; background:${isLife ? c.gold : 'transparent'}; color:#fff; border:1.6px solid ${isLife ? c.gold : c.muted};">${isLife ? '✓' : ''}</span>
                 </div>
-              `).join('')}
-            </div>
-
-            <!-- 2x3 Visual Bento Grid -->
-            <div class="grid-2" style="gap:8px;">
-              ${perks.map(pk => `
-                <div style="padding:10px 11px; border-radius:15px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:flex-start; gap:9px;">
-                  <div style="width:28px; height:28px; border-radius:9px; background:${pk.bg}; color:${pk.color}; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px;">
-                    ${pk.icon}
-                  </div>
-                  <div style="min-width:0;">
-                    <div class="truncate" style="font-size:12px; font-weight:700; line-height:1.25;">${pk.title}</div>
-                    <div style="font-size:10.5px; color:${c.muted}; margin-top:2px; line-height:1.3;">${pk.sub}</div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-
-            <!-- Pricing Plans (not for someone who already paid) -->
-            ${state.isPro ? '' : `<div style="display:flex; flex-direction:column; gap:9px; padding-top:2px;">
-              <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="width:100%; text-align:left; padding:13px 14px; border-radius:18px; background:${isLife ? cardGlow : c.surface}; border:2px solid ${isLife ? c.gold : c.border}; position:relative; transition:all .15s;">
-                <span style="position:absolute; top:-10px; right:12px; padding:2.5px 9px; border-radius:999px; font-size:10px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 3px 10px rgba(181,120,90,0.35);">${tr('早鳥優惠 · 省 NT$200')}</span>
-                <div style="display:flex; align-items:center; gap:10px;">
-                  <span style="width:20px; height:20px; border-radius:999px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; background:${isLife ? c.gold : 'transparent'}; color:#fff; border:1.8px solid ${isLife ? c.gold : c.muted};">${isLife ? '✓' : ''}</span>
-                  <div style="flex:1; min-width:0;">
-                    <div style="font-size:14px; font-weight:700;">${tr('終身版')}</div>
-                    <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${tr('一次付費，永久使用，免月費')}</div>
-                  </div>
-                  <div style="text-align:right; flex-shrink:0;">
-                    <div class="mono" style="font-size:17px; font-weight:800; color:${isLife ? c.gold : c.text};">NT$490</div>
-                    <div class="mono" style="font-size:10.5px; color:${c.muted}; text-decoration:line-through;">NT$690</div>
-                  </div>
+                <div style="margin-top:10px;">
+                  <div class="mono" style="font-size:20px; font-weight:800; color:${isLife ? copperBright : c.text}; line-height:1.1;">NT$490</div>
+                  <div class="mono" style="font-size:10.5px; color:${c.muted}; text-decoration:line-through; margin-top:3px;">${tr('原價 NT$690')}</div>
+                  <div style="font-size:10.5px; color:${c.muted}; margin-top:4px;">${tr('一次付費永久使用')}</div>
                 </div>
               </button>
 
-              <button onclick="state.paywallPlan='yearly'; openPaywall();" style="width:100%; text-align:left; padding:12px 14px; border-radius:18px; background:${!isLife ? cardGlow : c.surface}; border:2px solid ${!isLife ? c.gold : c.border}; transition:all .15s;">
-                <div style="display:flex; align-items:center; gap:10px;">
-                  <span style="width:20px; height:20px; border-radius:999px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; background:${!isLife ? c.gold : 'transparent'}; color:#fff; border:1.8px solid ${!isLife ? c.gold : c.muted};">${!isLife ? '✓' : ''}</span>
-                  <div style="flex:1; min-width:0;">
-                    <div style="font-size:14px; font-weight:700;">${tr('年度方案')}</div>
-                    <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${tr('含 7 天免費試用 · 月均 NT$24')}</div>
-                  </div>
-                  <div class="mono" style="font-size:15.5px; font-weight:700; flex-shrink:0;">NT$290 <span style="font-size:10.5px; font-weight:400; color:${c.muted};">${tr('/ 年')}</span></div>
+              <button onclick="state.paywallPlan='yearly'; openPaywall();" style="text-align:left; padding:14px 13px 13px; border-radius:18px; background:${!isLife ? cardGlow : c.surface}; border:2px solid ${!isLife ? c.gold : c.border}; display:flex; flex-direction:column; justify-content:space-between; transition:all .15s;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
+                  <span style="font-size:13.5px; font-weight:700;">${tr('年度方案')}</span>
+                  <span style="width:17px; height:17px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; background:${!isLife ? c.gold : 'transparent'}; color:#fff; border:1.6px solid ${!isLife ? c.gold : c.muted};">${!isLife ? '✓' : ''}</span>
+                </div>
+                <div style="margin-top:10px;">
+                  <div class="mono" style="font-size:19px; font-weight:800; color:${!isLife ? copperBright : c.text}; line-height:1.1;">NT$290<span style="font-size:11px; font-weight:500; color:${c.muted};">${tr('/年')}</span></div>
+                  <div style="font-size:10.5px; color:${c.muted}; margin-top:6px;">${tr('含 7 天免費試用')}</div>
+                  <div style="font-size:10.5px; color:${c.muted}; margin-top:3px;">${tr('含 7 天免費試用 · 月均 NT$24').split('·')[1]?.trim() || ''}</div>
                 </div>
               </button>
             </div>`}
-          </div>
 
-          <!-- Anchored Bottom Conversion Dock -->
-          <div style="padding:10px 16px 26px; background:${c.bg}; border-top:1px solid ${c.border}; display:flex; flex-direction:column; gap:8px; position:relative; z-index:3;">
-            <div style="display:flex; align-items:center; justify-content:center; gap:12px; font-size:10.5px; color:${c.muted}; font-weight:500;">
+            <div style="flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:10px; font-size:11px; color:${c.muted}; padding:2px 0 4px;">
               <span>🔒 ${tr('離線本機')}</span>
               <span>·</span>
               <span>🚫 ${tr('零廣告免帳號')}</span>
               <span>·</span>
               <span>⚡ ${state.isPro ? tr('已解鎖全部功能') : tr('立即解鎖全部功能')}</span>
             </div>
+          </div>
+
+          <!-- Anchored Bottom CTA Dock -->
+          <div style="flex-shrink:0; padding:10px 18px 26px; background:${c.bg}; border-top:1px solid ${c.border}; display:flex; flex-direction:column; gap:8px; position:relative; z-index:3;">
             ${state.isPro ? `<div style="padding:14px; border-radius:16px; text-align:center; font-size:14px; font-weight:700; border:1px solid ${c.border};">✓ ${proPlanName()}</div>` : `
-            <button onclick="state.isPro=true; state.proPlan=state.paywallPlan; closeSheet(); showToast('已解鎖 Shotfile Pro'); render();" style="width:100%; padding:14px; border-radius:16px; font-size:14px; font-weight:700; background:linear-gradient(135deg, #C98C6D 0%, #A96B4D 100%); color:#FFFFFF; box-shadow:0 8px 22px rgba(181,120,90,0.38);">
+            <button onclick="state.isPro=true; state.proPlan=state.paywallPlan; closeSheet(); showToast('已解鎖 Shotfile Pro'); render();" style="width:100%; padding:14px; border-radius:16px; font-size:14.5px; font-weight:700; background:linear-gradient(135deg, #D29474 0%, #A96B4D 100%); color:#FFFFFF; box-shadow:0 8px 22px rgba(181,120,90,0.38);">
               ${isLife ? tr('以 NT$490 永久解鎖') : tr('開始 7 天免費試用')}
             </button>`}
             <div style="text-align:center; font-size:11px; color:${c.muted};">${tr('恢復購買 · 隱私權政策')}</div>
           </div>
         </div>
       `);
+      setTimeout(() => {
+        const track = document.getElementById('pw-hero-track');
+        if (track && _pwSlide > 0) track.scrollLeft = _pwSlide * track.clientWidth;
+      }, 0);
     }
 
     function openOnboarding() {
