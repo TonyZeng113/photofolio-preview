@@ -474,6 +474,15 @@ const results = [];
     await drag(p, [6, 400], [300, 400]); const back = await p.evaluate(() => document.getElementById('modal-layer').classList.contains('hidden'));
     const [c, l, r] = mid.q; return { ok: near(c, -75, 16) /* moved 100, less the few pixels before a swipe is recognised */ && c - l === 390 && r - c === 390 && mid.hidden && right.viewer && right.del && quick === ids[3] && back, info: JSON.stringify({ mid, right, quick: ids.indexOf(quick), back }) };
   });
+  T('starred photos have their own place, and a new star shows up there', async p => {
+    const card = () => p.locator('#open-starred .mono').innerText(), tiles = () => p.locator('.photo-tile').evaluateAll(l => l.map(e => e.dataset.photoId));
+    await p.tap('#tab-folders'); const before = +(await card()); await p.tap('#open-starred'); const first = await tiles(), title = await p.locator('.header-row .h1-title').innerText(), locked = await p.evaluate(ids => ids.some(id => isPhotoHiddenByLock(photos.find(x => x.id === id))), first);
+    await p.tap('.header-row [aria-label="Back"]'); const back = await p.evaluate(() => state.tab); await p.evaluate(() => { switchTab('library'); openPhotoDetail('p6'); }); await p.tap('#modal-layer [aria-label="Star"]'); await p.tap('#modal-layer [aria-label="Back"]');
+    await p.tap('#tab-folders'); const after = +(await card()); await p.tap('#open-starred'); const added = (await tiles()).includes('p6') && await p.locator('[data-photo-id="p6"] [data-star]').count() === 1;
+    await p.tap(tile('p6')); await p.tap('#modal-layer [aria-label="Star"]'); const beside = await p.evaluate(() => { const s = document.querySelector('[data-stage]').dataset; return [s.prev, s.next].filter(Boolean).every(id => photos.find(x => x.id === id).starred) && !!(s.prev || s.next); }); await p.tap('#modal-layer [aria-label="Back"]'); const gone = !(await tiles()).includes('p6');
+    await p.evaluate(() => { photos.forEach(x => { x.starred = false; }); render(); }); const empty = (await p.locator('#screen-content').innerText()).includes('還沒有加星號的照片');
+    return { ok: before === first.length && before > 0 && !locked && title === '已加星號' && back === 'folders' && after === before + 1 && added && beside && gone && empty, info: JSON.stringify({ before, shown: first.length, title, locked, back, after, added, beside, gone, empty }) };
+  });
   T('swipe back: every page with a back button', async p => {
     const at = () => p.evaluate(() => [state.tab, state.activeFolderId || state.mediaFilter, document.getElementById('modal-layer').classList.contains('hidden') ? '' : 'modal', document.querySelectorAll('.back-page, .back-dim').length || ''].filter(Boolean).join(':'));
     const from = async (go, x = 6) => { await p.evaluate(go); await drag(p, [x, 420], [x + 260, 430]); return at(); };
