@@ -804,74 +804,76 @@
 
       const showLogicPill = state.selectedTags.length >= 2;
       const tagStrip = `
-        <div style="padding:0 16px 12px; display:flex; align-items:center; gap:8px;">
-          ${showLogicPill ? `
-            <div style="flex-shrink:0; padding-right:8px; border-right:1px solid ${c.border};">
-              <button onclick="toggleTagMode()" style="padding:6px 11px; border-radius:999px; font-size:12px; font-weight:600; background:${c.gold}; color:#fff; display:inline-flex; align-items:center; gap:4px;">
-                <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
-                <span style="opacity:0.85;">· ${filtered.length}</span>
+        <div class="no-scrollbar" style="padding:0 16px 12px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
+          ${allTags.map(tg => {
+            const isSel = state.selectedTags.includes(tg.id);
+            const dim = !isSel && state.selectedTags.length >= 1 && state.tagMode === 'AND' && tagIntersectionCount(tg.id) === 0;
+            return `
+              <button onclick="toggleTag('${tg.id}')" class="pill-btn"
+                style="background:${isSel ? c.accentBg : c.surface}; color:${isSel ? c.accentText : c.text}; border-color:${isSel ? 'transparent' : c.border}; opacity:${dim ? 0.35 : 1};">
+                #${state.lang === 'zh' ? tg.zh : tg.en}
               </button>
-            </div>
-          ` : ''}
-          <div class="no-scrollbar" style="flex:1; display:flex; align-items:center; gap:6px; overflow-x:auto;">
-            ${allTags.map(tg => {
-              const isSel = state.selectedTags.includes(tg.id);
-              const dim = !isSel && state.selectedTags.length >= 1 && state.tagMode === 'AND' && tagIntersectionCount(tg.id) === 0;
-              return `
-                <button onclick="toggleTag('${tg.id}')" class="pill-btn"
-                  style="background:${isSel ? c.accentBg : c.surface}; color:${isSel ? c.accentText : c.text}; border-color:${isSel ? 'transparent' : c.border}; opacity:${dim ? 0.35 : 1};">
-                  #${state.lang === 'zh' ? tg.zh : tg.en}
-                </button>
-              `;
-            }).join('')}
-          </div>
+            `;
+          }).join('')}
         </div>
       `;
 
-      const foldersHtml = (childFolders.length > 0 && state.selectedTags.length === 0 && state.mediaFilter === 'all') ? `
-        <div style="padding:0 16px 16px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+      const showFolderSection = state.selectedTags.length === 0 && state.mediaFilter === 'all';
+      const foldersHtml = showFolderSection ? `
+        <div style="padding:0 16px ${childFolders.length > 0 ? '16px' : '10px'};">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:${childFolders.length > 0 ? '8px' : '0'};">
             <span style="font-size:12px; font-weight:600; color:${c.muted};">${activeFolder ? t('subfolders') : t('folders')}</span>
-            <button onclick="openNewFolderModal()" style="font-size:12px; font-weight:500; color:${c.muted}; display:inline-flex; align-items:center; gap:5px;">
-              <span>＋ ${state.lang === 'zh' ? '新增' : 'New'}</span>
+            <button onclick="openNewFolderModal()" style="font-size:12px; font-weight:600; color:${c.text}; display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">
+              <span>＋ ${activeFolder ? (state.lang === 'zh' ? '新增子資料夾' : 'New Subfolder') : (state.lang === 'zh' ? '新增資料夾' : 'New Folder')}</span>
               ${activeFolder && !state.isPro ? `<span class="pro-tag">PRO</span>` : ''}
             </button>
           </div>
-          <div class="grid-2">
-            ${childFolders.map(f => {
-              const count = photos.filter(p => p.folderId === f.id || folders.some(sf => sf.parentId === f.id && p.folderId === sf.id)).length;
-              const cover = photos.find(p => p.id === f.coverId);
-              const isLockedNow = f.locked && !state.unlockedFolders[f.id];
-              const subLocked = f.parentId && !state.isPro;
-              return `
-                <button onclick="openFolder('${f.id}')" style="text-align:left; border-radius:16px; overflow:hidden; background:${c.surface}; border:1px solid ${c.border};">
-                  <div style="height:94px; position:relative; overflow:hidden; background:${c.surface2};">
-                    ${isLockedNow ? `
-                      <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:${c.muted};">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                        <span style="font-size:11px; font-weight:500;">Face ID</span>
-                      </div>
-                    ` : (cover ? renderArtSVG(cover.art) : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:${c.muted};">尚無照片</div>`)}
-                    ${subLocked ? `<span class="pro-tag" style="position:absolute; top:8px; right:8px;">PRO</span>` : ''}
-                  </div>
-                  <div style="padding:8px 11px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                    <span class="truncate" style="font-size:12.5px; font-weight:600; color:${c.text};">${state.lang === 'zh' ? f.name : f.nameEn}</span>
-                    <span style="font-size:12px; color:${c.muted}; flex-shrink:0;">${count}</span>
-                  </div>
-                </button>
-              `;
-            }).join('')}
-          </div>
+          ${childFolders.length > 0 ? `
+            <div class="grid-2">
+              ${childFolders.map(f => {
+                const count = photos.filter(p => p.folderId === f.id || folders.some(sf => sf.parentId === f.id && p.folderId === sf.id)).length;
+                const cover = photos.find(p => p.id === f.coverId);
+                const isLockedNow = f.locked && !state.unlockedFolders[f.id];
+                const subLocked = f.parentId && !state.isPro;
+                return `
+                  <button onclick="openFolder('${f.id}')" style="text-align:left; border-radius:16px; overflow:hidden; background:${c.surface}; border:1px solid ${c.border};">
+                    <div style="height:94px; position:relative; overflow:hidden; background:${c.surface2};">
+                      ${isLockedNow ? `
+                        <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:${c.muted};">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                          <span style="font-size:11px; font-weight:500;">Face ID</span>
+                        </div>
+                      ` : (cover ? renderArtSVG(cover.art) : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:${c.muted};">尚無照片</div>`)}
+                      ${subLocked ? `<span class="pro-tag" style="position:absolute; top:8px; right:8px;">PRO</span>` : ''}
+                    </div>
+                    <div style="padding:8px 11px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                      <span class="truncate" style="font-size:12.5px; font-weight:600; color:${c.text};">${state.lang === 'zh' ? f.name : f.nameEn}</span>
+                      <span style="font-size:12px; color:${c.muted}; flex-shrink:0;">${count}</span>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
         </div>
       ` : '';
 
       const gridHtml = `
         <div style="padding:0 16px 88px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:8px;">
             <span style="font-size:12px; font-weight:600; color:${c.muted};">
               ${state.mediaFilter !== 'all' ? t('f_' + (state.mediaFilter === 'uncategorized' ? 'uncat' : state.mediaFilter)) : t('all_photos')} · ${filtered.length}
             </span>
-            <button onclick="openImportModal()" style="font-size:12px; font-weight:600; color:${c.text};">＋ ${t('import_btn')}</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+              ${showLogicPill ? `
+                <button onclick="toggleTagMode()" style="font-size:12px; font-weight:600; color:${c.gold}; display:inline-flex; align-items:center; gap:3px; padding:3px 9px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">
+                  <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
+                  <span>⇅</span>
+                </button>
+              ` : `
+                <button onclick="openImportModal()" style="font-size:12px; font-weight:600; color:${c.text};">＋ ${t('import_btn')}</button>
+              `}
+            </div>
           </div>
           ${filtered.length === 0 ? `
             <div style="padding:44px 16px; text-align:center; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px;">
@@ -1546,50 +1548,117 @@
       const hasMosaic = !!state.markupMosaic[id];
       const prevId = idx > 0 ? photos[idx - 1].id : null;
       const nextId = idx < photos.length - 1 ? photos[idx + 1].id : null;
+      const folderObj = folders.find(f => f.id === p.folderId);
+      const folderLabel = folderObj ? (state.lang === 'zh' ? folderObj.name : folderObj.nameEn) : t('uncategorized');
+      const parts = p.date.split(' ');
+      const dateStr = parts[0] ? parts[0].replace(/^2026\//, '').replace('/', '月') + '日' : p.date;
+      const timeStr = parts[1] || '';
+      const glassPill = 'background:rgba(38,38,42,0.72); border:1px solid rgba(255,255,255,0.14); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);';
 
       openModal(`
         <div style="flex:1; display:flex; flex-direction:column; background:#000; color:#fff; position:relative;">
-          <div style="padding:48px 16px 12px; display:flex; align-items:center; justify-content:space-between; font-size:12.5px;">
-            <button onclick="closeModal(); switchTab('library');" style="padding:6px 12px; border-radius:999px; background:rgba(255,255,255,0.14); display:inline-flex; align-items:center; gap:4px;">
-              <span>‹</span><span>${t('tab_library')}</span>
+          <!-- iOS Liquid Glass Top Bar -->
+          <div style="padding:46px 14px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <!-- Left: Back Circle (< returns to Camera if opened from Camera, else Library) -->
+            <button onclick="closeModal()" aria-label="Back" style="width:40px; height:40px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
             </button>
-            <span class="truncate" style="font-weight:500; opacity:0.88; max-width:140px;">${state.lang === 'zh' ? p.title : p.titleEn}</span>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button onclick="openPhotoMoreMenu('${id}', ${fromCamera})" style="width:32px; height:32px; border-radius:999px; background:rgba(255,255,255,0.14); font-weight:700;">⋯</button>
-              ${fromCamera ? `<button onclick="closeModal()" style="padding:6px 10px; border-radius:999px; background:rgba(255,255,255,0.14); font-size:12px;">相機</button>` : ''}
+
+            <!-- Center: Date/Time + Quick Folder Pill (Like iPhone, evolved for Work!) -->
+            <button onclick="openQuickFolderPicker('${id}', ${fromCamera})" style="flex:1; max-width:196px; padding:6px 14px; border-radius:999px; ${glassPill} display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0;">
+              <span style="font-size:12.5px; font-weight:600; line-height:1.2;">${dateStr} <span style="font-weight:400; opacity:0.75;">${timeStr}</span></span>
+              <span class="truncate" style="font-size:10.5px; color:#E5C185; max-width:165px; margin-top:1px;">📁 ${folderLabel} ▾</span>
+            </button>
+
+            <!-- Right: All Albums Jump (Stacked Photos Icon) + More (...) -->
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              <button onclick="closeModal(); switchTab('library');" aria-label="All Albums" title="${t('tab_library')}" style="width:40px; height:40px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center;">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="12" rx="2.5"/><path d="M7 7V5.5A2.5 2.5 0 0 1 9.5 3h9A2.5 2.5 0 0 1 21 5.5v9A2.5 2.5 0 0 1 18.5 17H17"/></svg>
+              </button>
+              <button onclick="openPhotoMoreMenu('${id}', ${fromCamera})" aria-label="More" style="width:40px; height:40px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center; font-size:18px; letter-spacing:1px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+              </button>
             </div>
           </div>
 
-          <div style="flex:1; padding:0 16px; display:flex; align-items:center; justify-content:center; position:relative;">
-            ${prevId ? `<button onclick="openPhotoDetail('${prevId}', ${fromCamera})" style="position:absolute; left:10px; z-index:10; width:32px; height:32px; border-radius:999px; background:rgba(0,0,0,0.48); color:#fff;">‹</button>` : ''}
-            <div class="square" style="width:100%; border-radius:16px; box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+          <!-- Full Bleed Photo Canvas -->
+          <div style="flex:1; padding:4px 10px; display:flex; align-items:center; justify-content:center; position:relative; min-height:0;">
+            ${prevId ? `<button onclick="openPhotoDetail('${prevId}', ${fromCamera})" style="position:absolute; left:14px; z-index:10; width:30px; height:30px; border-radius:999px; background:rgba(0,0,0,0.42); color:#fff;">‹</button>` : ''}
+            <div class="square" style="width:100%; max-height:100%; border-radius:14px; box-shadow:0 16px 40px rgba(0,0,0,0.45);">
               ${renderArtSVG(p.art)}
               ${hasBox ? `<div style="position:absolute; top:48px; left:40px; width:144px; height:96px; border:3px solid #EF4444; border-radius:10px; pointer-events:none;"><span style="position:absolute; top:-24px; left:0; padding:2px 8px; border-radius:6px; background:#EF4444; font-size:11px; font-weight:700; color:#fff;">標示</span></div>` : ''}
               ${hasMosaic ? `<div class="mosaic-blur" style="position:absolute; bottom:40px; left:32px; right:32px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,0.35); pointer-events:none;"></div>` : ''}
             </div>
-            ${nextId ? `<button onclick="openPhotoDetail('${nextId}', ${fromCamera})" style="position:absolute; right:10px; z-index:10; width:32px; height:32px; border-radius:999px; background:rgba(0,0,0,0.48); color:#fff;">›</button>` : ''}
+            ${nextId ? `<button onclick="openPhotoDetail('${nextId}', ${fromCamera})" style="position:absolute; right:14px; z-index:10; width:30px; height:30px; border-radius:999px; background:rgba(0,0,0,0.42); color:#fff;">›</button>` : ''}
           </div>
 
-          <div style="padding:12px 28px 32px; display:flex; align-items:center; justify-content:space-between; font-size:11.5px;">
-            <button onclick="openSingleShare('${id}')" style="display:flex; flex-direction:column; align-items:center; gap:4px; opacity:0.92;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-              <span>分享</span>
+          <!-- Native-style Mini Filmstrip Scrubber -->
+          <div class="no-scrollbar" style="padding:10px 16px 12px; display:flex; align-items:center; justify-content:center; gap:5px; overflow-x:auto;">
+            ${photos.map(item => {
+              const active = item.id === id;
+              return `
+                <button onclick="openPhotoDetail('${item.id}', ${fromCamera})" style="width:${active ? '36px' : '24px'}; height:36px; border-radius:6px; overflow:hidden; flex-shrink:0; margin:${active ? '0 5px' : '0'}; border:${active ? '2px solid #fff' : '1px solid rgba(255,255,255,0.18)'}; opacity:${active ? 1 : 0.72}; transition:all .15s;">
+                  ${renderArtSVG(item.art)}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- iOS 26 3-Island Liquid Glass Bottom Bar (Work-Tailored) -->
+          <div style="padding:2px 18px 30px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+            <!-- Left Glass Circle: Share -->
+            <button onclick="openSingleShare('${id}')" aria-label="Share" style="width:46px; height:46px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
             </button>
-            <button onclick="toggleStar('${id}', ${fromCamera})" style="display:flex; flex-direction:column; align-items:center; gap:4px; opacity:0.92;">
-              <span style="font-size:18px; line-height:20px;">${p.starred ? '★' : '☆'}</span>
-              <span>精選</span>
-            </button>
-            <button onclick="openPhotoInfoSheet('${id}', ${fromCamera})" style="display:flex; flex-direction:column; align-items:center; gap:4px; opacity:0.92;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-              <span>資訊</span>
-            </button>
-            <button onclick="deleteSinglePhoto('${id}')" style="display:flex; flex-direction:column; align-items:center; gap:4px; color:#F87171;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-              <span>刪除</span>
+
+            <!-- Center Unified Glass Pill: Star | Info & Memo | Quick Folder Assign -->
+            <div style="height:46px; padding:0 18px; border-radius:999px; ${glassPill} display:flex; align-items:center; gap:26px;">
+              <button onclick="toggleStar('${id}', ${fromCamera})" aria-label="Star" style="color:${p.starred ? '#FBBF24' : '#FFFFFF'}; display:flex; align-items:center; justify-content:center;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="${p.starred ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </button>
+              <button onclick="openPhotoInfoSheet('${id}', ${fromCamera})" aria-label="Info" style="display:flex; align-items:center; justify-content:center;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="16" x2="12" y2="11.5"/><circle cx="12" cy="8.2" r="0.8" fill="currentColor"/></svg>
+              </button>
+              <button onclick="openQuickFolderPicker('${id}', ${fromCamera})" aria-label="Move to Folder" style="color:${p.folderId ? '#E5C185' : '#FFFFFF'}; display:flex; align-items:center; justify-content:center;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              </button>
+            </div>
+
+            <!-- Right Glass Circle: Trash -->
+            <button onclick="deleteSinglePhoto('${id}')" aria-label="Delete" style="width:46px; height:46px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
             </button>
           </div>
         </div>
       `);
+    }
+
+    function openQuickFolderPicker(id, fromCam = false) {
+      const p = photos.find(x => x.id === id);
+      const c = ph();
+      openModal(`
+        <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+          <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:10px; font-size:13px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:15px; font-weight:700;">移至資料夾</span>
+              <button onclick="openPhotoDetail('${id}', ${fromCam})" style="color:${c.muted};">✕</button>
+            </div>
+            <button onclick="assignPhotoFolder('${id}', null, ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${!p.folderId?600:400};">
+              <span>未分類</span><span>${!p.folderId ? '✓' : ''}</span>
+            </button>
+            ${folders.map(f => `
+              <button onclick="assignPhotoFolder('${id}', '${f.id}', ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${p.folderId===f.id?600:400};">
+                <span>${f.parentId ? '↳ ' : '📁 '}${state.lang==='zh'?f.name:f.nameEn}</span><span>${p.folderId===f.id ? '✓' : ''}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+    function assignPhotoFolder(id, fid, fromCam) {
+      const p = photos.find(x => x.id === id);
+      if (p) p.folderId = fid;
+      openPhotoDetail(id, fromCam);
     }
     function toggleStar(id, fromCam) { const p = photos.find(x => x.id === id); if (p) p.starred = !p.starred; openPhotoDetail(id, fromCam); }
     function deleteSinglePhoto(id) { photos = photos.filter(x => x.id !== id); closeModal(); render(); }
