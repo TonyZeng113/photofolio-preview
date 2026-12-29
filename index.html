@@ -7,6 +7,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>PhotoFolio — 工作相簿互動試用版</title>
   <style>
+    /* --safe-top: space kept free for the status bar. The desktop frame draws its own.
+       --bar-bottom: where a floating action bar sits, just above the camera button. */
+    :root { --safe-top: 36px; --bar-bottom: 140px; --app-bg: #EAEBED; }
+    @media (prefers-color-scheme: dark) { :root { --app-bg: #0F1012; } }
     *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0;
@@ -120,8 +124,7 @@
       transition: background .2s, color .2s;
     }
 
-    /* Mobile Floating Switcher (only visible on < 600px) */
-    .mobile-bar { display: none; }
+    .status-strip { display: none; }
 
     @media (max-width: 860px) {
       .studio-grid { grid-template-columns: 1fr; }
@@ -129,6 +132,8 @@
       .phone-stage { order: 1; }
     }
     @media (max-width: 600px) {
+      :root { --safe-top: env(safe-area-inset-top, 0px); --bar-bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); }
+      html, body, body.studio-dark { background: var(--app-bg); }
       html, body {
         position: fixed;
         inset: 0;
@@ -152,30 +157,34 @@
         width: 100%;
         max-width: 100%;
         height: 100%;
+        padding-top: var(--safe-top);
         border-radius: 0;
         overflow: hidden;
+      }
+
+      /* Opened from the iPhone home screen (class set at the top of the script).
+         iOS 26+ makes the viewport shorter than the screen by the status bar height until the page
+         itself is as tall as the screen, so <html> must be in flow with this min-height. */
+      html.standalone { --safe-top: max(env(safe-area-inset-top, 0px), 12px); }
+      html.standalone, html.standalone body { position: static; overflow: visible; }
+      html.standalone { height: auto; min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+      html.standalone .phone-screen { bottom: auto; height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+      /* iOS 26+ blurs the top of the page (about 40pt past the status bar) unless a fixed, full-width,
+         opaque element sits there. It must not be inside a full-screen element's own background. */
+      html.standalone .status-strip {
+        display: block;
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        height: var(--safe-top);
+        z-index: 60;
+        background-color: var(--app-bg);
       }
       .status-bar, .home-indicator { display: none !important; }
       .tab-bar-wrap { padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 10px) !important; }
       .tab-btn { min-width: 48px; }
-      .toast { top: calc(env(safe-area-inset-top, 0px) + 54px) !important; }
-      .apple-menu { top: calc(env(safe-area-inset-top, 0px) + 96px) !important; max-height: calc(100% - env(safe-area-inset-top, 0px) - 110px); }
-      .mobile-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: calc(env(safe-area-inset-top, 0px) + 7px) 14px 7px;
-        gap: 6px;
-        font-size: 11px;
-        border-bottom: 1px solid rgba(17,17,19,0.08);
-        z-index: 35;
-        flex-shrink: 0;
-        width: 100%;
-      }
-      .mobile-bar button {
-        padding: 4px 9px; border-radius: 999px; font-weight: 600; font-size: 11px;
-        border: 1px solid rgba(128,128,128,0.26);
-      }
+      .toast { top: calc(var(--safe-top) + 8px) !important; }
+      .apple-menu { top: calc(var(--safe-top) + 58px) !important; max-height: calc(100% - var(--safe-top) - 72px); }
+      .timeline-scrubber { top: calc(var(--safe-top) + 62px); }
     }
 
     /* Phone Internals */
@@ -373,7 +382,7 @@
     /* Right-Edge Interactive Timeline Scrubber (Date appears ONLY when holding/dragging) */
     .timeline-scrubber {
       position: absolute;
-      top: 72px;
+      top: 111px; /* below the header, so the handle never covers its buttons */
       bottom: 148px;
       right: 2px;
       width: 34px;
@@ -470,6 +479,7 @@
   </style>
 </head>
 <body>
+  <div id="status-strip" class="status-strip"></div>
   <div class="studio-wrap">
 
     <!-- Desktop Studio Header -->
@@ -484,6 +494,7 @@
 
       <div class="ctrl-group">
         <div class="seg">
+          <button id="btn-theme-system" onclick="setThemePref('system')">系統</button>
           <button id="btn-theme-light" onclick="setPhoneTheme('light')">淺色</button>
           <button id="btn-theme-dark" onclick="setPhoneTheme('dark')">深色</button>
         </div>
@@ -539,16 +550,6 @@
       <div class="phone-stage">
         <div class="iphone-bezel">
           <div id="phone-screen" class="phone-screen">
-
-            <!-- Mobile-only slim switcher bar -->
-            <div id="mobile-bar" class="mobile-bar">
-              <span style="font-weight:700; opacity:0.8;">PhotoFolio · 鈦銀</span>
-              <div style="display:flex; gap:5px;">
-                <button onclick="setPhoneTheme(state.theme==='light'?'dark':'light')" id="m-theme">深色</button>
-                <button onclick="setLang(state.lang==='zh'?'en':'zh')" id="m-lang">EN</button>
-                <button onclick="setTier(!state.isPro)" id="m-tier">Pro</button>
-              </div>
-            </div>
 
             <!-- iOS Status Bar -->
             <div id="status-bar" class="status-bar">
@@ -617,8 +618,11 @@
   </div>
 
   <script>
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('standalone');
+
     const state = {
-      theme: 'light',
+      themePref: 'system', // 'system' | 'light' | 'dark', chosen in Settings
+      theme: 'light',      // the theme in use, worked out from themePref
       lang: 'zh',
       isPro: true,
       tab: 'library',
@@ -657,12 +661,36 @@
       stripGpsOnShare: false,
       spaceSaver: false,
       faceIdAppLock: false,
+      deletedPhotos: [], // { photo, index, batch, wasTemp, dup, deletedAt }, newest first
+      deletedSelected: [],
       unlockedFolders: {},
       markupBoxes: {},
       markupMosaic: {},
       markupDraft: null,
       paywallPlan: 'lifetime'
     };
+
+    // Everything on the Settings screen is remembered on this device. Photos are demo data and reset on reload.
+    const PREFS_KEY = 'photofolio-prefs';
+    const PREF_KEYS = ['themePref', 'lang', 'isPro', 'startupPage', 'videoQuality', 'silentShutter', 'gridLines', 'stripGpsOnShare', 'faceIdAppLock', 'spaceSaver'];
+    const PREF_CHOICES = { themePref: ['system', 'light', 'dark'], lang: ['zh', 'en'], startupPage: ['library', 'camera'], videoQuality: ['1080p', '4K'] };
+    function loadPrefs() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch (e) { /* storage blocked or damaged: keep the defaults */ }
+      PREF_KEYS.forEach(k => {
+        const ok = PREF_CHOICES[k] ? PREF_CHOICES[k].includes(saved[k]) : typeof saved[k] === typeof state[k];
+        if (ok) state[k] = saved[k];
+      });
+    }
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(Object.fromEntries(PREF_KEYS.map(k => [k, state[k]])))); } catch (e) { /* storage blocked */ }
+    }
+
+    const systemDark = matchMedia('(prefers-color-scheme: dark)');
+    function applyThemePref() {
+      state.theme = state.themePref === 'system' ? (systemDark.matches ? 'dark' : 'light') : state.themePref;
+    }
+    systemDark.addEventListener('change', () => { if (state.themePref === 'system') { applyThemePref(); render(); } });
 
     const i18n = {
       zh: {
@@ -767,6 +795,35 @@
       '依拍攝地點快速查找診所與案場照片': 'Find clinic and site photos by location',
       '依拍攝地點於地圖查找': 'Find photos by location on a map',
       '保留': 'Keep',
+      '最近刪除': 'Recently Deleted',
+      '全選': 'Select All',
+      '取消全選': 'Deselect All',
+      '項目會保留 30 天，之後永久刪除。點選照片可以只處理其中幾張。': 'Items are kept for 30 days, then deleted forever. Tap photos to choose only some of them.',
+      '剩 1 天': '1 day',
+      '剩 {n} 天': '{n} days',
+      '沒有最近刪除的項目': 'Nothing Recently Deleted',
+      '刪除的照片會在這裡保留 30 天。': 'Deleted photos stay here for 30 days.',
+      '另有 1 個項目來自上鎖的資料夾，解鎖後才會顯示。': '1 more item is from a locked folder. Unlock the folder to see it.',
+      '另有 {n} 個項目來自上鎖的資料夾，解鎖後才會顯示。': '{n} more items are from locked folders. Unlock the folders to see them.',
+      '1 個項目': '1 item',
+      '{n} 個項目': '{n} items',
+      '復原': 'Restore',
+      '全部復原': 'Restore All',
+      '全部刪除': 'Delete All',
+      '已復原 {n} 個項目': 'Restored: {n}',
+      '已永久刪除': 'Deleted forever',
+      '永久刪除': 'Delete Forever',
+      '要永久刪除這個項目嗎？': 'Delete this item forever?',
+      '要永久刪除這 {n} 個項目嗎？': 'Delete these {n} items forever?',
+      '刪除後無法復原。': 'This cannot be undone.',
+      '外觀': 'Appearance',
+      '跟隨系統': 'System',
+      '淺色': 'Light',
+      '深色': 'Dark',
+      '語言': 'Language',
+      '方案': 'Plan',
+      '原型測試用': 'For prototype testing',
+      '免費': 'Free',
       '刪除': 'Delete',
       '要刪除這個項目嗎？': 'Delete this item?',
       '要刪除這 {n} 個項目嗎？': 'Delete these {n} items?',
@@ -821,7 +878,7 @@
       '移至最近刪除': 'Move to Recently Deleted',
       '檢視': 'Review',
       '相似照片已整理完成 ✓': 'Similar photos cleaned up ✓',
-      '相似照片（3 張）': 'Similar Photos (3)',
+      '相似照片（{n} 張）': 'Similar Photos ({n})',
       '整理相似照片': 'Clean Up Similar Photos',
       '建議保留': 'Best Shot',
       '第 1 張': 'Photo 1',
@@ -1288,21 +1345,17 @@
     function updateStudioControls() {
       document.body.classList.toggle('studio-dark', state.theme === 'dark');
       const setAct = (id, on) => { const e = document.getElementById(id); if (e) e.classList.toggle('active', on); };
-      setAct('btn-theme-light', state.theme === 'light');
-      setAct('btn-theme-dark', state.theme === 'dark');
+      setAct('btn-theme-system', state.themePref === 'system');
+      setAct('btn-theme-light', state.themePref === 'light');
+      setAct('btn-theme-dark', state.themePref === 'dark');
       setAct('btn-lang-zh', state.lang === 'zh');
       setAct('btn-lang-en', state.lang === 'en');
       setAct('btn-tier-free', !state.isPro);
       setAct('btn-tier-pro', state.isPro);
-
-      const mt = document.getElementById('m-theme');
-      const ml = document.getElementById('m-lang');
-      const mp = document.getElementById('m-tier');
-      if (mt) mt.textContent = state.theme === 'light' ? '深色' : '淺色';
-      if (ml) ml.textContent = state.lang === 'zh' ? 'EN' : '繁中';
-      if (mp) mp.textContent = state.isPro ? 'Pro' : 'Free';
     }
-    function setPhoneTheme(m) { state.theme = m; render(); }
+
+    function setThemePref(p) { state.themePref = p; applyThemePref(); render(); }
+    const setPhoneTheme = setThemePref;
     function setLang(l) { state.lang = l; render(); }
     function setTier(pro) {
       state.isPro = pro;
@@ -1363,10 +1416,127 @@
     }
 
     // Removes photos and every leftover reference to them
+    let deleteBatch = 0;
     function removePhotos(ids) {
+      const batch = ++deleteBatch;
+      const removed = photos.map((photo, index) => ({ photo, index, batch, wasTemp: state.tempPhotoIds.includes(photo.id), deletedAt: Date.now() }));
+      state.deletedPhotos.unshift(...removed.filter(d => ids.includes(d.photo.id)));
       photos = photos.filter(p => !ids.includes(p.id));
       state.tempPhotoIds = state.tempPhotoIds.filter(id => !ids.includes(id));
       state.selectedPhotoIds = state.selectedPhotoIds.filter(id => !ids.includes(id));
+    }
+
+    // ====== Recently Deleted ======
+    const KEEP_DAYS = 30;
+    const daysLeft = (d) => Math.ceil(KEEP_DAYS - (Date.now() - d.deletedAt) / 864e5);
+    // Items from locked folders are left out until the folder is unlocked
+    function getDeletedPhotos() {
+      state.deletedPhotos = state.deletedPhotos.filter(d => daysLeft(d) > 0);
+      return state.deletedPhotos.filter(d => !isPhotoHiddenByLock(d.photo));
+    }
+    // The ticked items, or everything on the screen when nothing is ticked
+    function getDeletedTargets() {
+      const shown = getDeletedPhotos().map(d => d.photo.id);
+      const picked = shown.filter(id => state.deletedSelected.includes(id));
+      return picked.length ? picked : shown;
+    }
+    function toggleDeletedSelection(id) {
+      state.deletedSelected = state.deletedSelected.includes(id) ? state.deletedSelected.filter(x => x !== id) : [...state.deletedSelected, id];
+      render();
+    }
+    function toggleAllDeleted() {
+      const shown = getDeletedPhotos().map(d => d.photo.id);
+      state.deletedSelected = shown.every(id => state.deletedSelected.includes(id)) ? [] : shown;
+      render();
+    }
+    function restoreDeleted() {
+      const ids = getDeletedTargets();
+      const back = state.deletedPhotos.filter(d => ids.includes(d.photo.id));
+      state.deletedPhotos = state.deletedPhotos.filter(d => !ids.includes(d.photo.id));
+      state.deletedSelected = [];
+      // Undo the latest delete first: each index is the place the photo had at that moment
+      back.sort((a, b) => b.batch - a.batch || a.index - b.index).forEach(d => {
+        if (d.dup) { // similar photos go back to the group they came from
+          state.dupGroup = [...state.dupGroup, { ...d.dup, checkedDelete: false }].sort((a, b) => a.id.localeCompare(b.id));
+          state.dupCleaned = false;
+          return;
+        }
+        photos.splice(Math.min(d.index, photos.length), 0, d.photo);
+        if (d.wasTemp) state.tempPhotoIds.push(d.photo.id);
+      });
+      render();
+      showToast(tr('已復原 {n} 個項目').replace('{n}', back.length));
+    }
+    function confirmDeleteForever() {
+      openDeleteConfirm(getDeletedTargets(), 'closeModal()', 'deleteForever()', true);
+    }
+    function deleteForever() {
+      const ids = getDeletedTargets();
+      state.deletedPhotos = state.deletedPhotos.filter(d => !ids.includes(d.photo.id));
+      state.deletedSelected = [];
+      closeModal();
+      showToast('已永久刪除');
+    }
+
+    function renderRecentlyDeleted() {
+      const c = ph();
+      const dark = state.theme === 'dark';
+      const glassSurface = dark ? 'rgba(30,32,36,0.74)' : 'rgba(255,255,255,0.74)';
+      const glassBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.88)';
+      const items = getDeletedPhotos();
+      const hidden = state.deletedPhotos.length - items.length;
+      const picked = items.filter(d => state.deletedSelected.includes(d.photo.id)).length;
+      const suffix = picked ? ` (${picked})` : '';
+      return `
+        <div style="min-height:100%; display:flex; flex-direction:column;">
+          <div class="header-row">
+            <div style="display:flex; align-items:center; gap:7px;">
+              <button onclick="switchTab('folders')" aria-label="Back" class="icon-btn glass-btn" style="background:${glassSurface}; border-color:${glassBorder};">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
+                <h1 class="h1-title">${tr('最近刪除')}</h1>
+              </div>
+            </div>
+            ${items.length ? `<button onclick="toggleAllDeleted()" class="pill-btn glass-btn" style="background:${glassSurface}; border-color:${glassBorder}; font-weight:600;">${picked === items.length ? tr('取消全選') : tr('全選')}</button>` : ''}
+          </div>
+          <div style="flex:1; padding:4px 14px 16px; display:flex; flex-direction:column; gap:12px;">
+            ${items.length ? `
+              <div style="font-size:12px; line-height:1.5; color:${c.muted};">${tr('項目會保留 30 天，之後永久刪除。點選照片可以只處理其中幾張。')}</div>
+              <div class="grid-3">
+                ${items.map(d => {
+                  const on = state.deletedSelected.includes(d.photo.id);
+                  const left = daysLeft(d);
+                  return `
+                    <button onclick="toggleDeletedSelection('${d.photo.id}')" data-deleted-id="${d.photo.id}" aria-pressed="${on}" aria-label="${esc(state.lang === 'zh' ? d.photo.title : d.photo.titleEn)}" class="square photo-tile ${on ? 'is-selected' : ''}" style="border:1px solid ${c.border}; padding:0; width:100%;">
+                      ${renderArtSVG(d.photo.art)}
+                      <span style="position:absolute; bottom:5px; left:5px; padding:1.5px 6px; border-radius:6px; font-size:10px; font-weight:600; background:rgba(17,17,19,0.72); color:#fff; pointer-events:none;">${(left === 1 ? tr('剩 1 天') : tr('剩 {n} 天')).replace('{n}', left)}</span>
+                      <div class="sel-ring"></div>
+                      <div class="sel-check">✓</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:40px 20px 160px; text-align:center; color:${c.muted};">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg>
+                <div style="font-size:14px; font-weight:600; color:${c.text};">${tr('沒有最近刪除的項目')}</div>
+                <div style="font-size:12px;">${tr('刪除的照片會在這裡保留 30 天。')}</div>
+              </div>
+            `}
+            ${hidden ? `<div style="font-size:12px; line-height:1.5; color:${c.muted};">🔒 ${(hidden === 1 ? tr('另有 1 個項目來自上鎖的資料夾，解鎖後才會顯示。') : tr('另有 {n} 個項目來自上鎖的資料夾，解鎖後才會顯示。')).replace('{n}', hidden)}</div>` : ''}
+          </div>
+          ${items.length ? `
+            <div id="deleted-bar" style="position:sticky; bottom:var(--bar-bottom); margin:0 14px var(--bar-bottom); padding:10px 14px; border-radius:16px; border:1px solid ${c.border}; background:${dark ? 'rgba(24,25,28,0.95)' : 'rgba(247,247,248,0.95)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(0,0,0,0.2); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:26;">
+              <span class="truncate" style="font-weight:600;">${picked ? t('share_order_hint').replace('{n}', picked) : (items.length === 1 ? tr('1 個項目') : tr('{n} 個項目')).replace('{n}', items.length)}</span>
+              <div style="display:flex; gap:8px; flex-shrink:0;">
+                <button onclick="restoreDeleted()" style="padding:6px 14px; border-radius:10px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${picked ? tr('復原') : tr('全部復原')}${suffix}</button>
+                <button onclick="confirmDeleteForever()" style="padding:6px 8px; border-radius:10px; font-weight:500; color:${c.danger};">${picked ? tr('刪除') : tr('全部刪除')}${suffix}</button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
     }
 
     function getFilteredPhotos() {
@@ -1467,12 +1637,24 @@
     const savedScroll = {};
     const viewName = () => state.tab === 'library' ? 'library:' + (state.activeFolderId || state.mediaFilter) : state.tab;
 
+    // The strip behind the iPhone status bar takes the colour of whatever is at the top of the screen
+    function syncStatusStrip() {
+      const base = state.tab === 'camera' ? '#000000' : ph().bg;
+      document.documentElement.style.setProperty('--app-bg', base);
+      const under = [1, 3, 5].map(i => parseInt(base.slice(i, i + 2), 16));
+      const layer = document.getElementById('modal-layer');
+      const top = layer.classList.contains('hidden') ? null : layer.firstElementChild;
+      const [r, g, b, a = 1] = top ? getComputedStyle(top).backgroundColor.match(/[\d.]+/g).map(Number) : under;
+      document.getElementById('status-strip').style.backgroundColor = `rgb(${[r, g, b].map((v, i) => Math.round(v * a + under[i] * (1 - a))).join(', ')})`;
+    }
+
     function render() {
+      savePrefs();
+      syncStatusStrip();
       updateStudioControls();
       const c = ph();
       const screen = document.getElementById('phone-screen');
       const statusBar = document.getElementById('status-bar');
-      const mobileBar = document.getElementById('mobile-bar');
       const tabWrap = document.getElementById('bottom-tab-wrap');
       const tabBar = document.getElementById('bottom-tab-bar');
       const fab = document.getElementById('fab-camera');
@@ -1484,8 +1666,6 @@
       screen.style.background = isCam ? '#000000' : c.bg;
       screen.style.color = isCam ? '#FFFFFF' : c.text;
       statusBar.style.color = isCam ? '#FFFFFF' : c.text;
-      mobileBar.style.background = isCam ? '#000000' : c.surface;
-      mobileBar.style.color = isCam ? '#FFFFFF' : c.text;
       indicator.style.background = isCam ? '#FFFFFF' : c.text;
 
       // Layout 7+10: Floating Tag Rail + Elevated Right Camera FAB + Centered Slim Dock
@@ -1499,7 +1679,7 @@
       ['library', 'folders', 'map'].forEach(k => {
         const el = document.getElementById('tab-' + k);
         if (!el) return;
-        const active = state.tab === k || (k === 'folders' && state.tab === 'settings');
+        const active = state.tab === k || (k === 'folders' && ['settings', 'deleted'].includes(state.tab));
         el.style.color = active ? '#FFFFFF' : '#94979F';
         el.style.fontWeight = active ? '700' : '500';
         el.style.background = active ? 'rgba(255,255,255,0.14)' : 'transparent';
@@ -1531,6 +1711,7 @@
       else if (state.tab === 'camera') container.innerHTML = renderCamera();
       else if (state.tab === 'map') container.innerHTML = renderMap();
       else if (state.tab === 'settings') container.innerHTML = renderSettings();
+      else if (state.tab === 'deleted') container.innerHTML = renderRecentlyDeleted();
       if (currentView !== previousView) {
         container.scrollTop = ['library:all', 'folders', 'map'].includes(currentView) ? (savedScroll[currentView] || 0) : 0;
       }
@@ -1601,7 +1782,7 @@
         : `${state.mediaFilter !== 'all' ? t('f_' + (state.mediaFilter === 'uncategorized' ? 'uncat' : state.mediaFilter)) : t('all_photos')} · ${filtered.length}`;
 
       const gridHtml = `
-        <div style="padding:0 12px ${state.selectMode ? '210px' : '164px'};">
+        <div style="padding:0 12px ${state.selectMode ? 'calc(var(--bar-bottom) + 70px)' : '164px'};">
           <div style="display:flex; align-items:center; justify-content:space-between; padding:0 2px; margin-bottom:7px; gap:6px;">
             <span class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.04em;">${gridSectionLabel}</span>
             <div style="display:flex; align-items:center; gap:6px;">
@@ -1639,7 +1820,7 @@
       `;
 
       const floatingSelectBar = `
-        <div id="floating-select-bar" style="position:sticky; bottom:140px; margin:0 14px; padding:10px 14px; border-radius:16px; border:1px solid ${c.border}; background:${dark?'rgba(24,25,28,0.95)':'rgba(247,247,248,0.95)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(0,0,0,0.2); display:${state.selectMode && state.selectedPhotoIds.length > 0 ? 'flex' : 'none'}; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:26;">
+        <div id="floating-select-bar" style="position:sticky; bottom:var(--bar-bottom); margin:0 14px; padding:10px 14px; border-radius:16px; border:1px solid ${c.border}; background:${dark?'rgba(24,25,28,0.95)':'rgba(247,247,248,0.95)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(0,0,0,0.2); display:${state.selectMode && state.selectedPhotoIds.length > 0 ? 'flex' : 'none'}; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:26;">
           <span id="select-count-label" class="truncate" style="font-weight:600;">${state.selectedPhotoIds.length > 0 ? t('share_order_hint').replace('{n}', state.selectedPhotoIds.length) : ''}</span>
           <div style="display:flex; gap:8px; flex-shrink:0;">
             <button onclick="openShareSheet()" style="padding:6px 14px; border-radius:10px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
@@ -2226,7 +2407,7 @@
 
           <div style="padding:11px 12px; border-radius:13px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div>
-              <div style="font-size:12.5px; font-weight:600;">${state.dupCleaned ? tr('相似照片已整理完成 ✓') : tr('相似照片（3 張）')}</div>
+              <div style="font-size:12.5px; font-weight:600;">${state.dupCleaned ? tr('相似照片已整理完成 ✓') : tr('相似照片（{n} 張）').replace('{n}', state.dupGroup.length)}</div>
               <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${state.dupCleaned ? tr('已釋放 {n} MB 空間').replace('{n}', state.dupFreedMB.toFixed(1)) : tr('檢視並選擇保留項目')}</div>
             </div>
             ${!state.dupCleaned ? `<button onclick="openDupCleanupPreview()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">${tr('檢視')}</button>` : ''}
@@ -2235,11 +2416,18 @@
           <div style="padding:11px 12px; border-radius:13px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div>
               <div style="font-size:12.5px; font-weight:600;">${bigVideo ? tr('大型影片（{n} MB）').replace('{n}', Math.round(bigVideo.sizeMB)) : (state.bigVideoCleaned ? tr('大型影片已處理 ✓') : tr('沒有大型影片'))}</div>
-              <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${bigVideo ? tr('檢視並決定是否保留') : (state.bigVideoCleaned ? tr('已移至最近刪除') : tr('目前沒有需要處理的項目'))}</div>
+              <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${bigVideo ? tr('檢視並決定是否保留') : (state.deletedPhotos.some(d => d.photo.type === 'video' && d.photo.sizeMB >= 100) ? tr('已移至最近刪除') : tr('目前沒有需要處理的項目'))}</div>
             </div>
             ${bigVideo ? `<button onclick="openBigVideoPreview()" class="pill-btn" style="background:${c.surface}; border-color:${c.border}; color:${c.text}; font-weight:600;">${tr('檢視')}</button>` : ''}
           </div>
         </div>
+
+        <button id="open-deleted" onclick="switchTab('deleted')" style="width:100%; padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; gap:10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; color:${c.muted};"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg>
+          <span style="flex:1; font-size:13px; font-weight:600;">${tr('最近刪除')}</span>
+          <span class="mono" style="font-size:12px; color:${c.muted};">${getDeletedPhotos().length}</span>
+          <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
+        </button>
       `;
     }
     function onSearchInput(v) {
@@ -2276,6 +2464,18 @@
         `;
       };
 
+      const choice = (label, sub, options, first = false) => `
+        <div style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px; ${first ? '' : `border-top:1px solid ${c.border};`}">
+          <div style="min-width:0;">
+            <div style="font-size:13px; font-weight:500;">${label}</div>
+            ${sub ? `<div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${sub}</div>` : ''}
+          </div>
+          <div style="display:inline-flex; flex-shrink:0; padding:2px; border-radius:10px; background:${c.surface2}; font-size:12px;">
+            ${options.map(([text, on, action]) => `<button onclick="${action}" aria-pressed="${on}" style="padding:5px 10px; border-radius:8px; white-space:nowrap; font-weight:${on ? 600 : 500}; color:${on ? c.text : c.muted}; background:${on ? c.surface : 'transparent'};">${text}</button>`).join('')}
+          </div>
+        </div>
+      `;
+
       return `
         <div class="header-row">
           <div style="display:flex; align-items:center; gap:7px;">
@@ -2296,6 +2496,12 @@
             <span style="opacity:0.75;">→</span>
           </button>
 
+          <div id="settings-display" style="border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; overflow:hidden;">
+            ${choice(tr('外觀'), '', [['system', tr('跟隨系統')], ['light', tr('淺色')], ['dark', tr('深色')]].map(([k, text]) => [text, state.themePref === k, `setThemePref('${k}')`]), true)}
+            ${choice(tr('語言'), '', [['zh', '<span data-own-name>繁體中文</span>'], ['en', 'English']].map(([k, text]) => [text, state.lang === k, `setLang('${k}')`]))}
+            ${choice(tr('方案'), tr('原型測試用'), [[false, tr('免費')], [true, 'Pro']].map(([k, text]) => [text, state.isPro === k, `setTier(${k})`]))}
+          </div>
+
           <button onclick="openMigrateModal()" style="width:100%; text-align:left; padding:14px 16px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:center; justify-content:space-between; gap:10px;">
             <div>
               <div style="font-size:13px; font-weight:600;">${tr('從其他 App 匯入')}</div>
@@ -2305,20 +2511,8 @@
           </button>
 
           <div style="border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; overflow:hidden;">
-            <div style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <span style="font-size:13px; font-weight:500;">${tr('啟動頁面')}</span>
-              <div style="display:inline-flex; padding:2px; border-radius:10px; background:${c.surface2}; font-size:12px;">
-                <button onclick="state.startupPage='library';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.startupPage==='library'?c.surface:'transparent'};">${tr('相簿')}</button>
-                <button onclick="state.startupPage='camera';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.startupPage==='camera'?c.surface:'transparent'};">${tr('相機')}</button>
-              </div>
-            </div>
-            <div style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px; border-top:1px solid ${c.border};">
-              <span style="font-size:13px; font-weight:500;">${tr('錄影畫質')}</span>
-              <div style="display:inline-flex; padding:2px; border-radius:10px; background:${c.surface2}; font-size:12px;">
-                <button onclick="state.videoQuality='1080p';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.videoQuality==='1080p'?c.surface:'transparent'};">1080p</button>
-                <button onclick="state.videoQuality='4K';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.videoQuality==='4K'?c.surface:'transparent'};">4K</button>
-              </div>
-            </div>
+            ${choice(tr('啟動頁面'), '', [['library', tr('相簿')], ['camera', tr('相機')]].map(([k, text]) => [text, state.startupPage === k, `state.startupPage='${k}';render()`]), true)}
+            ${choice(tr('錄影畫質'), '', ['1080p', '4K'].map(k => [k, state.videoQuality === k, `state.videoQuality='${k}';render()`]))}
             ${toggle('silentShutter', tr('靜音拍攝'), tr('安靜拍攝，無快門聲'))}
             ${toggle('gridLines', tr('構圖格線'), '')}
             ${toggle('stripGpsOnShare', tr('分享時隱藏位置'), tr('不附帶拍攝地點座標'))}
@@ -2353,6 +2547,7 @@
         state.activeFolderId = null;
       }
       state.filterReturnTab = null;
+      state.deletedSelected = [];
       state.tab = name;
       closeAppleMenu();
       render();
@@ -2781,10 +2976,15 @@
 
     // Every photo delete goes through this sheet. onCancel / onConfirm are inline handlers.
     // Delete sits above Cancel so a double tap on the trash button cannot confirm by accident.
-    function openDeleteConfirm(ids, onCancel, onConfirm) {
+    // forever: the ids are in Recently Deleted and cannot be recovered afterwards.
+    function openDeleteConfirm(ids, onCancel, onConfirm, forever = false) {
       const c = ph();
-      const items = ids.map(id => photos.find(p => p.id === id)).filter(Boolean);
+      const from = forever ? state.deletedPhotos.map(d => d.photo) : photos;
+      const items = ids.map(id => from.find(p => p.id === id)).filter(Boolean);
       if (!items.length) return;
+      const title = forever
+        ? (items.length === 1 ? tr('要永久刪除這個項目嗎？') : tr('要永久刪除這 {n} 個項目嗎？'))
+        : (items.length === 1 ? tr('要刪除這個項目嗎？') : tr('要刪除這 {n} 個項目嗎？'));
       openModal(`
         <div onclick="${onCancel}" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" class="sheet-scroll" role="alertdialog" aria-labelledby="delete-confirm-title" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; text-align:center;">
@@ -2793,10 +2993,10 @@
               ${items.length > 5 ? `<span class="mono" style="font-size:12px; color:${c.muted};">+${items.length - 5}</span>` : ''}
             </div>
             <div>
-              <div id="delete-confirm-title" style="font-size:15px; font-weight:700;">${items.length === 1 ? tr('要刪除這個項目嗎？') : tr('要刪除這 {n} 個項目嗎？').replace('{n}', items.length)}</div>
-              <div style="font-size:12px; color:${c.muted}; margin-top:4px;">${tr('會移至「最近刪除」，30 天內可復原。')}</div>
+              <div id="delete-confirm-title" style="font-size:15px; font-weight:700;">${title.replace('{n}', items.length)}</div>
+              <div style="font-size:12px; color:${c.muted}; margin-top:4px;">${forever ? tr('刪除後無法復原。') : tr('會移至「最近刪除」，30 天內可復原。')}</div>
             </div>
-            <button onclick="${onConfirm}" style="width:100%; padding:13px; border-radius:14px; background:#EF4444; color:#fff; font-size:13.5px; font-weight:600;">${tr('刪除')}</button>
+            <button onclick="${onConfirm}" style="width:100%; padding:13px; border-radius:14px; background:#EF4444; color:#fff; font-size:13.5px; font-weight:600;">${forever ? tr('永久刪除') : tr('刪除')}</button>
             <button onclick="${onCancel}" style="width:100%; padding:13px; border-radius:14px; background:${c.surface2}; font-size:13.5px; font-weight:500;">${tr('取消')}</button>
           </div>
         </div>
@@ -2820,6 +3020,7 @@
       const layer = document.getElementById('modal-layer');
       layer.innerHTML = html;
       layer.classList.remove('hidden');
+      syncStatusStrip();
     }
     function closeModal() {
       const layer = document.getElementById('modal-layer');
@@ -2975,7 +3176,13 @@
       openDupCleanupPreview();
     }
     function confirmDupDelete() {
-      state.dupFreedMB = state.dupGroup.filter(d => d.checkedDelete).reduce((sum, d) => sum + d.sizeMB, 0);
+      const removed = state.dupGroup.filter(d => d.checkedDelete);
+      state.dupFreedMB = removed.reduce((sum, d) => sum + d.sizeMB, 0);
+      state.dupGroup = state.dupGroup.filter(d => !d.checkedDelete);
+      state.deletedPhotos.unshift(...removed.map(d => ({
+        photo: { id: 'dup_' + d.id, type: 'photo', folderId: null, title: '相似照片 ' + d.id.slice(1), titleEn: 'Similar photo ' + d.id.slice(1), art: d.art },
+        index: 0, batch: 0, dup: d, deletedAt: Date.now()
+      })));
       state.dupCleaned = true; closeModal(); showToast(tr('已釋放 {n} MB').replace('{n}', state.dupFreedMB.toFixed(1)));
     }
 
@@ -3033,7 +3240,7 @@
       openModal(`
         <div style="flex:1; display:flex; flex-direction:column; background:#000; color:#fff; position:relative;">
           <!-- iOS Liquid Glass Top Bar -->
-          <div style="padding:46px 14px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="padding:calc(var(--safe-top) + 10px) 14px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <!-- Left: Back Circle (< returns to Camera if opened from Camera, else Library) -->
             <button onclick="closeModal()" aria-label="Back" style="width:40px; height:40px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center; flex-shrink:0;">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -3186,7 +3393,7 @@
       const hasMosaic = state.markupDraft.mosaic;
       openModal(`
         <div style="flex:1; display:flex; flex-direction:column; background:#0c0c0e; color:#fff;">
-          <div style="padding:48px 16px 12px; display:flex; align-items:center; justify-content:space-between; font-size:13px;">
+          <div style="padding:calc(var(--safe-top) + 12px) 16px 12px; display:flex; align-items:center; justify-content:space-between; font-size:13px;">
             <button onclick="openPhotoDetail('${id}', ${fromCam})" style="opacity:0.75;">${tr('取消')}</button>
             <span style="font-weight:600;">${tr('標示與馬賽克')}</span>
             <button onclick="saveMarkup('${id}', ${fromCam})" style="font-weight:600; color:#FCD34D;">${tr('完成')}</button>
@@ -3403,7 +3610,7 @@
     function openPaywall() {
       const c = ph();
       openModal(`
-        <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:48px 20px 32px; background:${c.bg}; color:${c.text}; overflow-y:auto;">
+        <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:calc(var(--safe-top) + 12px) 20px 32px; background:${c.bg}; color:${c.text}; overflow-y:auto;">
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span class="pro-tag" style="padding:4px 10px; font-size:11px; border-radius:999px;">PHOTOFOLIO PRO</span>
@@ -3465,7 +3672,7 @@
     function openOnboarding() {
       const c = ph();
       openModal(`
-        <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:64px 24px 38px; background:${c.bg}; color:${c.text};">
+        <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:calc(var(--safe-top) + 28px) 24px 38px; background:${c.bg}; color:${c.text};">
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div style="width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; background:${c.accentBg}; color:${c.accentText};">PF</div>
             <h2 style="font-size:24px; font-weight:700; line-height:1.3; margin:0; letter-spacing:-0.02em;">${tr('工作歸檔，')}<br>${tr('生活留白。')}</h2>
@@ -3517,6 +3724,9 @@
     function demoOCR() { state.isPro = true; state.tab = 'folders'; state.searchQuery = 'Planmeca'; closeModal(); render(); }
     function demoMarkup() { state.isPro = true; state.tab = 'library'; closeModal(); render(); openMarkupEditor('p3'); }
 
+    loadPrefs();
+    applyThemePref();
+    if (state.startupPage === 'camera') state.tab = 'camera';
     render();
   </script>
 </body>
