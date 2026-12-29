@@ -447,11 +447,11 @@ const results = [];
     const r = { top, a, b: b === 'f_daan', said, inside, c, order: /大安微笑牙醫.*12 月場勘.*B1.*信義美學牙醫.*C1.*CBCT/.test(order), d: d && d !== 'f_daan', moved }; return { ok: top === '最上層' && a === null && r.b && said.includes('大安微笑牙醫') && inside === '信義美學牙醫' && c === 'f_xinyi' && r.order && r.d && moved === 'D1', info: JSON.stringify(r) };
   });
   T('new folder: free plan keeps subfolders for Pro', async p => {
-    await p.evaluate(() => { setTier(false); switchTab('folders'); openNewFolderModal(); }); await p.locator('.place-row', { hasText: '大安微笑牙醫' }).tap(); const s = await p.locator('#modal-layer').innerText(); return { ok: s.includes('拍檔 Pro'), info: s.slice(0, 30).replace(/\s+/g, ' ') };
+    await p.evaluate(() => { setTier(false); switchTab('folders'); openNewFolderModal(); }); await p.locator('.place-row', { hasText: '大安微笑牙醫' }).tap(); const s = await p.locator('#modal-layer').innerText(); return { ok: s.includes('Shotfile Pro'), info: s.slice(0, 30).replace(/\s+/g, ' ') };
   });
-  T('app name: 拍檔 / Shotfile!', async p => {
-    const r = await p.evaluate(() => { const seen = [document.title, document.querySelector('meta[name="apple-mobile-web-app-title"]').content, document.querySelector('.h1-title').innerText]; setLang('en'); seen.push(document.querySelector('.h1-title').innerText); let old = document.documentElement.innerHTML.includes('PhotoFolio'); for (const go of [openPaywall, openOnboarding, () => { closeModal(); switchTab('settings'); }]) { go(); old ||= document.getElementById('phone-screen').innerText.toLowerCase().includes('photofolio'); } return { seen, old }; });
-    return { ok: !r.old && r.seen.join() === '拍檔 Shotfile! — 工作相簿互動試用版,拍檔,拍檔,Shotfile!', info: JSON.stringify(r) };
+  T('app name: Shotfile! in both languages', async p => {
+    const r = await p.evaluate(() => { const seen = [document.title, document.querySelector('meta[name="apple-mobile-web-app-title"]').content, document.querySelector('.h1-title').innerText]; setLang('en'); seen.push(document.querySelector('.h1-title').innerText); setLang('zh'); let old = /PhotoFolio|拍檔/.test(document.documentElement.innerHTML); for (const go of [openPaywall, openOnboarding, () => { closeModal(); switchTab('settings'); }]) { go(); old ||= document.getElementById('phone-screen').innerText.toLowerCase().includes('photofolio'); } return { seen, old }; });
+    return { ok: !r.old && r.seen.join() === 'Shotfile! — 工作相簿互動試用版,Shotfile!,Shotfile!,Shotfile!', info: JSON.stringify(r) };
   });
   T('share from select mode', async p => {
     await p.evaluate(() => demoSwipeSelect()); await p.tap(tile('p1')); await p.tap(tile('p2')); await p.locator('#floating-select-bar button', { hasText: '分享' }).tap(); const s = await p.locator('#modal-layer').innerText(); return { ok: s.includes('已選取 2 張照片'), info: 'ok' };
