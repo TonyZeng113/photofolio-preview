@@ -201,10 +201,10 @@ const results = [];
     return { ok: !r.out.length && r.photo >= 200, info: JSON.stringify(r) };
   });
   T('Free: gibberish search not described as in-photo text', async p => {
-    await p.evaluate(() => { setTier(false); switchTab('folders'); setSearchWord('zzzqqq'); }); const s = (await p.locator('#screen-content').innerText()); return { ok: !s.includes('此文字位於照片內容中'), info: s.includes('此文字位於照片內容中') ? 'claims text is inside a photo' : 'ok' };
+    await p.evaluate(() => { setTier(false); switchTab('folders'); setSearchWord('zzzqqq'); }); const s = (await p.locator('#screen-content').innerText()); return { ok: !s.includes('的文字符合'), info: s.includes('的文字符合') ? 'claims text is inside a photo' : 'ok' };
   });
   T('Free: OCR upsell still shown on a true OCR hit, no OCR text leaked', async p => {
-    const r = await p.evaluate(() => { setTier(false); switchTab('folders'); setSearchWord('TW884920'); const a = document.getElementById('screen-content').innerText.includes('此文字位於照片內容中'); setSearchWord('220V'); return { upsell: a, leak: document.getElementById('screen-content').innerText.replace(/照片與影像文字/g, '').includes('影像文字 ·') }; });
+    const r = await p.evaluate(() => { setTier(false); switchTab('folders'); setSearchWord('TW884920'); const a = /有 \d+ 張照片的文字符合/.test(document.getElementById('screen-content').innerText); setSearchWord('220V'); return { upsell: a, leak: document.getElementById('screen-content').innerText.replace(/照片與影像文字/g, '').includes('影像文字 ·') }; });
     return { ok: r.upsell && !r.leak, info: JSON.stringify(r) };
   });
   T('size sort label', async p => {
@@ -298,9 +298,26 @@ const results = [];
   T('import adds the photos to the open folder', async p => {
     await p.evaluate(() => { openFolder('f_daan'); openImportModal(); }); await p.locator('#modal-layer button', { hasText: '僅匯入' }).tap(); const n = await p.locator('.photo-tile').count(); return { ok: n === 12, info: `tiles=${n}, expected 12` };
   });
-  T('Free: Pro-only choices do not linger', async p => {
-    const r = await p.evaluate(() => { state.spaceSaver = true; state.cameraTargetFolderId = 'f_daan_sub1'; setTier(false); switchTab('camera'); captureWorkPhoto(); openQuickFolderPicker('p1'); return { mb: photos[0].sizeMB, folder: photos[0].folderId, sub: document.getElementById('modal-layer').innerText.includes('12 月場勘') }; });
-    return { ok: r.mb === 3.2 && r.folder === null && !r.sub, info: JSON.stringify(r) };
+  T('Free after Pro: subfolders made before stay open and usable; making or moving one is Pro', async p => {
+    const r = await p.evaluate(() => { const out = {}, plans = () => /Shotfile Pro/.test(document.getElementById('modal-layer').innerText); state.spaceSaver = true; state.cameraTargetFolderId = 'f_daan_sub1'; setTier(false); switchTab('camera'); captureWorkPhoto(); out.smaller = photos[0].sizeMB; out.camera = photos[0].folderId;
+      toggleCameraFolderMenu(); out.cameraList = document.getElementById('screen-content').innerText.includes('12 月場勘'); toggleCameraFolderMenu(); openQuickFolderPicker('p1'); out.pick = document.getElementById('modal-layer').innerText.includes('12 月場勘'); closeModal();
+      switchTab('folders'); openFolder('f_daan'); openFolder('f_daan_sub1'); render(); out.open = state.activeFolderId === 'f_daan_sub1' && document.querySelectorAll('.photo-tile').length > 1 && !plans(); openNewFolderModal(); out.make = plans(); closeModal(); openFolderMove('f_daan_sub1'); out.move = plans(); closeModal(); moveFolder('f_daan_sub1', null); out.stays = folders.find(f => f.id === 'f_daan_sub1').parentId === 'f_daan'; return out; });
+    return { ok: r.smaller === 3.2 && r.camera === 'f_daan_sub1' && r.cameraList && r.pick && r.open && r.make && r.move && r.stays, info: JSON.stringify(r) };
+  });
+  T('Free: pen, box and circle work; mosaic shows the plans without losing the drawing', async p => {
+    await p.evaluate(() => { setTier(false); state.markupPrefs.tool = 'mosaic'; openPhotoDetail('p1'); openPhotoMoreMenu('p1'); }); const badge = await p.locator('#sheet-layer .pro-tag').count(); await button(p, '標示與馬賽克').tap(); const start = await p.evaluate(() => state.markupPrefs.tool), box = await p.locator('#markup-canvas').boundingBox();
+    await markupTool(p, '方框'); await drag(p, [box.x + 40, box.y + 40], [box.x + 140, box.y + 120]); const drawn = await p.evaluate(() => state.markupDraft.items.length); await markupTool(p, '馬賽克'); const plans = await p.locator('#sheet-layer').innerText(), inert = await p.evaluate(() => document.querySelector('[data-markup-editor]').inert);
+    await p.locator('#sheet-layer button', { hasText: '✕' }).tap(); const kept = await p.evaluate(() => state.markupDraft.items.length + ':' + state.markupPrefs.tool + ':' + document.querySelector('[data-markup-editor]').inert + ':' + !!document.getElementById('sheet-layer')); await markupTool(p, '馬賽克'); await p.locator('#sheet-layer button[onclick*="state.isPro=true"]').tap(); await markupTool(p, '馬賽克'); const after = await p.evaluate(() => state.markupDraft.items.length + ':' + state.markupPrefs.tool);
+    await button(p, '完成').tap(); const saved = await p.evaluate(() => state.markups.p1.length + ':' + !!document.querySelector('[data-viewer="p1"]')); return { ok: !badge && start === 'pen' && drawn > 0 && /Shotfile Pro/.test(plans) && inert && kept === drawn + ':rect:false:false' && after === drawn + ':mosaic' && saved === drawn + ':true', info: JSON.stringify({ badge, start, drawn, inert, kept, after, saved }) };
+  });
+  T('Free: covers can be chosen, and searching says how many photos hold the word', async p => {
+    const r = await p.evaluate(() => { const out = {}, plans = () => /Shotfile Pro/.test(document.getElementById('modal-layer').innerText), results = w => { setSearchWord(w); return document.getElementById('search-results').innerText.replace(/\s+/g, ' '); }; setTier(false); switchTab('folders'); openCoverPicker('f_daan'); out.picker = !plans() && document.querySelectorAll('#modal-layer button').length > 2; closeModal(); const q = photos.find(x => x.folderId === 'f_daan'); openPhotoDetail(q.id); openPhotoMoreMenu(q.id); [...document.querySelectorAll('#sheet-layer button')].find(b => b.innerText.includes('設為資料夾封面')).click(); out.cover = folders.find(f => f.id === 'f_daan').coverId === q.id && !plans(); closeModal();
+      switchTab('folders'); const only = visible => getVisiblePhotos().filter(x => matchesOcr(x, '220v') && !searchPhotos().includes(x)).length; out.mixed = results('220V'); out.more = only(); out.alone = results('TW884920'); document.getElementById('text-upgrade').click(); out.plans = plans(); closeModal(); setTier(true); out.pro = results('220V').includes('的文字符合'); setTier(false); photos.filter(x => matchesOcr(x, 'tw884920')).forEach(x => { x.folderId = 'f_cbct'; }); out.locked = isPhotoHiddenByLock(photos.find(x => x.folderId === 'f_cbct')) && !results('TW884920').includes('的文字符合'); return out; });
+    return { ok: r.picker && r.cover && r.more > 0 && r.mixed.includes(`另有 ${r.more} 張照片的文字符合`) && /(^| )有 \d+ 張照片的文字符合/.test(r.alone) && !/照片 · 0/.test(r.alone) && r.plans && !r.pro && r.locked, info: JSON.stringify(r) };
+  });
+  T('plan page: names everything in Pro, and shows no struck-out price', async p => {
+    const r = await p.evaluate(() => { setTier(false); openPaywall(); const m = document.getElementById('modal-layer'); return { text: m.innerText, struck: [...m.querySelectorAll('*')].filter(e => getComputedStyle(e).textDecorationLine.includes('line-through')).length }; });
+    return { ok: ['ZIP', '壓縮', '移動資料夾', '馬賽克', '地圖', '早鳥價', '之後調為 NT$690'].every(x => r.text.includes(x)) && !/原價|省 NT/.test(r.text) && !r.struck, info: r.struck + ' ' + r.text.replace(/\s+/g, ' ').slice(0, 200) };
   });
   T('English: no Chinese left in the interface', async p => {
     const r = await p.evaluate(async () => {
@@ -543,7 +560,7 @@ const results = [];
     await p.tap(tile('p1')); const more = () => p.tap('#modal-layer [aria-label="More"]');
     await check('more', more, () => b('取消').tap()); await check('more backdrop', more, () => p.touchscreen.tap(195, 120)); await check('export', more, () => b('匯出至系統').tap()); await check('stash', () => p.tap('#modal-layer [aria-label="Share"]'), () => b('暫存至系統').tap());
     await check('move', () => p.tap('#modal-layer [aria-label="Move to Folder"]'), () => b('信義美學牙醫').tap()); await check('info', () => p.tap('#modal-layer [aria-label="Info"]'), () => p.touchscreen.tap(195, 60)); await check('delete', () => p.tap('#modal-layer [aria-label="Delete"]'), () => b('取消').tap());
-    await check('share', () => p.tap('#modal-layer [aria-label="Share"]'), () => b('AirDrop').tap()); await p.evaluate(() => { state.isPro = false; }); await check('paywall', async () => { await more(); await b('標示與馬賽克').tap(); }, () => b('✕').tap());
+    await check('share', () => p.tap('#modal-layer [aria-label="Share"]'), () => b('AirDrop').tap()); await p.evaluate(() => { state.isPro = false; }); await check('paywall', async () => { await p.tap('#modal-layer [aria-label="Share"]'); await b('輸出為 ZIP').tap(); }, () => b('✕').tap());
     const s = await p.evaluate(() => ({ stash: state.tempPhotoIds.includes('p1'), folder: photos.find(x => x.id === 'p1').folderId, share: state.shareIds })); return { ok: !bad.length && s.stash && s.folder === 'f_xinyi' && s.share === null, info: bad.join(' | ') || JSON.stringify(s) };
   });
   T('new folder: choose where it goes', async p => {
@@ -740,7 +757,7 @@ const results = [];
       switchTab('folders'); quickFilter('starred'); switchTab('folders'); switchTab('library'); out.push(at()); switchTab('folders'); openFolder('f_daan'); setMediaFilter('memo'); toggleTag('CBCT'); goBackFolder(); switchTab('library'); out.push(at());
       setMediaFilter('photo'); switchTab('map'); switchTab('library'); out.push(at()); setMediaFilter('all'); toggleSelectMode(); togglePhotoSelectionDOM('p1'); switchTab('map'); switchTab('library'); out.push(at() + state.selectedPhotoIds.length);
       toggleSelectMode(); togglePhotoSelectionDOM('p1'); openShareSheet(); finishShare('AirDrop'); out.push(at()); openFolder('f_daan'); openFolder('f_daan_sub1'); toggleTag('管線'); switchTab('settings'); goBackPage(); out.push(at()); switchTab('settings'); setTier(false); goBackPage(); out.push(at()); return out; });
-    const want = ['library::all:0:false', 'library::all:0:false', 'library::photo:0:false', 'library::all:0:false0', 'library::all:0:false', 'library:f_daan_sub1:all:1:false', 'library:f_daan:all:1:false']; return { ok: r.join() === want.join(), info: JSON.stringify(r) };
+    const want = ['library::all:0:false', 'library::all:0:false', 'library::photo:0:false', 'library::all:0:false0', 'library::all:0:false', 'library:f_daan_sub1:all:1:false', 'library:f_daan_sub1:all:1:false']; return { ok: r.join() === want.join(), info: JSON.stringify(r) };
   });
   T('new items: own ids, the real time, a video frame that looks like its video', async p => {
     const r = await p.evaluate(() => { switchTab('camera'); for (let i = 0; i < 20; i++) captureWorkPhoto(); importPhotos(false); importPhotos(false); const now = new Date(), day = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`, shot = photos.find(x => x.id.startsWith('p_new_')).date; captureVideoFrame('p6'); const frame = photos[0], video = photos.find(x => x.id === 'p6');
@@ -754,7 +771,7 @@ const results = [];
   }, { viewport: { width: 375, height: 600 } });
   T('map, clean-up and Pro follow what is left', async p => {
     const r = await p.evaluate(() => { const text = () => document.getElementById('screen-content').innerText, out = {}; switchTab('map'); selectMapPin('nangang'); removePhotos(photos.filter(x => x.locationKey === 'nangang').map(x => x.id)); render(); out.pin = state.selectedMapPin !== 'nangang' && document.querySelectorAll('[onclick^="selectMapPin"]').length === 2 && document.querySelectorAll('#screen-content [data-photo-id]').length > 0;
-      setTier(false); out.free = !document.querySelector('#screen-content [data-photo-id]') && getComputedStyle(document.querySelector('.header-row .pro-tag')).display !== 'none'; state.paywallPlan = 'yearly'; openPaywall(); document.querySelector('#modal-layer button[onclick*="state.isPro=true"]').click(); out.badge = getComputedStyle(document.querySelector('.header-row .pro-tag')).display === 'none'; switchTab('settings'); out.plan = /年度方案/.test(text()); openPaywall(); out.paid = !document.querySelector('#modal-layer button[onclick*="state.isPro=true"]'); closeModal();
+      setTier(false); out.free = !document.querySelector('#screen-content [data-photo-id]') && !!document.getElementById('map-upgrade') && /\d+ 張/.test(text()) && document.querySelectorAll('.map-pin').length === 2 && !!document.querySelector('.map-credit') && !document.querySelector('#map-viewport [style*="blur(6px)"]'); selectMapPin('xinyi'); out.look = /松仁路/.test(text()) && !document.querySelector('#screen-content [data-photo-id]'); state.paywallPlan = 'yearly'; openPaywall(); document.querySelector('#modal-layer button[onclick*="state.isPro=true"]').click(); out.badge = !document.getElementById('map-upgrade') && document.querySelectorAll('#screen-content [data-photo-id]').length > 0; switchTab('settings'); out.plan = /年度方案/.test(text()); openPaywall(); out.paid = !document.querySelector('#modal-layer button[onclick*="state.isPro=true"]'); closeModal();
       switchTab('folders'); openDupCleanupPreview(); state.dupGroup.forEach(d => { d.checkedDelete = true; }); confirmDupDelete(); state.deletedSelected = [state.deletedPhotos[0].photo.id]; restoreDeleted(); switchTab('folders'); out.one = /已整理完成/.test(text()) && /6\.8 MB/.test(text()); return out; });
     return { ok: Object.values(r).every(Boolean), info: JSON.stringify(r) };
   });
