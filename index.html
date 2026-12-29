@@ -684,7 +684,7 @@
           <button class="guide-btn" onclick="switchTab('camera')">
             <div><div class="guide-btn-t">5. 邊拍邊分類相機 ＋ 文件掃描</div><div class="guide-btn-s">上方下拉選資料夾，左下縮圖進入全螢幕看圖</div></div><span>→</span>
           </button>
-          <button class="guide-btn" onclick="openTempCleanupPreview()">
+          <button class="guide-btn" onclick="demoTempCleanup()">
             <div><div class="guide-btn-t">6. 刪除前預覽確認（暫存／相似照）</div><div class="guide-btn-s">清楚秀出照片再勾選移除，不怕手滑誤刪</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="demoMap()">
@@ -801,7 +801,7 @@
       selectMode: false,
       selectedPhotoIds: [],
       shareIds: null,
-      tempPhotoIds: ['p1', 'p3'],
+      tempPhotoIds: [], // empty until the user sends something to the system album
       dupGroup: [
         { id: 'd1', label: '第 1 張', sharpest: true, sizeMB: 3.4, art: 'window_seat', checkedDelete: false },
         { id: 'd2', label: '第 2 張', sharpest: false, sizeMB: 3.4, art: 'window_seat', checkedDelete: true },
@@ -1254,9 +1254,9 @@
       '三秒找到任何照片': 'Find any photo in 3s',
       '左右滑，看看 {n} 項 Pro 功能': 'Swipe to see all {n} Pro features',
       '搜尋照片裡的文字': 'Search Text in Photos',
-      '標籤、收據、文件都找得到，不上傳雲端': 'Labels, receipts, papers. Never uploaded',
+      '菜單、收據、文件都找得到，不上傳雲端': 'Menus, receipts, papers. Never uploaded',
       '1 張符合': '1 match',
-      '網路分享器背面': 'Router Label',
+      '菜單黑板': 'Menu Board',
       '在地圖上看照片': 'Photos on the Map',
       '蓋住車牌、地址、電話，隨時可以復原': 'Hide plates, addresses and numbers, undo anytime',
       '多層資料夾': 'Folders in Folders',
@@ -1971,10 +1971,12 @@
           logicRow.style.display = 'flex';
           logicRow.innerHTML = `
             <button id="tag-logic-pill" onclick="toggleTagMode()" class="pill-btn glass-btn"
-              style="background:${c.gold}; color:#FFFFFF; border-color:transparent; font-weight:700; padding:5.5px 12px; display:inline-flex; align-items:center; gap:4px; box-shadow:0 6px 16px rgba(181,120,90,0.34);">
+              style="background:${c.gold}; color:#FFFFFF; border-color:transparent; font-weight:700; min-height:36px; padding:0 14px; display:inline-flex; align-items:center; gap:4px; box-shadow:0 6px 16px rgba(181,120,90,0.34);">
               <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
               <span>⇅</span>
             </button>
+            <button id="clear-tag-filter" onclick="clearTags()" class="pill-btn glass-btn"
+              style="background:${glassBg}; color:${c.text}; border-color:${glassBd}; font-weight:600; min-height:36px; padding:0 16px;">${tr('清除')}</button>
           `;
         } else {
           logicRow.style.display = 'none';
@@ -1998,12 +2000,6 @@
             <span>#${tagName(tg)}</span><span style="opacity:0.65; font-size:11px;">×</span>
           </button>
         `).join('')}
-        ${selectedOrdered.length >= 2 ? `
-          <button onclick="clearTags()" class="pill-btn glass-btn"
-            style="background:${glassBg}; color:${c.muted}; border-color:${glassBd}; font-weight:600; padding:6.5px 10px; flex-shrink:0;">
-            ${tr('清除')}
-          </button>
-        ` : ''}
       `;
       rail.scrollLeft = prevScrollLeft;
       renderTagDrawer();
@@ -2840,7 +2836,7 @@
       const c = ph();
       return `
           <span style="color:${c.muted}; flex-shrink:0;">${state.lang === 'zh' ? '試搜：' : 'Try:'}</span>
-          ${[state.lang === 'zh' ? '大安' : 'Da-an', 'WiFi', '65cm', 'CAFE', '220V'].map(w => `
+          ${[state.lang === 'zh' ? '大安' : 'Da-an', 'LATTE', '65cm', 'CAFE', '220V'].map(w => `
             <button onclick="setSearchWord('${w}')" class="pill-btn" style="background:${state.searchQuery===w?c.accentBg:c.surface}; border-color:${state.searchQuery===w?'transparent':c.border}; color:${state.searchQuery===w?c.accentText:c.text}; padding:3.5px 10px; font-size:11.5px;">${w}</button>
           `).join('')}
       `;
@@ -5436,11 +5432,11 @@
 
       // One page for each Pro feature, no more and no fewer
       const slides = [
-        [tr('搜尋照片裡的文字'), tr('標籤、收據、文件都找得到，不上傳雲端'), stage(`
-              ${row(`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${copperBright}" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span style="flex:1;">WiFi</span>${badge(tr('1 張符合'))}`, 'border-color:rgba(181,120,90,0.52);')}
+        [tr('搜尋照片裡的文字'), tr('菜單、收據、文件都找得到，不上傳雲端'), stage(`
+              ${row(`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${copperBright}" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span style="flex:1;">LATTE</span>${badge(tr('1 張符合'))}`, 'border-color:rgba(181,120,90,0.52);')}
               <div style="display:flex; align-items:center; gap:14px;">
-                ${pic('wifi_label', 96)}
-                <div style="min-width:0;"><div style="font-size:14px; font-weight:700;">${tr('網路分享器背面')}</div><div class="mono" style="font-size:12px; color:${c.muted}; margin-top:6px; line-height:1.6;"><mark style="background:rgba(234,159,120,0.34); color:inherit; border-radius:3px; padding:0 3px;">WiFi</mark> HOME-5G<br>PASS 8842-0917</div></div>
+                ${pic('menu_board', 96)}
+                <div style="min-width:0;"><div style="font-size:14px; font-weight:700;">${tr('菜單黑板')}</div><div class="mono" style="font-size:12px; color:${c.muted}; margin-top:6px; line-height:1.6;">MENU<br><mark style="background:rgba(234,159,120,0.34); color:inherit; border-radius:3px; padding:0 3px;">LATTE</mark> 120</div></div>
               </div>`)],
         [tr('在地圖上看照片'), tr('點開地點，直接看那裡的照片'), stage(`
               <svg viewBox="0 0 320 204" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; width:100%; height:100%; background:${dark ? '#151920' : '#DCE2E8'};">
@@ -5450,8 +5446,13 @@
               ${pin('大安 8', 'left:22px; top:88px;', c.gold)}${pin('信義 5', 'left:128px; top:28px;', dark ? '#2B303A' : '#111113')}${pin('南港 4', 'right:18px; top:78px;', '#5C7D99')}
               <div style="position:absolute; left:14px; right:14px; bottom:14px; display:flex; gap:8px; justify-content:center;">${['living_room', 'outlet', 'hallway', 'floor_plan'].map(a => pic(a, 52)).join('')}</div>`)],
         [tr('馬賽克'), tr('蓋住車牌、地址、電話，隨時可以復原'), stage(`
-              <div style="position:absolute; inset:0;">${renderArtSVG('wifi_label')}</div>
-              <svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; width:100%; height:100%;">${[0, 1, 2, 3].map(y => [...Array(14).keys()].map(x => artBox(38 + x * 11, 113 + y * 11, 11.3, 11.3, ['#B9BCC3', '#8B8F98', '#D9DBDF', '#6B6F78', '#A3A7AF'][(x * 7 + y * 3 + x * y) % 5])).join('')).join('')}</svg>`)],
+              <svg viewBox="0 0 320 204" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; width:100%; height:100%;">${
+                artBox(0, 0, 320, 204, '#CFD6DC') + artBox(0, 158, 320, 46, '#8B9199')
+                + artBox(88, 150, 30, 32, '#23262B', 8) + artBox(202, 150, 30, 32, '#23262B', 8)
+                + '<path d="M92 84L114 34Q118 24 130 24H190Q202 24 206 34L228 84Z" fill="#B5785A"/><path d="M110 78L126 42Q128 38 133 38H187Q192 38 194 42L210 78Z" fill="#33404B"/>'
+                + artBox(72, 74, 176, 86, '#C98C6D', 18) + artBox(72, 136, 176, 26, '#9A6547', 10) + artBox(82, 88, 30, 16, '#D9534F', 6) + artBox(208, 88, 30, 16, '#D9534F', 6)
+                + artBox(110, 98, 100, 42, '#F7F7F8', 6)
+                + [0, 1, 2].map(y => [...Array(8).keys()].map(x => artBox(116 + x * 11, 102.5 + y * 11, 11.3, 11.3, ['#B9BCC3', '#8B8F98', '#D9DBDF', '#6B6F78', '#A3A7AF'][(x * 7 + y * 3 + x * y) % 5])).join('')).join('')}</svg>`)],
         [tr('多層資料夾'), tr('資料夾裡再分資料夾，層數不限'), stage(`
               ${row(`📁 <span style="flex:1;">${tr('新家裝潢')}</span>${muted(9)}`)}
               ${row(`📁 <span style="flex:1;">${tr('12 月進度')}</span>${muted(4)}`, 'margin-left:24px;')}
@@ -5631,13 +5632,18 @@
       closeModal(); render();
     }
     function demoMap() { state.isPro = true; state.tab = 'map'; closeModal(); render(); }
-    function demoOCR() { state.isPro = true; state.tab = 'folders'; state.searchQuery = 'WiFi'; closeModal(); render(); }
+    function demoOCR() { state.isPro = true; state.tab = 'folders'; state.searchQuery = 'LATTE'; closeModal(); render(); }
+    function demoTempCleanup() {
+      if (!getTempPhotos().length && getVisiblePhotos()[0]) state.tempPhotoIds.push(getVisiblePhotos()[0].id);
+      closeModal(); openTempCleanupPreview();
+    }
     function demoMarkup() { state.isPro = true; state.tab = 'library'; closeModal(); const p = getVisiblePhotos()[0]; if (p) openMarkupEditor(p.id); }
 
     loadPrefs();
     applyThemePref();
     if (state.startupPage === 'camera') state.tab = 'camera';
     render();
+    openOnboarding(); // the prototype always starts here; the real app shows it only the first time
   </script>
 </body>
 </html>
