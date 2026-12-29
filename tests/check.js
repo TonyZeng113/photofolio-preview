@@ -490,7 +490,7 @@ const results = [];
   T('new folder: choose where it goes', async p => {
     const make = async (name, place) => { await p.fill('#new-folder-name', name); if (place) await p.locator('.place-row', { hasText: place }).tap(); await p.locator('#modal-layer button', { hasText: /^建立$/ }).tap(); return p.evaluate(n => folders.find(f => f.name === n)?.parentId, name); };
     const picked = () => p.locator('.place-row:has(input:checked) .place-name').innerText();
-    await p.tap('#tab-folders'); await p.locator('.header-row button', { hasText: '新增' }).tap(); const top = await picked(), a = await make('A1'); await p.locator('.header-row button', { hasText: '新增' }).tap(); const b = await make('B1', '大安微笑牙醫'); const said = await p.locator('#toast-bar').innerText();
+    await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '新增資料夾' }).tap(); const top = await picked(), a = await make('A1'); await p.locator('#search-results button', { hasText: '新增資料夾' }).tap(); const b = await make('B1', '大安微笑牙醫'); const said = await p.locator('#toast-bar').innerText();
     await p.evaluate(() => openFolder('f_xinyi')); await p.locator('button', { hasText: '新增子資料夾' }).tap(); const inside = await picked(), c = await make('C1');
     await p.evaluate(() => openPhotoDetail('p1')); await p.tap('#modal-layer [aria-label="Move to Folder"]'); const order = (await p.locator('#sheet-layer .sheet-scroll').innerText()).replace(/\s+/g, ' ');
     await p.locator('#sheet-layer button', { hasText: '新增資料夾' }).tap(); await p.locator('#sheet-layer button', { hasText: /^取消$/ }).tap(); await p.locator('#sheet-layer button', { hasText: '新增資料夾' }).tap(); const d = await make('D1', 'B1'); const moved = await p.evaluate(() => folders.find(f => f.id === photos.find(x => x.id === 'p1').folderId).name + (document.querySelector('#modal-layer > [data-viewer="p1"]') ? '' : ' (photo closed)'));
@@ -499,6 +499,12 @@ const results = [];
   T('app name stands alone in the header', async p => {
     const r = await p.evaluate(() => { const e = document.querySelector('.header-row .app-logo'), s = getComputedStyle(e), up = getComputedStyle(e.parentElement); return { text: e.innerText, alone: e.parentElement.children.length === 1, plain: [s, up].every(x => x.backgroundColor === 'rgba(0, 0, 0, 0)' && x.borderTopWidth === '0px' && x.boxShadow === 'none') }; });
     return { ok: r.text === 'Shotfile!' && r.alone && r.plain, info: JSON.stringify(r) };
+  });
+  T('add buttons sit beside the title of the list they add to', async p => {
+    const r = await p.evaluate(() => { const bad = [], mid = e => { const b = e.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
+      const look = (title, label) => { const b = [...document.querySelectorAll('.list-add')].find(e => e.innerText.includes(label)), h = [...document.querySelectorAll('#screen-content span')].find(e => !e.children.length && e.textContent.trim().startsWith(title)); if (!b || !h || b.closest('.header-row') || Math.abs(mid(b) - mid(h)) > 6 || b.getBoundingClientRect().right < 360) bad.push(`${label}: ${b && Math.round(mid(b))} vs ${h && Math.round(mid(h))}`); };
+      switchTab('library'); look('全部照片', '匯入'); switchTab('folders'); look('資料夾 ·', '新增資料夾'); openFolder('f_daan'); look('子資料夾 ·', '新增子資料夾'); look('全部照片', '匯入'); switchTab('folders'); setSearchWord('大安'); return { bad, searching: document.querySelectorAll('.list-add').length }; });
+    return { ok: !r.bad.length && r.searching === 0, info: JSON.stringify(r) };
   });
   T('new folder: free plan keeps subfolders for Pro', async p => {
     await p.evaluate(() => { setTier(false); switchTab('folders'); openNewFolderModal(); }); await p.locator('.place-row', { hasText: '大安微笑牙醫' }).tap(); const s = await p.locator('#modal-layer').innerText(); return { ok: s.includes('Shotfile Pro'), info: s.slice(0, 30).replace(/\s+/g, ' ') };
