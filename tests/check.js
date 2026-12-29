@@ -100,11 +100,11 @@ const results = [];
     await p.locator('.header-row .pill-btn').tap(); await p.tap(tile('p5'));
     await p.locator('button', { hasText: '#完工照' }).tap(); await p.tap(tile('p4'));
     await p.locator('#floating-select-bar button', { hasText: '刪除' }).tap(); await p.waitForTimeout(50);
-    const c = p.locator('#modal-layer button', { hasText: /^刪除/ }); if (await c.count()) await c.first().tap();
+    await p.locator('#modal-layer button', { hasText: /^刪除$/ }).tap();
     const r = await p.evaluate(() => ({ p5: photos.some(x => x.id === 'p5'), p4: photos.some(x => x.id === 'p4') })); return { ok: r.p5 && !r.p4, info: JSON.stringify(r) + ' (p5 was hidden by the filter)' };
   });
   T('temp banner drops deleted photos', async p => {
-    await p.evaluate(() => deleteSinglePhoto('p1')); const s = await p.evaluate(() => document.getElementById('screen-content').innerText.match(/暫存於.*項目/)?.[0]);
+    await p.evaluate(() => { state.tempPhotoIds = ['p1', 'p5']; deleteSinglePhoto('p1'); }); const s = await p.evaluate(() => document.getElementById('screen-content').innerText.match(/暫存於.*項目/)?.[0]);
     return { ok: /1 個/.test(s), info: s };
   });
   T('big video removal really removes it', async p => {
@@ -253,7 +253,7 @@ const results = [];
         root.querySelectorAll('[placeholder], [title]').forEach(e => { const s = (e.placeholder || '') + (e.title || ''); if (cjk.test(s)) left.add(name + ': ' + s); });
       });
       const steps = { library: () => switchTab('library'), menu: () => { openFolder('f_cbct'); toggleAppleMenu(); }, folders: () => switchTab('folders'), search: () => setSearchWord('220V'), 'no result': () => setSearchWord('zzz'), map: () => { setSearchWord(''); switchTab('map'); }, settings: () => switchTab('settings'),
-        camera: () => { switchTab('camera'); toggleCameraFolderMenu(); }, 'new folder': () => openNewFolderModal(true), viewer: () => { closeModal(); switchTab('library'); openPhotoDetail('p1'); }, video: () => openPhotoDetail('p6'), info: () => openPhotoInfoSheet('p1'), move: () => openQuickFolderPicker('p1'), share: () => openSingleShare('p1'), shared: () => finishShare('訊息'),
+        camera: () => { switchTab('camera'); toggleCameraFolderMenu(); }, 'new folder': () => openNewFolderModal(true), viewer: () => { closeModal(); switchTab('library'); openPhotoDetail('p1'); }, video: () => openPhotoDetail('p6'), info: () => openPhotoInfoSheet('p1'), move: () => openQuickFolderPicker('p1'), delete: () => confirmSingleDelete('p1'), share: () => openSingleShare('p1'), shared: () => finishShare('訊息'),
         paywall: () => openPaywall(), onboarding: () => openOnboarding(), temp: () => openTempCleanupPreview(), import: () => openImportModal(), migrate: () => openMigrateModal(), backup: () => openBackupModal(), markup: () => { closeModal(); openMarkupEditor('p1'); }, 'big video': () => { closeModal(); openBigVideoPreview(); }, similar: () => openDupCleanupPreview(), cleaned: () => { closeModal(); confirmDupDelete(); switchTab('folders'); } };
       for (const pro of [true, false]) { state.isPro = pro; setLang('en'); for (const [name, go] of Object.entries(steps)) { go(); scan(name); } closeModal(); }
       const src = [...document.scripts].map(x => x.textContent).join('\n');
@@ -261,6 +261,43 @@ const results = [];
       return [...left];
     });
     return { ok: !r.length, info: r.length ? `${r.length} left, e.g. ${r.slice(0, 4).join(' | ')}` : 'ok' };
+  });
+  T('viewer delete asks first; Cancel returns to the photo', async p => {
+    const has = () => p.evaluate(() => photos.some(x => x.id === 'p1'));
+    await p.tap(tile('p1')); await p.tap('#modal-layer [aria-label="Delete"]'); const asked = await has();
+    await p.locator('#modal-layer button', { hasText: /^取消$/ }).tap(); const back = await p.locator('#modal-layer [aria-label="Delete"]').count(), kept = await has();
+    await p.tap('#modal-layer [aria-label="Delete"]'); await p.locator('#modal-layer button', { hasText: /^刪除$/ }).tap(); const gone = !(await has());
+    return { ok: asked && back === 1 && kept && gone, info: JSON.stringify({ asked, back, kept, gone }) };
+  });
+  T('bulk delete asks first; Cancel keeps the selection', async p => {
+    await p.locator('.header-row .pill-btn').tap(); await p.tap(tile('p4')); await p.tap(tile('p5'));
+    const read = () => p.evaluate(() => [photos.length, state.selectedPhotoIds.length]); const del = p.locator('#floating-select-bar button', { hasText: '刪除' });
+    await del.tap(); const title = await p.locator('#modal-layer [role="alertdialog"]').innerText(); await p.locator('#modal-layer button', { hasText: /^取消$/ }).tap(); const kept = await read();
+    await del.tap(); await p.locator('#modal-layer button', { hasText: /^刪除$/ }).tap(); const after = await read();
+    return { ok: /2 個/.test(title) && kept + '' === '28,2' && after + '' === '26,0', info: JSON.stringify({ kept, after }) };
+  });
+  for (const [w, h] of [[390, 844], [375, 667], [320, 568]]) T(`double tap on delete does not delete (${w}x${h})`, async p => {
+    const twice = async loc => { const r = await loc.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; await p.touchscreen.tap(x, y); await p.touchscreen.tap(x, y); };
+    await p.tap(tile('p1')); await twice(p.locator('#modal-layer [aria-label="Delete"]')); const a = await p.evaluate(() => photos.length); await p.evaluate(() => closeModal());
+    await p.locator('.header-row .pill-btn').tap(); await p.tap(tile('p4')); await twice(p.locator('#floating-select-bar button', { hasText: '刪除' })); const b2 = await p.evaluate(() => photos.length);
+    return { ok: a === 28 && b2 === 28, info: `viewer=${a} bulk=${b2}, expected 28` };
+  }, { viewport: { width: w, height: h } });
+  T('temporary photos: locked ones are hidden and left alone', async p => {
+    const banner = () => p.evaluate(() => document.getElementById('screen-content').innerText.match(/暫存於.*項目/)?.[0] || '');
+    const before = await banner(); await p.locator('button', { hasText: /^檢視$/ }).tap(); const sheet = await p.locator('#modal-layer').innerText();
+    await p.locator('#modal-layer button', { hasText: /^移除/ }).tap(); const after = await banner(), left = await p.evaluate(() => state.tempPhotoIds.join());
+    await p.evaluate(() => { openFolder('f_cbct'); switchTab('library'); }); const unlocked = await banner();
+    return { ok: /1 個/.test(before) && !/CBCT/.test(sheet) && after === '' && left === 'p3' && /1 個/.test(unlocked), info: JSON.stringify({ before, cbct: /CBCT/.test(sheet), after, left, unlocked }) };
+  });
+  T('folder covers never show a locked photo', async p => {
+    const r = await p.evaluate(() => {
+      const art = photos.find(x => x.id === 'p1').art, shown = []; photos.forEach(x => { if (x.id !== 'p1' && x.art === art) x.art = 'plumbing'; });
+      const mark = renderArtSVG(art).replace(/\s+/g, ' ').slice(0, 400), look = () => { const d = document.createElement('div'); d.innerHTML = renderArtSVG(art); return document.getElementById('screen-content').innerHTML.includes(d.innerHTML.trim()); };
+      assignPhotoFolder('p1', 'f_cbct'); closeModal(); switchTab('folders'); shown.push(look());
+      photos.find(x => x.id === 'p1').folderId = 'f_daan_sub1'; const sub = folders.find(f => f.id === 'f_daan_sub1'); sub.locked = true; sub.coverId = 'p1'; render(); shown.push(look()); openFolder('f_daan'); shown.push(look());
+      sub.locked = false; render(); return { shown, control: look() };
+    });
+    return { ok: !r.shown.some(Boolean) && r.control, info: JSON.stringify(r) };
   });
   // regressions that must keep working
   T('drag select + click toggle (mouse)', async p => {

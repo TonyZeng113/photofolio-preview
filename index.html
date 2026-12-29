@@ -767,6 +767,10 @@
       '依拍攝地點快速查找診所與案場照片': 'Find clinic and site photos by location',
       '依拍攝地點於地圖查找': 'Find photos by location on a map',
       '保留': 'Keep',
+      '刪除': 'Delete',
+      '要刪除這個項目嗎？': 'Delete this item?',
+      '要刪除這 {n} 個項目嗎？': 'Delete these {n} items?',
+      '會移至「最近刪除」，30 天內可復原。': 'It moves to Recently Deleted and can be recovered for 30 days.',
       '移除': 'Remove',
       '保留原有分類、標籤與拍攝時間': 'Keeps folders, tags and dates taken',
       '備份與還原': 'Backup & Restore',
@@ -1324,6 +1328,18 @@
       return photos.filter(p => !isPhotoHiddenByLock(p));
     }
 
+    // Temporary copies in the system Photos app, without photos from locked folders
+    function getTempPhotos() {
+      return getVisiblePhotos().filter(p => state.tempPhotoIds.includes(p.id));
+    }
+
+    // The chosen cover if it is still in the folder and not locked, otherwise the first photo that can be shown
+    function getFolderCover(f) {
+      const ids = getFolderTreeIds(f.id);
+      const list = getVisiblePhotos().filter(p => ids.includes(p.folderId));
+      return list.find(p => p.id === f.coverId) || list[0] || null;
+    }
+
     // Folder id plus every descendant folder id (any depth)
     function getFolderTreeIds(id) {
       const ids = [id];
@@ -1531,11 +1547,12 @@
       const glassSurface = dark ? 'rgba(30,32,36,0.74)' : 'rgba(255,255,255,0.74)';
       const glassBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.88)';
 
-      const bannerHtml = (state.tempPhotoIds.length > 0 && !activeFolder) ? `
+      const tempCount = getTempPhotos().length;
+      const bannerHtml = (tempCount > 0 && !activeFolder) ? `
         <div style="margin:2px 14px 10px; padding:9px 13px; border-radius:14px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; background:${c.surface}; border:1px solid ${c.border};">
           <div style="display:flex; align-items:center; gap:8px; min-width:0;">
             <span style="width:7px; height:7px; border-radius:999px; background:${c.gold}; flex-shrink:0;"></span>
-            <span class="truncate">${t('temp_banner').replace('{n}', state.tempPhotoIds.length)}</span>
+            <span class="truncate">${t('temp_banner').replace('{n}', tempCount).replace('items', tempCount === 1 ? 'item' : 'items')}</span>
           </div>
           <button onclick="openTempCleanupPreview()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600; padding:4px 11px;">${t('temp_clean_btn')}</button>
         </div>
@@ -1559,12 +1576,13 @@
               ${childFolders.map((f, idx) => {
                 const treeIds = getFolderTreeIds(f.id);
                 const count = getVisiblePhotos().filter(p => treeIds.includes(p.folderId)).length;
-                const cover = photos.find(p => p.id === f.coverId) || photos.find(p => p.folderId === f.id);
+                const cover = getFolderCover(f);
+                const isLocked = f.locked && !state.unlockedFolders[f.id];
                 const subLocked = !state.isPro;
                 return `
                   <button onclick="openFolder('${f.id}')" style="width:100%; padding:9px 12px; display:flex; align-items:center; gap:10px; text-align:left; ${idx > 0 ? 'border-top:1px solid ' + c.border + ';' : ''}">
                     <div style="width:36px; height:36px; border-radius:8px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center;">
-                      ${cover ? renderArtSVG(cover.art) : `<span style="font-size:10px; color:${c.muted};">${tr('空')}</span>`}
+                      ${isLocked ? '<span style="font-size:14px;">🔒</span>' : cover ? renderArtSVG(cover.art) : `<span style="font-size:10px; color:${c.muted};">${tr('空')}</span>`}
                     </div>
                     <span class="truncate" style="flex:1; font-size:13px; font-weight:600; color:${c.text};">${folderName(f)}</span>
                     ${subLocked ? `<span class="pro-tag">PRO</span>` : ''}
@@ -1625,7 +1643,7 @@
           <span id="select-count-label" class="truncate" style="font-weight:600;">${state.selectedPhotoIds.length > 0 ? t('share_order_hint').replace('{n}', state.selectedPhotoIds.length) : ''}</span>
           <div style="display:flex; gap:8px; flex-shrink:0;">
             <button onclick="openShareSheet()" style="padding:6px 14px; border-radius:10px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
-            <button onclick="bulkDeleteSelected()" style="padding:6px 8px; border-radius:10px; font-weight:500; color:${c.danger};">${t('delete')}</button>
+            <button onclick="confirmBulkDelete()" style="padding:6px 8px; border-radius:10px; font-weight:500; color:${c.danger};">${t('delete')}</button>
           </div>
         </div>
       `;
@@ -2093,7 +2111,7 @@
         const ids = getFolderTreeIds(f.id);
         const isLocked = f.locked && !state.unlockedFolders[f.id];
         const count = photos.filter(p => ids.includes(p.folderId) && (isLocked || !isPhotoHiddenByLock(p))).length;
-        const cover = photos.find(p => p.id === f.coverId) || photos.find(p => ids.includes(p.folderId));
+        const cover = getFolderCover(f);
         return `
           <button onclick="openFolder('${f.id}')" style="width:100%; padding:10px 13px; display:flex; align-items:center; gap:11px; text-align:left; ${idx > 0 ? 'border-top:1px solid ' + c.border + ';' : ''}">
             <div style="width:40px; height:40px; border-radius:9px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center; border:1px solid ${c.border};">
@@ -2761,9 +2779,40 @@
       };
     }
 
+    // Every photo delete goes through this sheet. onCancel / onConfirm are inline handlers.
+    // Delete sits above Cancel so a double tap on the trash button cannot confirm by accident.
+    function openDeleteConfirm(ids, onCancel, onConfirm) {
+      const c = ph();
+      const items = ids.map(id => photos.find(p => p.id === id)).filter(Boolean);
+      if (!items.length) return;
+      openModal(`
+        <div onclick="${onCancel}" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+          <div onclick="event.stopPropagation()" class="sheet-scroll" role="alertdialog" aria-labelledby="delete-confirm-title" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; text-align:center;">
+            <div style="display:flex; justify-content:center; align-items:center; gap:6px;">
+              ${items.slice(0, 5).map(p => `<div style="width:46px; height:46px; border-radius:10px; overflow:hidden; border:1px solid ${c.border};">${renderArtSVG(p.art)}</div>`).join('')}
+              ${items.length > 5 ? `<span class="mono" style="font-size:12px; color:${c.muted};">+${items.length - 5}</span>` : ''}
+            </div>
+            <div>
+              <div id="delete-confirm-title" style="font-size:15px; font-weight:700;">${items.length === 1 ? tr('要刪除這個項目嗎？') : tr('要刪除這 {n} 個項目嗎？').replace('{n}', items.length)}</div>
+              <div style="font-size:12px; color:${c.muted}; margin-top:4px;">${tr('會移至「最近刪除」，30 天內可復原。')}</div>
+            </div>
+            <button onclick="${onConfirm}" style="width:100%; padding:13px; border-radius:14px; background:#EF4444; color:#fff; font-size:13.5px; font-weight:600;">${tr('刪除')}</button>
+            <button onclick="${onCancel}" style="width:100%; padding:13px; border-radius:14px; background:${c.surface2}; font-size:13.5px; font-weight:500;">${tr('取消')}</button>
+          </div>
+        </div>
+      `);
+    }
+    function confirmBulkDelete() {
+      openDeleteConfirm(state.selectedPhotoIds, 'closeModal()', 'bulkDeleteSelected()');
+    }
+    function confirmSingleDelete(id, fromCam = false) {
+      openDeleteConfirm([id], `openPhotoDetail('${id}', ${fromCam})`, `deleteSinglePhoto('${id}')`);
+    }
     function bulkDeleteSelected() {
       removePhotos(state.selectedPhotoIds);
-      state.selectMode = false; render();
+      state.selectMode = false;
+      closeModal();
+      showToast('已移至最近刪除');
     }
 
     // ====== Modals ======
@@ -2857,7 +2906,7 @@
 
     function openTempCleanupPreview() {
       const c = ph();
-      const items = photos.filter(p => state.tempPhotoIds.includes(p.id));
+      const items = getTempPhotos();
       openModal(`
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
@@ -2877,11 +2926,18 @@
             </div>
             <div style="display:flex; gap:8px;">
               <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
-              <button onclick="state.tempPhotoIds=[]; closeModal(); showToast('已自系統「照片」移除'); render();" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">${tr('移除')} (${items.length})</button>
+              <button onclick="removeTempPhotos()" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">${tr('移除')} (${items.length})</button>
             </div>
           </div>
         </div>
       `);
+    }
+
+    function removeTempPhotos() {
+      const shown = getTempPhotos().map(p => p.id); // only what the sheet listed
+      state.tempPhotoIds = state.tempPhotoIds.filter(id => !shown.includes(id));
+      closeModal();
+      showToast('已自系統「照片」移除');
     }
 
     function openDupCleanupPreview() {
@@ -3051,7 +3107,7 @@
             </div>
 
             <!-- Right Glass Circle: Trash -->
-            <button onclick="deleteSinglePhoto('${id}')" aria-label="Delete" style="width:46px; height:46px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center;">
+            <button onclick="confirmSingleDelete('${id}', ${fromCamera})" aria-label="Delete" style="width:46px; height:46px; border-radius:999px; ${glassPill} display:flex; align-items:center; justify-content:center;">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
             </button>
           </div>
@@ -3090,7 +3146,7 @@
       openPhotoDetail(id, fromCam);
     }
     function toggleStar(id, fromCam) { const p = photos.find(x => x.id === id); if (p) p.starred = !p.starred; openPhotoDetail(id, fromCam); }
-    function deleteSinglePhoto(id) { removePhotos([id]); closeModal(); }
+    function deleteSinglePhoto(id) { removePhotos([id]); closeModal(); showToast('已移至最近刪除'); }
 
     function openPhotoMoreMenu(id, fromCam = false) {
       const c = ph();

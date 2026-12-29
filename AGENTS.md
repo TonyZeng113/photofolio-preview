@@ -17,7 +17,8 @@
 
 1. 執行 `npm test`，全部通過才推。
 2. 推送前再 `git fetch origin` 一次。`main` 有新版就先合併進自己的分支，再重跑測試。
-3. 推上 GitHub 並開 PR。合併由使用者決定。
+3. 推上 GitHub 並開 PR，等 GitHub Actions 檢查通過。
+4. Claude 的 PR 檢查通過後直接合併到 `main`，讓線上永遠是最新版（使用者已同意）。Antigravity 的 PR 由使用者決定何時合併。
 
 ## 不可以做的事
 
@@ -37,7 +38,8 @@
 | --- | --- |
 | 打字時只更新 `#search-chips` 和 `#search-results`，不可重建 `#search-input` | 重建輸入框會讓注音、拼音打不出字 |
 | 使用者輸入的文字（資料夾名稱、備註、搜尋字）放進 HTML 前要經過 `esc()` 或 `folderName()` | 否則引號會破版，輸入的程式碼會被執行 |
-| 要顯示給使用者的照片，從 `getVisiblePhotos()` 或 `getFilteredPhotos()` 取，不直接用 `photos` | 直接用 `photos` 會露出上鎖資料夾的內容 |
+| 要顯示給使用者的照片，從 `getVisiblePhotos()`、`getFilteredPhotos()`、`getTempPhotos()` 或 `getFolderCover()` 取，不直接用 `photos` | 直接用 `photos` 會露出上鎖資料夾的內容 |
+| 刪除照片的按鈕要先開 `openDeleteConfirm()` | 避免誤刪工作照片 |
 | 刪除照片一律用 `removePhotos(ids)` | 同時清掉暫存與選取清單裡的殘留 |
 | 計算資料夾內容用 `getFolderTreeIds(id)` | 涵蓋所有層級的子資料夾 |
 | 新增介面文字時用 `tr('中文')`，並在 `EN` 補上英文 | 否則切到英文時會混到中文 |
