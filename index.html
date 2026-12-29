@@ -12,10 +12,10 @@
       margin: 0; padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang TC", "Noto Sans TC", "Helvetica Neue", sans-serif;
       -webkit-font-smoothing: antialiased;
-      background: #E9EDE7;
-      color: #1E2620;
+      background: #E2E3E6;
+      color: #111113;
     }
-    body.studio-dark { background: #0D100E; color: #ECF0EC; }
+    body.studio-dark { background: #0B0C0E; color: #F2F3F5; }
     button, input, textarea { font-family: inherit; }
     button { cursor: pointer; border: none; background: transparent; color: inherit; padding: 0; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -28,9 +28,9 @@
       padding: 20px 18px 36px;
     }
     .studio-header {
-      background: rgba(250,251,249,0.88);
-      border: 1px solid rgba(30,38,32,0.08);
-      border-radius: 22px;
+      background: rgba(247,247,248,0.9);
+      border: 1px solid rgba(17,17,19,0.08);
+      border-radius: 20px;
       padding: 16px 20px;
       display: flex;
       flex-wrap: wrap;
@@ -41,32 +41,32 @@
       backdrop-filter: blur(16px);
     }
     body.studio-dark .studio-header {
-      background: rgba(26,32,27,0.88);
-      border-color: rgba(228,236,229,0.09);
+      background: rgba(24,25,28,0.9);
+      border-color: rgba(255,255,255,0.09);
     }
     .studio-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .studio-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
     .studio-pill {
       font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
-      background: #E4EAE2; color: #3B4A3E;
+      background: #E2E4E8; color: #111113;
     }
-    body.studio-dark .studio-pill { background: #232E26; color: #B7C8BA; }
-    .studio-sub { font-size: 12px; color: #6E7B70; margin-top: 4px; }
-    body.studio-dark .studio-sub { color: #8C9A8F; }
+    body.studio-dark .studio-pill { background: #26282D; color: #E5E7EB; }
+    .studio-sub { font-size: 12px; color: #6E7075; margin-top: 4px; }
+    body.studio-dark .studio-sub { color: #8E9096; }
 
     .ctrl-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .seg {
-      display: inline-flex; padding: 3px; border-radius: 12px;
-      background: rgba(30,38,32,0.05); border: 1px solid rgba(30,38,32,0.07);
+      display: inline-flex; padding: 3px; border-radius: 11px;
+      background: rgba(17,17,19,0.06); border: 1px solid rgba(17,17,19,0.07);
     }
     body.studio-dark .seg { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.08); }
     .seg button {
-      font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: 9px;
-      color: #6E7B70; transition: all .15s;
+      font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: 8px;
+      color: #6E7075; transition: all .15s;
     }
-    body.studio-dark .seg button { color: #8C9A8F; }
-    .seg button.active { background: #5F7464; color: #FFFFFF; font-weight: 600; }
-    body.studio-dark .seg button.active { background: #7A9480; color: #0F1410; }
+    body.studio-dark .seg button { color: #8E9096; }
+    .seg button.active { background: #111113; color: #FFFFFF; font-weight: 600; }
+    body.studio-dark .seg button.active { background: #F2F3F5; color: #111113; }
 
     .studio-grid {
       display: grid;
@@ -75,37 +75,37 @@
       align-items: start;
     }
     .guide-card {
-      background: #FAFBF9;
-      border: 1px solid rgba(30,38,32,0.08);
-      border-radius: 22px;
+      background: #F7F7F8;
+      border: 1px solid rgba(17,17,19,0.08);
+      border-radius: 20px;
       padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 9px;
     }
-    body.studio-dark .guide-card { background: #1A201B; border-color: rgba(228,236,229,0.09); }
-    .guide-heading { font-size: 12px; font-weight: 600; color: #6E7B70; margin-bottom: 2px; }
-    body.studio-dark .guide-heading { color: #8C9A8F; }
+    body.studio-dark .guide-card { background: #18191C; border-color: rgba(255,255,255,0.09); }
+    .guide-heading { font-size: 12px; font-weight: 600; color: #6E7075; margin-bottom: 2px; }
+    body.studio-dark .guide-heading { color: #8E9096; }
     .guide-btn {
-      width: 100%; text-align: left; padding: 11px 13px; border-radius: 15px;
-      border: 1px solid rgba(30,38,32,0.07); background: transparent;
+      width: 100%; text-align: left; padding: 11px 13px; border-radius: 14px;
+      border: 1px solid rgba(17,17,19,0.07); background: transparent;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       transition: border-color .15s, background .15s;
     }
-    body.studio-dark .guide-btn { border-color: rgba(228,236,229,0.09); }
-    .guide-btn:hover { border-color: #6B7F70; background: rgba(107,127,112,0.08); }
+    body.studio-dark .guide-btn { border-color: rgba(255,255,255,0.09); }
+    .guide-btn:hover { border-color: #B5785A; background: rgba(181,120,90,0.06); }
     .guide-btn-t { font-size: 13px; font-weight: 600; }
-    .guide-btn-s { font-size: 11.5px; color: #6E7B70; margin-top: 2px; }
-    body.studio-dark .guide-btn-s { color: #8C9A8F; }
+    .guide-btn-s { font-size: 11.5px; color: #6E7075; margin-top: 2px; }
+    body.studio-dark .guide-btn-s { color: #8E9096; }
 
     .phone-stage { display: flex; justify-content: center; }
     .iphone-bezel {
       width: 394px;
       border-radius: 52px;
       padding: 11px;
-      background: #1B1F1C;
-      border: 3px solid #363D38;
-      box-shadow: 0 28px 70px rgba(24,32,26,0.22);
+      background: #141416;
+      border: 3px solid #38393D;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.22);
     }
     .phone-screen {
       position: relative;
@@ -165,14 +165,14 @@
         padding: 7px 14px;
         gap: 6px;
         font-size: 11px;
-        border-bottom: 1px solid rgba(30,38,32,0.08);
+        border-bottom: 1px solid rgba(17,17,19,0.08);
         z-index: 35;
         flex-shrink: 0;
         width: 100%;
       }
       .mobile-bar button {
         padding: 4px 9px; border-radius: 999px; font-weight: 600; font-size: 11px;
-        border: 1px solid rgba(128,128,128,0.24);
+        border: 1px solid rgba(128,128,128,0.26);
       }
     }
 
@@ -180,7 +180,7 @@
     .status-bar {
       padding: 13px 26px 8px;
       display: flex; align-items: center; justify-content: space-between;
-      font-size: 12px; font-weight: 600; z-index: 30; flex-shrink: 0;
+      font-size: 12px; font-weight: 600; z-index: 35; flex-shrink: 0;
     }
     .dynamic-island {
       width: 104px; height: 28px; border-radius: 999px; background: #000;
@@ -200,7 +200,7 @@
       max-width: 100%;
     }
 
-    /* Style 05 Floating Sage Dock */
+    /* Style 06 Sleek Obsidian Floating Dock */
     .tab-bar-wrap {
       position: absolute;
       left: 0; right: 0; bottom: 0;
@@ -211,13 +211,13 @@
     .tab-bar {
       pointer-events: auto;
       width: 100%;
-      height: 62px;
+      height: 58px;
       padding: 0 10px;
-      border-radius: 24px;
-      border: 1px solid transparent;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
       display: flex; align-items: center; justify-content: space-around;
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      box-shadow: 0 10px 30px rgba(30,38,32,0.10);
+      box-shadow: 0 12px 32px rgba(17,17,19,0.24);
     }
     .tab-btn {
       display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -225,9 +225,9 @@
       transition: color .15s;
     }
     .fab-cam {
-      width: 46px; height: 46px; border-radius: 16px;
+      width: 42px; height: 42px; border-radius: 12px;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 16px rgba(95,116,100,0.28);
+      box-shadow: 0 4px 14px rgba(181,120,90,0.34);
       transition: transform .12s;
       flex-shrink: 0;
     }
@@ -238,64 +238,79 @@
       pointer-events: none; z-index: 60;
     }
 
-    /* Utility Helpers */
+    /* Sticky iPhone-style Top Navigation Bar */
     .pad-x { padding-left: 16px; padding-right: 16px; }
     .header-row {
-      padding: 10px 16px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 28;
+      padding: 10px 16px 11px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       width: 100%;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid transparent;
+      transition: background .2s, border-color .2s;
     }
-    .h1-title { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .h1-title { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; }
     .icon-btn {
-      width: 34px; height: 34px; border-radius: 999px;
+      width: 33px; height: 33px; border-radius: 999px;
       display: inline-flex; align-items: center; justify-content: center;
       border: 1px solid transparent; flex-shrink: 0;
     }
     .pill-btn {
-      padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 500;
+      padding: 5.5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
       border: 1px solid transparent; white-space: nowrap; flex-shrink: 0;
       transition: all .14s;
     }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+    .grid-photos {
+      display: grid;
+      grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, 1fr));
+      gap: var(--grid-gap, 5px);
+      width: 100%;
+      transition: gap .15s;
+    }
     .square { aspect-ratio: 1 / 1; position: relative; overflow: hidden; min-width: 0; }
     .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pro-tag {
       font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em;
-      padding: 2px 6px; border-radius: 6px; background: #9D8259; color: #FFFFFF;
+      padding: 2px 6px; border-radius: 5px; background: #B5785A; color: #FFFFFF;
     }
 
     /* Photo Tile & Swipe-to-Select */
     .photo-tile {
-      border-radius: 14px;
+      border-radius: var(--tile-radius, 8px);
       cursor: pointer;
-      transition: transform .12s, box-shadow .12s;
+      transition: transform .12s, border-radius .15s;
       user-select: none;
       -webkit-user-select: none;
     }
     .photo-tile .sel-ring {
-      position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+      position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
       border: 2.5px solid transparent; transition: border-color .1s, background .1s;
     }
     .photo-tile.is-selected .sel-ring {
-      border-color: var(--sage-accent, #5F7464);
-      background: rgba(95,116,100,0.14);
+      border-color: var(--accent-dot, #B5785A);
+      background: rgba(181,120,90,0.14);
     }
     .photo-tile .sel-check {
-      position: absolute; bottom: 7px; right: 7px;
-      width: 22px; height: 22px; border-radius: 999px;
+      position: absolute; bottom: 5px; right: 5px;
+      width: 20px; height: 20px; border-radius: 999px;
       display: flex; align-items: center; justify-content: center;
       border: 1.8px solid rgba(255,255,255,0.92);
-      background: rgba(20,26,22,0.28);
+      background: rgba(17,17,19,0.34);
       color: transparent;
-      font-size: 12px; font-weight: 700;
+      font-size: 11px; font-weight: 700;
       pointer-events: none;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
       transition: all .1s;
     }
     .photo-tile.is-selected .sel-check {
-      background: var(--sage-accent, #5F7464);
+      background: var(--accent-dot, #B5785A);
       border-color: #FFFFFF;
       color: #FFFFFF;
     }
@@ -304,14 +319,14 @@
     .toast {
       position: absolute; top: 54px; left: 16px; right: 16px; z-index: 70;
       padding: 10px 14px; border-radius: 14px; font-size: 12px; font-weight: 500;
-      text-align: center; box-shadow: 0 10px 30px rgba(30,38,32,0.22);
+      text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.22);
     }
     .hidden { display: none !important; }
     .menu-backdrop { position: absolute; inset: 0; z-index: 45; }
     .apple-menu {
-      position: absolute; top: 96px; right: 16px; width: 222px; z-index: 50;
-      border-radius: 18px; overflow: hidden; border: 1px solid transparent;
-      box-shadow: 0 18px 46px rgba(24,32,26,0.22); font-size: 13px;
+      position: absolute; top: 96px; right: 16px; width: 226px; z-index: 50;
+      border-radius: 16px; overflow: hidden; border: 1px solid transparent;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.24); font-size: 13px;
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
     }
     .modal-layer { position: absolute; inset: 0; z-index: 55; display: flex; flex-direction: column; }
@@ -349,9 +364,9 @@
       <div>
         <div class="studio-title-row">
           <span class="studio-title">PhotoFolio · 互動試用原型</span>
-          <span class="studio-pill">風格 05 · 靜謐鼠尾草綠</span>
+          <span class="studio-pill">風格 06 · 鈦銀精密清單</span>
         </div>
-        <div class="studio-sub">可直接點按右側手機畫面試用；按「選取」後可在照片上滑動多選，分享介面比照 Apple 原生。</div>
+        <div class="studio-sub">置頂導覽列＋鈦銀單行資料夾清單；照片牆支援「雙指縮放」切換每排張數，按「選取」可滑動多選。</div>
       </div>
 
       <div class="ctrl-group">
@@ -383,23 +398,23 @@
           <button class="guide-btn" onclick="demoSwipeSelect()">
             <div><div class="guide-btn-t">2. 滑動多選 ＋ Apple 原生分享</div><div class="guide-btn-s">跟 iPhone 一樣拖曳滑選多張，直接叫出原生分享頁</div></div><span>→</span>
           </button>
+          <button class="guide-btn" onclick="demoPinchZoom()">
+            <div><div class="guide-btn-t">3. 雙指縮放切換每排顯示張數</div><div class="guide-btn-s">手機可雙指捏合放大縮小（1～5 欄自由切換）</div></div><span>→</span>
+          </button>
           <button class="guide-btn" onclick="demoMultiTag()">
-            <div><div class="guide-btn-t">3. 多重標籤（同時符合 / 任一符合）</div><div class="guide-btn-s">任選 2 個以上標籤，結果列優雅切換交集條件</div></div><span>→</span>
+            <div><div class="guide-btn-t">4. 多重標籤（同時符合 / 任一符合）</div><div class="guide-btn-s">任選 2 個以上標籤，結果列優雅切換交集條件</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="switchTab('camera')">
-            <div><div class="guide-btn-t">4. 邊拍邊分類相機 ＋ 文件掃描</div><div class="guide-btn-s">上方下拉選資料夾，左下縮圖進入全螢幕看圖</div></div><span>→</span>
+            <div><div class="guide-btn-t">5. 邊拍邊分類相機 ＋ 文件掃描</div><div class="guide-btn-s">上方下拉選資料夾，左下縮圖進入全螢幕看圖</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="openTempCleanupPreview()">
-            <div><div class="guide-btn-t">5. 刪除前預覽確認（暫存／相似照）</div><div class="guide-btn-s">清楚秀出照片再勾選移除，不怕手滑誤刪</div></div><span>→</span>
+            <div><div class="guide-btn-t">6. 刪除前預覽確認（暫存／相似照）</div><div class="guide-btn-s">清楚秀出照片再勾選移除，不怕手滑誤刪</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="demoMap()">
-            <div><div class="guide-btn-t">6. 地圖檢視（依地點找照片）</div><div class="guide-btn-s">點擊地圖縮圖直接瀏覽該診所／案場照片</div></div><span>→</span>
+            <div><div class="guide-btn-t">7. 地圖檢視（依地點找照片）</div><div class="guide-btn-s">點擊地圖縮圖直接瀏覽該診所／案場照片</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="demoOCR()">
-            <div><div class="guide-btn-t">7. 影像文字搜尋 (OCR) ＋ 空間整理</div><div class="guide-btn-s">輸入型號或關鍵字直接搜到照片內的文字</div></div><span>→</span>
-          </button>
-          <button class="guide-btn" onclick="demoMarkup()">
-            <div><div class="guide-btn-t">8. 標示與馬賽克遮蔽</div><div class="guide-btn-s">收在看圖右上「⋯」，可畫紅框與馬賽克保護個資</div></div><span>→</span>
+            <div><div class="guide-btn-t">8. 影像文字搜尋 (OCR) ＋ 空間整理</div><div class="guide-btn-s">輸入型號或關鍵字直接搜到照片內的文字</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="openPaywall()">
             <div><div class="guide-btn-t">9. PhotoFolio Pro 方案頁</div><div class="guide-btn-s">早鳥終身版 NT$490 ／ 年度方案 NT$290</div></div><span>→</span>
@@ -414,7 +429,7 @@
 
             <!-- Mobile-only slim switcher bar -->
             <div id="mobile-bar" class="mobile-bar">
-              <span style="font-weight:700; opacity:0.8;">PhotoFolio · 靜謐綠</span>
+              <span style="font-weight:700; opacity:0.8;">PhotoFolio · 鈦銀</span>
               <div style="display:flex; gap:5px;">
                 <button onclick="setPhoneTheme(state.theme==='light'?'dark':'light')" id="m-theme">深色</button>
                 <button onclick="setLang(state.lang==='zh'?'en':'zh')" id="m-lang">EN</button>
@@ -447,28 +462,28 @@
             <!-- Modal Layer -->
             <div id="modal-layer" class="modal-layer hidden"></div>
 
-            <!-- Floating Sage Dock Tab Bar -->
+            <!-- Style 06 Sleek Obsidian Floating Dock -->
             <div id="bottom-tab-wrap" class="tab-bar-wrap">
               <div id="bottom-tab-bar" class="tab-bar">
                 <button onclick="switchTab('library')" id="tab-library" class="tab-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                   <span>相簿</span>
                 </button>
                 <button onclick="switchTab('map')" id="tab-map" class="tab-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
                   <span>地圖</span>
                 </button>
 
                 <button onclick="switchTab('camera')" id="fab-camera" class="fab-cam" aria-label="Camera">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 </button>
 
                 <button onclick="switchTab('search')" id="tab-search" class="tab-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                   <span>搜尋</span>
                 </button>
                 <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                   <span>設定</span>
                 </button>
               </div>
@@ -494,6 +509,7 @@
       sortBy: 'captured',
       sortDesc: true,
       mediaFilter: 'all',
+      gridCols: 4,
       selectMode: false,
       selectedPhotoIds: [],
       tempPhotoIds: ['p1', 'p3'],
@@ -715,105 +731,157 @@
         memo: '預留網路與專用迴路。',
         ocrText: 'PANEL 220V CAT6',
         art: 'blueprint_sage'
+      },
+      {
+        id: 'p11', type: 'photo', folderId: 'f_daan', tags: ['場勘'],
+        title: '走廊轉角動線測量', titleEn: 'Hallway Clearance',
+        date: '2026/12/17 14:05', sizeMB: 2.7, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
+        memo: '搬運寬度 105cm，可順利進場。',
+        ocrText: 'CLEARANCE 105cm',
+        art: 'clinic_room'
+      },
+      {
+        id: 'p12', type: 'photo', folderId: 'f_xinyi', tags: ['完工照', 'CBCT'],
+        title: '診療椅安裝細節', titleEn: 'Chair Unit Detail',
+        date: '2026/12/16 11:30', sizeMB: 3.3, starred: true,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
+        memo: '底座收邊與水平校正完成。',
+        ocrText: 'UNIT LEVEL CHECK',
+        art: 'installed'
+      },
+      {
+        id: 'p13', type: 'photo', folderId: 'f_expo', tags: ['型錄'],
+        title: '3D 印表機規格表', titleEn: '3D Printer Spec',
+        date: '2026/12/15 16:20', sizeMB: 1.5, starred: false,
+        locationKey: 'nangang', locationName: '台北南港展覽館',
+        memo: '2026 新款樹脂列印機型錄。',
+        ocrText: '3D PRINTER PRO 2026',
+        art: 'doc_scan'
+      },
+      {
+        id: 'p14', type: 'photo', folderId: 'f_daan_sub1', tags: ['管線'],
+        title: '天花板鉛板預留孔', titleEn: 'Ceiling Shielding',
+        date: '2026/12/14 10:45', sizeMB: 2.6, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
+        memo: '確認鉛板厚度 2mm。',
+        ocrText: 'LEAD SHIELD 2MM',
+        art: 'plumbing'
+      },
+      {
+        id: 'p15', type: 'photo', folderId: null, tags: ['場勘'],
+        title: '機台出廠序號標籤', titleEn: 'Factory Serial',
+        date: '2026/12/13 15:50', sizeMB: 1.9, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
+        memo: '',
+        ocrText: 'SN-2026-99412',
+        art: 'nameplate'
+      },
+      {
+        id: 'p16', type: 'photo', folderId: 'f_xinyi', tags: ['完工照'],
+        title: '櫃檯與候診動線', titleEn: 'Reception View',
+        date: '2026/12/12 09:15', sizeMB: 3.0, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
+        memo: '簡約自然採光。',
+        ocrText: 'RECEPTION',
+        art: 'warm_arch'
       }
     ];
 
     function renderArtSVG(kind) {
       const svgs = {
         clinic_room: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E7E9E2"/><stop offset="100%" stop-color="#CBD1C6"/></linearGradient></defs>
+          <defs><linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E4E2DD"/><stop offset="100%" stop-color="#C8C4BC"/></linearGradient></defs>
           <rect width="240" height="240" fill="url(#sg1)"/>
-          <polygon points="0,178 240,152 240,240 0,240" fill="#BFC6BA"/>
-          <rect x="28" y="34" width="84" height="122" rx="4" fill="#F6F7F4" opacity="0.92"/>
-          <line x1="70" y1="34" x2="70" y2="156" stroke="#CDD3C8" stroke-width="2"/>
-          <rect x="136" y="54" width="52" height="106" rx="12" fill="#323A34"/>
-          <rect x="146" y="68" width="32" height="28" rx="5" fill="#E6EAE3"/>
-          <circle cx="162" cy="124" r="10" fill="#6B7F70"/>
-          <rect x="18" y="182" width="128" height="26" rx="13" fill="rgba(250,251,249,0.75)"/>
-          <text x="82" y="199" text-anchor="middle" font-size="11" fill="#2E3830" font-family="sans-serif" font-weight="600">280 cm · X-Ray</text>
+          <polygon points="0,178 240,152 240,240 0,240" fill="#B9B5AD"/>
+          <rect x="28" y="34" width="84" height="122" rx="4" fill="#F5F5F4" opacity="0.92"/>
+          <line x1="70" y1="34" x2="70" y2="156" stroke="#D1CFCB" stroke-width="2"/>
+          <rect x="136" y="54" width="52" height="106" rx="10" fill="#2A2B2E"/>
+          <rect x="146" y="68" width="32" height="28" rx="4" fill="#E6E7E9"/>
+          <circle cx="162" cy="124" r="10" fill="#B5785A"/>
+          <rect x="18" y="182" width="128" height="26" rx="13" fill="rgba(247,247,248,0.82)"/>
+          <text x="82" y="199" text-anchor="middle" font-size="11" fill="#18181B" font-family="sans-serif" font-weight="600">280 cm · X-Ray</text>
         </svg>`,
         plumbing: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#DFE5E3"/>
-          <path d="M0 60 H240 M0 120 H240 M0 180 H240 M60 0 V240 M120 0 V240 M180 0 V240" stroke="rgba(62,78,68,0.10)" stroke-width="1"/>
-          <path d="M36 168 H204 M64 56 V168 M132 76 V168 M182 64 V168" stroke="#627569" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="132" cy="168" r="14" fill="#2A342D"/><circle cx="132" cy="168" r="5" fill="#9BB3A2"/>
-          <rect x="66" y="42" width="108" height="30" rx="8" fill="#FAFBF9" stroke="#C5CFC6"/>
-          <text x="120" y="61" text-anchor="middle" font-size="11.5" fill="#2A342D" font-family="monospace" font-weight="700">65cm · 220V</text>
+          <rect width="240" height="240" fill="#DCE1E6"/>
+          <path d="M0 60 H240 M0 120 H240 M0 180 H240 M60 0 V240 M120 0 V240 M180 0 V240" stroke="rgba(17,17,19,0.08)" stroke-width="1"/>
+          <path d="M36 168 H204 M64 56 V168 M132 76 V168 M182 64 V168" stroke="#5A636E" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="132" cy="168" r="14" fill="#1C1E22"/><circle cx="132" cy="168" r="5" fill="#B5785A"/>
+          <rect x="66" y="42" width="108" height="30" rx="8" fill="#F7F7F8" stroke="#C5C9CE"/>
+          <text x="120" y="61" text-anchor="middle" font-size="11.5" fill="#111113" font-family="monospace" font-weight="700">65cm · 220V</text>
         </svg>`,
         doc_scan: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#E3E6E0"/>
-          <rect x="34" y="22" width="172" height="196" rx="10" fill="#FAFBF9" stroke="#CFD5CC" stroke-width="1.5"/>
-          <rect x="52" y="44" width="76" height="9" rx="3" fill="#2A332C"/>
-          <rect x="52" y="64" width="132" height="5" rx="2.5" fill="#AEBAA8"/>
-          <rect x="52" y="78" width="106" height="5" rx="2.5" fill="#D5DDD3"/>
-          <line x1="52" y1="100" x2="188" y2="100" stroke="#E4E9E2"/>
-          <text x="52" y="124" font-size="13" fill="#1E2620" font-family="sans-serif" font-weight="700">Planmeca ProMax</text>
-          <text x="52" y="146" font-size="12.5" fill="#5A695E" font-family="monospace">NT$ 2,450,000</text>
-          <rect x="52" y="166" width="136" height="28" rx="7" fill="#EDF1EB"/>
-          <text x="120" y="184" text-anchor="middle" font-size="11" fill="#4A5B4E" font-family="sans-serif" font-weight="600">SCAN · 3Y WARRANTY</text>
+          <rect width="240" height="240" fill="#E3E4E6"/>
+          <rect x="34" y="22" width="172" height="196" rx="8" fill="#FAFBFB" stroke="#CFD1D5" stroke-width="1.5"/>
+          <rect x="52" y="44" width="76" height="9" rx="2.5" fill="#18181B"/>
+          <rect x="52" y="64" width="132" height="5" rx="2.5" fill="#A1A3A8"/>
+          <rect x="52" y="78" width="106" height="5" rx="2.5" fill="#D1D3D7"/>
+          <line x1="52" y1="100" x2="188" y2="100" stroke="#E4E5E8"/>
+          <text x="52" y="124" font-size="13" fill="#111113" font-family="sans-serif" font-weight="700">Planmeca ProMax</text>
+          <text x="52" y="146" font-size="12.5" fill="#52545A" font-family="monospace">NT$ 2,450,000</text>
+          <rect x="52" y="166" width="136" height="28" rx="6" fill="#ECEEF0"/>
+          <text x="120" y="184" text-anchor="middle" font-size="11" fill="#46484D" font-family="sans-serif" font-weight="600">SCAN · 3Y WARRANTY</text>
         </svg>`,
         installed: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EEF1EC"/><stop offset="100%" stop-color="#D7DDD5"/></linearGradient></defs>
+          <defs><linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F1F2F4"/><stop offset="100%" stop-color="#D8DADF"/></linearGradient></defs>
           <rect width="240" height="240" fill="url(#sg4)"/>
-          <ellipse cx="120" cy="182" rx="76" ry="18" fill="#BFC8BC"/>
-          <path d="M58 154 Q120 118 182 146 L168 176 Q120 158 72 176 Z" fill="#FAFBF9" stroke="#859488" stroke-width="2"/>
-          <rect x="148" y="54" width="12" height="84" rx="6" fill="#435247"/>
-          <circle cx="124" cy="68" r="20" fill="#FAFBF9" stroke="#435247" stroke-width="2.5"/>
-          <circle cx="124" cy="68" r="7" fill="#C4A97E" opacity="0.65"/>
+          <ellipse cx="120" cy="182" rx="76" ry="18" fill="#C2C5CB"/>
+          <path d="M58 154 Q120 118 182 146 L168 176 Q120 158 72 176 Z" fill="#FFFFFF" stroke="#7E828A" stroke-width="2"/>
+          <rect x="148" y="54" width="12" height="84" rx="6" fill="#3B3D42"/>
+          <circle cx="124" cy="68" r="20" fill="#FFFFFF" stroke="#3B3D42" stroke-width="2.5"/>
+          <circle cx="124" cy="68" r="7" fill="#B5785A" opacity="0.72"/>
         </svg>`,
         nameplate: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#2A302C"/>
-          <rect x="26" y="64" width="188" height="112" rx="12" fill="#D5D9D4" stroke="#8B948C" stroke-width="2"/>
-          <text x="120" y="106" text-anchor="middle" font-size="15" fill="#1E2620" font-family="monospace" font-weight="700">PM-3D-PLUS</text>
-          <text x="120" y="130" text-anchor="middle" font-size="13" fill="#49544C" font-family="monospace">S/N TW884920</text>
-          <rect x="56" y="144" width="128" height="12" rx="2" fill="#262E28" opacity="0.72"/>
+          <rect width="240" height="240" fill="#232427"/>
+          <rect x="26" y="64" width="188" height="112" rx="10" fill="#D5D7DB" stroke="#858890" stroke-width="2"/>
+          <text x="120" y="106" text-anchor="middle" font-size="15" fill="#111113" font-family="monospace" font-weight="700">PM-3D-PLUS</text>
+          <text x="120" y="130" text-anchor="middle" font-size="13" fill="#4B4D52" font-family="monospace">S/N TW884920</text>
+          <rect x="56" y="144" width="128" height="12" rx="2" fill="#18181B" opacity="0.78"/>
         </svg>`,
         video_expo: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sg6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#27322C"/><stop offset="100%" stop-color="#141B17"/></linearGradient></defs>
+          <defs><linearGradient id="sg6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#27292E"/><stop offset="100%" stop-color="#121316"/></linearGradient></defs>
           <rect width="240" height="240" fill="url(#sg6)"/>
-          <rect x="34" y="48" width="172" height="124" rx="14" fill="#3B4A41" opacity="0.5"/>
-          <circle cx="120" cy="110" r="28" fill="rgba(250,251,249,0.16)" stroke="#ECF0EC" stroke-width="2"/>
-          <polygon points="113,97 136,110 113,123" fill="#ECF0EC"/>
-          <text x="120" y="202" text-anchor="middle" font-size="11.5" fill="#B5C2B7" font-family="sans-serif" letter-spacing="1">2026 DENTAL EXPO</text>
+          <rect x="34" y="48" width="172" height="124" rx="12" fill="#373A42" opacity="0.5"/>
+          <circle cx="120" cy="110" r="28" fill="rgba(255,255,255,0.14)" stroke="#F2F3F5" stroke-width="2"/>
+          <polygon points="113,97 136,110 113,123" fill="#F2F3F5"/>
+          <text x="120" y="202" text-anchor="middle" font-size="11.5" fill="#A6A8AE" font-family="sans-serif" letter-spacing="1">2026 DENTAL EXPO</text>
         </svg>`,
         studio_desk: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#E6E4DD"/>
-          <rect x="28" y="42" width="114" height="154" rx="8" fill="#FAF9F5" stroke="#D3CFC4"/>
-          <rect x="108" y="64" width="104" height="134" rx="8" fill="#F2F4F0" stroke="#C5CDC2"/>
-          <rect x="124" y="84" width="72" height="46" rx="6" fill="#C9D3C7"/>
-          <rect x="124" y="142" width="60" height="6" rx="3" fill="#5F7464"/>
-          <rect x="124" y="156" width="44" height="5" rx="2.5" fill="#A8B4A9"/>
+          <rect width="240" height="240" fill="#E4E4E2"/>
+          <rect x="28" y="42" width="114" height="154" rx="7" fill="#FAF9F7" stroke="#D1CFCB"/>
+          <rect x="108" y="64" width="104" height="134" rx="7" fill="#F3F4F6" stroke="#C5C7CC"/>
+          <rect x="124" y="84" width="72" height="46" rx="5" fill="#CDD0D5"/>
+          <rect x="124" y="142" width="60" height="6" rx="3" fill="#232427"/>
+          <rect x="124" y="156" width="44" height="5" rx="2.5" fill="#9A9CA2"/>
         </svg>`,
         warm_arch: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sg8" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ECE8DF"/><stop offset="100%" stop-color="#D7CFC1"/></linearGradient></defs>
+          <defs><linearGradient id="sg8" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#EAE6DF"/><stop offset="100%" stop-color="#D4CDC1"/></linearGradient></defs>
           <rect width="240" height="240" fill="url(#sg8)"/>
-          <path d="M52 240 V106 A68 68 0 0 1 188 106 V240 Z" fill="#F7F5F0"/>
-          <rect x="78" y="162" width="84" height="16" rx="8" fill="#B5A48B"/>
-          <circle cx="152" cy="144" r="14" fill="#7D9180" opacity="0.85"/>
-          <rect x="148" y="156" width="8" height="8" fill="#8C7B65"/>
+          <path d="M52 240 V106 A68 68 0 0 1 188 106 V240 Z" fill="#F7F6F3"/>
+          <rect x="78" y="162" width="84" height="16" rx="8" fill="#B5785A" opacity="0.72"/>
+          <circle cx="152" cy="144" r="14" fill="#6E7075" opacity="0.55"/>
         </svg>`,
         scanner_shot: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#DDE2DC"/>
-          <ellipse cx="120" cy="178" rx="68" ry="14" fill="#BFC7BE"/>
-          <rect x="52" y="102" width="136" height="32" rx="16" transform="rotate(-18 120 118)" fill="#FAFBF9" stroke="#7E8E81" stroke-width="2"/>
-          <circle cx="158" cy="105" r="8" fill="#5F7464"/>
-          <rect x="82" y="114" width="38" height="6" rx="3" transform="rotate(-18 101 117)" fill="#C6CFC6"/>
+          <rect width="240" height="240" fill="#DDE0E4"/>
+          <ellipse cx="120" cy="178" rx="68" ry="14" fill="#BFC3C9"/>
+          <rect x="52" y="102" width="136" height="32" rx="16" transform="rotate(-18 120 118)" fill="#FAFAFC" stroke="#7A7E85" stroke-width="2"/>
+          <circle cx="158" cy="105" r="8" fill="#B5785A"/>
+          <rect x="82" y="114" width="38" height="6" rx="3" transform="rotate(-18 101 117)" fill="#C6C9CE"/>
         </svg>`,
         blueprint_sage: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="240" height="240" fill="#323F36"/>
-          <path d="M0 48 H240 M0 96 H240 M0 144 H240 M0 192 H240 M48 0 V240 M96 0 V240 M144 0 V240 M192 0 V240" stroke="rgba(226,236,228,0.12)" stroke-width="1"/>
-          <rect x="46" y="46" width="148" height="148" rx="8" fill="none" stroke="#B7C8BA" stroke-width="2"/>
-          <line x1="46" y1="118" x2="194" y2="118" stroke="#92A896" stroke-width="1.5" stroke-dasharray="5 4"/>
-          <circle cx="120" cy="84" r="14" fill="none" stroke="#D5C09B" stroke-width="2"/>
-          <text x="120" y="164" text-anchor="middle" font-size="11.5" fill="#DCE6DE" font-family="monospace">220V · CAT6</text>
+          <rect width="240" height="240" fill="#292C30"/>
+          <path d="M0 48 H240 M0 96 H240 M0 144 H240 M0 192 H240 M48 0 V240 M96 0 V240 M144 0 V240 M192 0 V240" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+          <rect x="46" y="46" width="148" height="148" rx="6" fill="none" stroke="#B6BAC2" stroke-width="2"/>
+          <line x1="46" y1="118" x2="194" y2="118" stroke="#858A93" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <circle cx="120" cy="84" r="14" fill="none" stroke="#B5785A" stroke-width="2"/>
+          <text x="120" y="164" text-anchor="middle" font-size="11.5" fill="#E0E2E6" font-family="monospace">220V · CAT6</text>
         </svg>`,
         new_shot: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="sgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E8ECE5"/><stop offset="100%" stop-color="#CFD8CC"/></linearGradient></defs>
+          <defs><linearGradient id="sgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E6E8EC"/><stop offset="100%" stop-color="#CFD2D8"/></linearGradient></defs>
           <rect width="240" height="240" fill="url(#sgn)"/>
-          <rect x="38" y="48" width="164" height="114" rx="14" fill="#FAFBF9" stroke="#B9C5B9" stroke-width="1.5"/>
-          <circle cx="120" cy="105" r="24" fill="#5F7464" opacity="0.22"/>
-          <circle cx="120" cy="105" r="12" fill="#5F7464"/>
-          <text x="120" y="190" text-anchor="middle" font-size="11.5" fill="#4C5C50" font-family="sans-serif" font-weight="600">RECENT CAPTURE</text>
+          <rect x="38" y="48" width="164" height="114" rx="12" fill="#F7F7F8" stroke="#B8BCC4" stroke-width="1.5"/>
+          <circle cx="120" cy="105" r="22" fill="#111113" opacity="0.14"/>
+          <circle cx="120" cy="105" r="10" fill="#B5785A"/>
         </svg>`
       };
       return svgs[kind] || svgs.clinic_room;
@@ -822,31 +890,30 @@
     function ph() {
       const dark = state.theme === 'dark';
       return {
-        bg: dark ? '#121613' : '#F2F4F1',
-        surface: dark ? '#1A201B' : '#FAFBF9',
-        surface2: dark ? '#232C25' : '#E4EAE2',
-        border: dark ? 'rgba(228,236,229,0.09)' : 'rgba(30,38,32,0.08)',
-        text: dark ? '#ECF0EC' : '#1E2620',
-        muted: dark ? '#8C9A8F' : '#728075',
-        accentBg: dark ? '#7A9480' : '#5F7464',
-        accentText: dark ? '#0F1410' : '#FFFFFF',
-        accentSoft: dark ? '#232E26' : '#E4EAE2',
-        accentSoftText: dark ? '#B7C8BA' : '#3B4A3E',
-        glassLabel: dark ? 'rgba(22,28,24,0.84)' : 'rgba(250,251,249,0.88)',
-        gold: dark ? '#C9AE82' : '#9D8259',
-        danger: dark ? '#D96B64' : '#C85A53'
+        bg: dark ? '#0F1012' : '#EAEBED',
+        headerGlass: dark ? 'rgba(15,16,18,0.84)' : 'rgba(234,235,237,0.84)',
+        surface: dark ? '#18191C' : '#F7F7F8',
+        surface2: dark ? '#232529' : '#DFE1E5',
+        border: dark ? 'rgba(255,255,255,0.09)' : 'rgba(17,17,19,0.08)',
+        text: dark ? '#F2F3F5' : '#111113',
+        muted: dark ? '#8E9096' : '#6E7075',
+        accentBg: dark ? '#F2F3F5' : '#111113',
+        accentText: dark ? '#111113' : '#FFFFFF',
+        accentSoft: dark ? '#232529' : '#DFE1E5',
+        accentSoftText: dark ? '#E5E7EB' : '#111113',
+        gold: dark ? '#C98C6D' : '#B5785A',
+        danger: dark ? '#E06C65' : '#C94A43'
       };
     }
 
     function showToast(msg) {
       const el = document.getElementById('toast-bar');
-      const c = ph();
-      el.style.background = state.theme === 'dark' ? '#ECF0EC' : '#1E2620';
-      el.style.color = state.theme === 'dark' ? '#121613' : '#FAFBF9';
+      el.style.background = state.theme === 'dark' ? '#F2F3F5' : '#111113';
+      el.style.color = state.theme === 'dark' ? '#111113' : '#FFFFFF';
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 1600);
     }
 
     function updateStudioControls() {
@@ -922,6 +989,28 @@
       }).length;
     }
 
+    function applyGridColsDOM(cols, notify = false) {
+      const clamped = Math.max(1, Math.min(5, cols));
+      if (clamped === state.gridCols && notify) return;
+      state.gridCols = clamped;
+      const grid = document.getElementById('photo-grid');
+      if (grid) {
+        grid.style.setProperty('--grid-cols', clamped);
+        const gap = clamped >= 5 ? '3px' : (clamped >= 4 ? '4px' : (clamped === 3 ? '5px' : '8px'));
+        const rad = clamped >= 5 ? '5px' : (clamped >= 4 ? '7px' : (clamped === 3 ? '10px' : '14px'));
+        grid.style.setProperty('--grid-gap', gap);
+        grid.style.setProperty('--tile-radius', rad);
+      }
+      const badge = document.getElementById('grid-cols-btn');
+      if (badge) badge.textContent = `${clamped} 欄`;
+      if (notify) showToast(state.lang === 'zh' ? `每排顯示 ${clamped} 張` : `${clamped} per row`);
+    }
+    function cycleGridCols() {
+      const order = [4, 3, 2, 1, 5];
+      const next = order[(order.indexOf(state.gridCols) + 1) % order.length];
+      applyGridColsDOM(next, true);
+    }
+
     function render() {
       updateStudioControls();
       const c = ph();
@@ -934,7 +1023,7 @@
       const indicator = document.getElementById('home-indicator');
       const isCam = state.tab === 'camera';
 
-      screen.style.setProperty('--sage-accent', c.accentBg);
+      screen.style.setProperty('--accent-dot', c.gold);
       screen.style.background = isCam ? '#000000' : c.bg;
       screen.style.color = isCam ? '#FFFFFF' : c.text;
       statusBar.style.color = isCam ? '#FFFFFF' : c.text;
@@ -942,16 +1031,17 @@
       mobileBar.style.color = isCam ? '#FFFFFF' : c.text;
       indicator.style.background = isCam ? '#FFFFFF' : c.text;
 
+      // Style 06 Sleek Obsidian Floating Dock
       tabWrap.style.display = isCam ? 'none' : 'block';
-      tabBar.style.background = state.theme === 'dark' ? 'rgba(26,32,27,0.92)' : 'rgba(250,251,249,0.92)';
-      tabBar.style.borderColor = c.border;
+      tabBar.style.background = state.theme === 'dark' ? 'rgba(24,25,28,0.95)' : 'rgba(17,17,19,0.94)';
+      tabBar.style.borderColor = 'rgba(255,255,255,0.09)';
 
-      fab.style.background = c.accentBg;
-      fab.style.color = c.accentText;
+      fab.style.background = c.gold;
+      fab.style.color = '#FFFFFF';
 
       ['library', 'map', 'search', 'settings'].forEach(k => {
         const el = document.getElementById('tab-' + k);
-        el.style.color = state.tab === k ? c.text : c.muted;
+        el.style.color = state.tab === k ? '#FFFFFF' : '#8E9096';
         el.style.fontWeight = state.tab === k ? '700' : '500';
         el.querySelector('span').textContent = t('tab_' + k);
       });
@@ -959,6 +1049,7 @@
       const container = document.getElementById('screen-content');
       if (state.tab === 'library') {
         container.innerHTML = renderLibrary();
+        applyGridColsDOM(state.gridCols, false);
         attachSwipeSelectHandlers();
       }
       else if (state.tab === 'camera') container.innerHTML = renderCamera();
@@ -967,7 +1058,7 @@
       else if (state.tab === 'settings') container.innerHTML = renderSettings();
     }
 
-    // ====== 1. LIBRARY (Style 05 Sage Calm) ======
+    // ====== 1. LIBRARY (Style 06 Titanium Mono) ======
     function renderLibrary() {
       const c = ph();
       const activeFolder = folders.find(f => f.id === state.activeFolderId);
@@ -976,19 +1067,19 @@
       const folderTitle = activeFolder ? (state.lang === 'zh' ? activeFolder.name : activeFolder.nameEn) : t('app_name');
 
       const bannerHtml = (state.tempPhotoIds.length > 0 && !activeFolder) ? `
-        <div style="margin:0 16px 12px; padding:10px 14px; border-radius:18px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; background:${c.surface}; border:1px solid ${c.border};">
+        <div style="margin:6px 16px 12px; padding:10px 14px; border-radius:14px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; background:${c.surface}; border:1px solid ${c.border};">
           <div style="display:flex; align-items:center; gap:8px; min-width:0;">
             <span style="width:7px; height:7px; border-radius:999px; background:${c.gold}; flex-shrink:0;"></span>
             <span class="truncate">${t('temp_banner').replace('{n}', state.tempPhotoIds.length)}</span>
           </div>
-          <button onclick="openTempCleanupPreview()" class="pill-btn" style="background:${c.accentSoft}; color:${c.accentSoftText}; font-weight:600; padding:4px 12px;">${t('temp_clean_btn')}</button>
+          <button onclick="openTempCleanupPreview()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600; padding:4px 11px;">${t('temp_clean_btn')}</button>
         </div>
       ` : '';
 
       const showLogicPill = state.selectedTags.length >= 2;
       const hasTags = state.selectedTags.length > 0;
       const tagStrip = `
-        <div class="no-scrollbar" style="padding:0 16px 12px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
+        <div class="no-scrollbar" style="padding:6px 16px 12px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
           <button onclick="clearTags()" class="pill-btn"
             style="background:${!hasTags ? c.accentBg : c.surface}; color:${!hasTags ? c.accentText : c.text}; border-color:${!hasTags ? 'transparent' : c.border}; font-weight:${!hasTags ? 600 : 500};">
             ${t('f_all')}
@@ -1006,43 +1097,42 @@
         </div>
       `;
 
+      // Style 06: Precision Single-Line Folder Index List
       const showFolderSection = state.selectedTags.length === 0 && state.mediaFilter === 'all';
       const foldersHtml = showFolderSection ? `
         <div style="padding:0 16px ${childFolders.length > 0 ? '16px' : '10px'};">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:${childFolders.length > 0 ? '9px' : '0'};">
-            <span style="font-size:12px; font-weight:600; color:${c.muted};">${activeFolder ? t('subfolders') : t('folders')}</span>
-            <button onclick="openNewFolderModal()" style="font-size:11.5px; font-weight:600; color:${c.accentSoftText}; display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:999px; background:${c.accentSoft};">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:${childFolders.length > 0 ? '8px' : '0'};">
+            <span class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.06em;">${activeFolder ? t('subfolders') : t('folders')} · ${childFolders.length}</span>
+            <button onclick="openNewFolderModal()" style="font-size:11.5px; font-weight:600; color:${c.text}; display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">
               <span>＋ ${activeFolder ? (state.lang === 'zh' ? '新增子資料夾' : 'New Subfolder') : (state.lang === 'zh' ? '新增資料夾' : 'New Folder')}</span>
               ${activeFolder && !state.isPro ? `<span class="pro-tag">PRO</span>` : ''}
             </button>
           </div>
           ${childFolders.length > 0 ? `
-            <div class="grid-2">
-              ${childFolders.map(f => {
+            <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:16px; overflow:hidden;">
+              ${childFolders.map((f, idx) => {
                 const count = photos.filter(p => p.folderId === f.id || folders.some(sf => sf.parentId === f.id && p.folderId === sf.id)).length;
                 const cover = photos.find(p => p.id === f.coverId) || photos.find(p => p.folderId === f.id);
                 const isLockedNow = f.locked && !state.unlockedFolders[f.id];
                 const subLocked = f.parentId && !state.isPro;
-                if (isLockedNow) {
-                  return `
-                    <button onclick="openFolder('${f.id}')" style="height:112px; border-radius:20px; background:${c.accentSoft}; border:1px solid ${c.border}; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; position:relative; text-align:center;">
-                      <div style="width:32px; height:32px; border-radius:11px; background:${c.surface}; color:${c.accentSoftText}; display:flex; align-items:center; justify-content:center;">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                      </div>
-                      <div class="truncate" style="max-width:100%; font-size:12.5px; font-weight:600; color:${c.accentSoftText};">${state.lang === 'zh' ? f.name : f.nameEn}</div>
-                      <div style="font-size:10.5px; color:${c.muted};">Face ID</div>
-                    </button>
-                  `;
-                }
+                const subCount = folders.filter(sf => sf.parentId === f.id).length;
                 return `
-                  <button onclick="openFolder('${f.id}')" style="height:112px; border-radius:20px; overflow:hidden; position:relative; background:${c.surface2}; border:1px solid ${c.border}; text-align:left; box-shadow:0 4px 14px rgba(30,38,32,0.05);">
-                    ${cover ? renderArtSVG(cover.art) : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:${c.muted};padding-bottom:26px;">尚無照片</div>`}
-                    ${subLocked ? `<span class="pro-tag" style="position:absolute; top:8px; right:8px;">PRO</span>` : ''}
-                    ${f.locked && !isLockedNow ? `<span style="position:absolute; top:8px; left:8px; padding:2px 7px; border-radius:999px; font-size:10px; background:${c.glassLabel}; backdrop-filter:blur(8px); color:${c.text};">🔓</span>` : ''}
-                    <div style="position:absolute; left:7px; right:7px; bottom:7px; padding:6px 10px; border-radius:13px; background:${c.glassLabel}; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                      <span class="truncate" style="font-size:12px; font-weight:600; color:${c.text};">${state.lang === 'zh' ? f.name : f.nameEn}</span>
-                      <span style="font-size:11px; font-weight:600; color:${c.muted}; flex-shrink:0;">${count}</span>
+                  <button onclick="openFolder('${f.id}')" style="width:100%; padding:9px 12px; display:flex; align-items:center; gap:11px; text-align:left; ${idx > 0 ? 'border-top:1px solid ' + c.border + ';' : ''}">
+                    <div style="width:38px; height:38px; border-radius:9px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center; border:1px solid ${c.border};">
+                      ${isLockedNow ? `
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c.muted}" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                      ` : (cover ? renderArtSVG(cover.art) : `<span style="font-size:11px; color:${c.muted};">空</span>`)}
                     </div>
+                    <div style="flex:1; min-width:0;">
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <span class="truncate" style="font-size:13px; font-weight:600; color:${c.text};">${state.lang === 'zh' ? f.name : f.nameEn}</span>
+                        ${f.locked ? `<span style="font-size:11px; opacity:0.75;">${isLockedNow ? '🔒' : '🔓'}</span>` : ''}
+                        ${subLocked ? `<span class="pro-tag">PRO</span>` : ''}
+                      </div>
+                      ${subCount > 0 ? `<div style="font-size:10.5px; color:${c.muted}; margin-top:1px;">${subCount} 個子資料夾</div>` : ''}
+                    </div>
+                    <span class="mono" style="font-size:12px; color:${c.muted}; flex-shrink:0;">${isLockedNow ? '—' : count}</span>
+                    <span style="color:${c.muted}; opacity:0.6; font-size:15px; line-height:1;">›</span>
                   </button>
                 `;
               }).join('')}
@@ -1056,39 +1146,40 @@
         : `${state.mediaFilter !== 'all' ? t('f_' + (state.mediaFilter === 'uncategorized' ? 'uncat' : state.mediaFilter)) : t('all_photos')} · ${filtered.length}`;
 
       const gridHtml = `
-        <div style="padding:0 16px ${state.selectMode ? '160px' : '108px'};">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:8px;">
-            <span style="font-size:12px; font-weight:600; color:${c.muted};">${gridSectionLabel}</span>
-            <div style="display:flex; align-items:center; gap:8px;">
+        <div style="padding:0 16px ${state.selectMode ? '160px' : '112px'};">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:6px;">
+            <span class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.04em;">${gridSectionLabel}</span>
+            <div style="display:flex; align-items:center; gap:6px;">
               ${showLogicPill ? `
-                <button onclick="toggleTagMode()" style="font-size:11.5px; font-weight:600; color:${c.accentSoftText}; display:inline-flex; align-items:center; gap:3px; padding:4px 10px; border-radius:999px; background:${c.accentSoft};">
+                <button onclick="toggleTagMode()" style="font-size:11.5px; font-weight:600; color:${c.gold}; display:inline-flex; align-items:center; gap:3px; padding:3px 9px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">
                   <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
                   <span>⇅</span>
                 </button>
               ` : ''}
               ${hasTags ? `
-                <button onclick="clearTags()" style="font-size:12px; font-weight:500; color:${c.muted};">${state.lang === 'zh' ? '清除' : 'Clear'}</button>
+                <button onclick="clearTags()" style="font-size:11.5px; font-weight:500; color:${c.muted};">${state.lang === 'zh' ? '清除' : 'Clear'}</button>
               ` : (state.selectMode ? `
-                <span style="font-size:11.5px; color:${c.accentBg}; font-weight:500;">${t('swipe_hint')}</span>
+                <span style="font-size:11px; color:${c.gold}; font-weight:600;">${t('swipe_hint')}</span>
               ` : `
-                <button onclick="openImportModal()" style="font-size:11.5px; font-weight:600; color:${c.accentSoftText}; padding:4px 10px; border-radius:999px; background:${c.accentSoft};">＋ ${t('import_btn')}</button>
+                <button id="grid-cols-btn" onclick="cycleGridCols()" title="切換每排張數（手機亦支援雙指縮放）" class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; padding:3px 8px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">${state.gridCols} 欄</button>
+                <button onclick="openImportModal()" style="font-size:11.5px; font-weight:600; color:${c.text}; padding:3.5px 9px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">＋ ${t('import_btn')}</button>
               `)}
             </div>
           </div>
           ${filtered.length === 0 ? `
-            <div style="padding:44px 16px; text-align:center; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px;">
+            <div style="padding:44px 16px; text-align:center; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px;">
               ${state.lang === 'zh' ? '沒有符合條件的照片' : 'No matching photos'}
             </div>
           ` : `
-            <div id="photo-grid" class="grid-3">
+            <div id="photo-grid" class="grid-photos">
               ${filtered.map((p, idx) => {
                 const isSel = state.selectedPhotoIds.includes(p.id);
                 return `
                   <div class="square photo-tile ${isSel ? 'is-selected' : ''}" data-photo-id="${p.id}" data-idx="${idx}" style="border:1px solid ${c.border};">
                     ${renderArtSVG(p.art)}
-                    ${p.type === 'video' ? `<span style="position:absolute; bottom:6px; left:6px; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:600; background:rgba(20,26,22,0.68); color:#fff; pointer-events:none;">${p.duration}</span>` : ''}
-                    ${p.starred && p.type !== 'video' ? `<span style="position:absolute; bottom:6px; left:7px; font-size:11px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.45); pointer-events:none;">★</span>` : ''}
-                    ${p.folderId === null ? `<span style="position:absolute; top:7px; left:7px; width:7px; height:7px; border-radius:999px; background:${c.gold}; box-shadow:0 0 0 2px rgba(250,251,249,0.88); pointer-events:none;"></span>` : ''}
+                    ${p.type === 'video' ? `<span style="position:absolute; bottom:5px; left:5px; padding:1.5px 5px; border-radius:5px; font-size:9.5px; font-weight:600; background:rgba(17,17,19,0.72); color:#fff; pointer-events:none;">${p.duration}</span>` : ''}
+                    ${p.starred && p.type !== 'video' ? `<span style="position:absolute; bottom:4px; left:6px; font-size:10.5px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.5); pointer-events:none;">★</span>` : ''}
+                    ${p.folderId === null ? `<span style="position:absolute; top:5px; left:5px; width:6.5px; height:6.5px; border-radius:999px; background:${c.gold}; box-shadow:0 0 0 1.5px rgba(255,255,255,0.88); pointer-events:none;"></span>` : ''}
                     <div class="sel-ring"></div>
                     ${state.selectMode ? `<div class="sel-check">✓</div>` : ''}
                   </div>
@@ -1099,24 +1190,12 @@
         </div>
       `;
 
-      const selectBar = (state.selectMode) ? `
-        <div id="select-action-bar" style="position:fixed; display:${state.selectedPhotoIds.length > 0 ? 'flex' : 'none'};" class="hidden"></div>
-      ` : '';
-
-      const floatingSelectBar = (state.selectMode && state.selectedPhotoIds.length > 0) ? `
-        <div id="floating-select-bar" style="position:sticky; bottom:90px; margin:0 16px; padding:11px 14px; border-radius:18px; border:1px solid ${c.border}; background:${state.theme==='dark'?'rgba(26,32,27,0.95)':'rgba(250,251,249,0.95)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(30,38,32,0.16); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:25;">
-          <span id="select-count-label" class="truncate" style="font-weight:600;">${t('share_order_hint').replace('{n}', state.selectedPhotoIds.length)}</span>
+      const floatingSelectBar = `
+        <div id="floating-select-bar" style="position:sticky; bottom:86px; margin:0 16px; padding:10px 14px; border-radius:15px; border:1px solid ${c.border}; background:${state.theme==='dark'?'rgba(24,25,28,0.95)':'rgba(247,247,248,0.95)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(0,0,0,0.18); display:${state.selectMode && state.selectedPhotoIds.length > 0 ? 'flex' : 'none'}; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:25;">
+          <span id="select-count-label" class="truncate" style="font-weight:600;">${state.selectedPhotoIds.length > 0 ? t('share_order_hint').replace('{n}', state.selectedPhotoIds.length) : ''}</span>
           <div style="display:flex; gap:8px; flex-shrink:0;">
-            <button onclick="openShareSheet()" style="padding:7px 14px; border-radius:12px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
-            <button onclick="bulkDeleteSelected()" style="padding:7px 9px; border-radius:12px; font-weight:500; color:${c.danger};">${t('delete')}</button>
-          </div>
-        </div>
-      ` : `
-        <div id="floating-select-bar" style="position:sticky; bottom:90px; margin:0 16px; padding:11px 14px; border-radius:18px; border:1px solid ${c.border}; background:${state.theme==='dark'?'rgba(26,32,27,0.95)':'rgba(250,251,249,0.95)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(30,38,32,0.16); display:none; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:25;">
-          <span id="select-count-label" class="truncate" style="font-weight:600;"></span>
-          <div style="display:flex; gap:8px; flex-shrink:0;">
-            <button onclick="openShareSheet()" style="padding:7px 14px; border-radius:12px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
-            <button onclick="bulkDeleteSelected()" style="padding:7px 9px; border-radius:12px; font-weight:500; color:${c.danger};">${t('delete')}</button>
+            <button onclick="openShareSheet()" style="padding:6px 14px; border-radius:10px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
+            <button onclick="bulkDeleteSelected()" style="padding:6px 8px; border-radius:10px; font-weight:500; color:${c.danger};">${t('delete')}</button>
           </div>
         </div>
       `;
@@ -1127,13 +1206,16 @@
       const showBackBtn = !!activeFolder || isFilteredView;
 
       return `
-        <div class="header-row">
+        <!-- Sticky iPhone-style Pinned Header -->
+        <div class="header-row" style="background:${c.headerGlass}; border-bottom-color:${c.border};">
           <div style="display:flex; align-items:center; gap:8px; min-width:0;">
             ${showBackBtn ? `
               <button onclick="${activeFolder ? 'goBackFolder()' : 'clearMediaFilter()'}" aria-label="Back" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m15 18-6-6 6-6"/></svg>
               </button>
-            ` : ''}
+            ` : `
+              <span style="width:8px; height:8px; border-radius:999px; background:${c.gold}; flex-shrink:0;"></span>
+            `}
             <h1 class="h1-title">${displayTitle}</h1>
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -1163,7 +1245,7 @@
       const back = document.getElementById('apple-menu-backdrop');
       if (!pop.classList.contains('hidden')) { closeAppleMenu(); return; }
       const c = ph();
-      pop.style.background = state.theme === 'dark' ? 'rgba(26,32,27,0.96)' : 'rgba(250,251,249,0.96)';
+      pop.style.background = state.theme === 'dark' ? 'rgba(24,25,28,0.96)' : 'rgba(247,247,248,0.96)';
       pop.style.borderColor = c.border;
       pop.style.color = c.text;
 
@@ -1196,6 +1278,13 @@
       };
 
       pop.innerHTML = `
+        <div style="padding:8px 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border};">
+          <span style="font-size:12px; font-weight:600;">縮放格線（${state.gridCols} 欄）</span>
+          <div style="display:flex; gap:6px;">
+            <button onclick="applyGridColsDOM(state.gridCols - 1, true); toggleAppleMenu();" style="width:28px; height:26px; border-radius:8px; background:${c.surface2}; font-weight:700; font-size:14px;">＋</button>
+            <button onclick="applyGridColsDOM(state.gridCols + 1, true); toggleAppleMenu();" style="width:28px; height:26px; border-radius:8px; background:${c.surface2}; font-weight:700; font-size:14px;">－</button>
+          </div>
+        </div>
         ${folderActions}
         <div style="padding:8px 14px; font-size:11px; font-weight:600; color:${c.muted}; border-bottom:1px solid ${c.border};">${t('sort_section')}</div>
         ${sortRow('captured', t('sort_captured'))}
@@ -1590,12 +1679,13 @@
       };
 
       return `
-        <div style="padding:10px 16px 112px; display:flex; flex-direction:column; gap:14px;">
+        <div class="header-row" style="background:${c.headerGlass}; border-bottom-color:${c.border};">
           <h1 class="h1-title">${t('settings_title')}</h1>
-
-          <button onclick="openPaywall()" style="width:100%; text-align:left; padding:16px; border-radius:20px; background:linear-gradient(135deg, #27332A, #1B241E); color:#F4F6F3; border:1px solid rgba(201,174,130,0.35); display:flex; align-items:center; justify-content:space-between;">
+        </div>
+        <div style="padding:10px 16px 112px; display:flex; flex-direction:column; gap:14px;">
+          <button onclick="openPaywall()" style="width:100%; text-align:left; padding:16px; border-radius:16px; background:linear-gradient(135deg, #212226, #111113); color:#F5F5F7; border:1px solid rgba(181,120,90,0.42); display:flex; align-items:center; justify-content:space-between;">
             <div>
-              <div style="font-size:13px; font-weight:700; color:#DEC79F;">PhotoFolio Pro</div>
+              <div style="font-size:13px; font-weight:700; color:#D89F80;">PhotoFolio Pro</div>
               <div style="font-size:12px; opacity:0.86; margin-top:3px;">${state.isPro ? '已啟用終身版' : '早鳥終身版 NT$490'}</div>
             </div>
             <span style="opacity:0.75;">→</span>
@@ -1803,18 +1893,64 @@
         dragEngaged = false;
       };
 
+      let pinchActive = false;
+      let pinchStartDist = 0;
+      const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
       grid.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          pointerActive = false;
+          dragEngaged = false;
+          pinchActive = true;
+          pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+          return;
+        }
         if (e.touches.length !== 1) return;
         startDrag(e.touches[0].clientX, e.touches[0].clientY, e.target, true);
       }, { passive: true });
 
       grid.addEventListener('touchmove', (e) => {
+        if (pinchActive && e.touches.length === 2) {
+          if (e.cancelable) e.preventDefault();
+          const curDist = getTouchDist(e.touches[0], e.touches[1]);
+          if (pinchStartDist > 0) {
+            const ratio = curDist / pinchStartDist;
+            if (ratio >= 1.24) {
+              applyGridColsDOM(state.gridCols - 1, true);
+              pinchStartDist = curDist;
+            } else if (ratio <= 0.78) {
+              applyGridColsDOM(state.gridCols + 1, true);
+              pinchStartDist = curDist;
+            }
+          }
+          return;
+        }
         if (!pointerActive || e.touches.length !== 1) return;
         moveDrag(e.touches[0].clientX, e.touches[0].clientY, e, true);
       }, { passive: false });
 
-      grid.addEventListener('touchend', endDrag, { passive: true });
-      grid.addEventListener('touchcancel', endDrag, { passive: true });
+      grid.addEventListener('touchend', (e) => {
+        if (pinchActive && e.touches.length < 2) {
+          pinchActive = false;
+          pinchStartDist = 0;
+          suppressClick = true;
+          setTimeout(() => { suppressClick = false; }, 160);
+        }
+        endDrag();
+      }, { passive: true });
+      grid.addEventListener('touchcancel', () => { pinchActive = false; endDrag(); }, { passive: true });
+
+      // Trackpad / Desktop pinch-to-zoom (Ctrl + Wheel)
+      let wheelCooldown = 0;
+      grid.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        const now = Date.now();
+        if (now - wheelCooldown < 240) return;
+        wheelCooldown = now;
+        if (e.deltaY < 0) applyGridColsDOM(state.gridCols - 1, true);
+        else if (e.deltaY > 0) applyGridColsDOM(state.gridCols + 1, true);
+      }, { passive: false });
 
       grid.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
@@ -2237,19 +2373,19 @@
         ? (state.lang === 'zh' ? first.title : first.titleEn)
         : (state.lang === 'zh' ? `已選取 ${count} 張照片` : `${count} Photos Selected`);
 
-      const sheetBg = dark ? '#1C221E' : '#F2F4F1';
-      const cardBg = dark ? '#262E28' : '#FAFBF9';
+      const sheetBg = dark ? '#141518' : '#EAEBED';
+      const cardBg = dark ? '#1E2025' : '#F7F7F8';
 
       const apps = [
         { name: 'AirDrop', bg: '#5B8FB9', icon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="2.2"/><path d="M8.5 15.5a5 5 0 1 1 7 0"/><path d="M5.5 18.5a9.2 9.2 0 1 1 13 0"/></svg>` },
         { name: 'LINE', bg: '#4E9A5A', icon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M12 4C6.9 4 3 7.1 3 11c0 3.4 2.9 6.3 7.1 6.9.3.1.7.2.8.5.1.3.1.8 0 1.1l-.3 1.5c-.1.4-.4 1.4 1.2.8 1.6-.6 8.3-4.9 9.5-8.4.5-1.1.7-1.7.7-2.4C22 7.1 17.6 4 12 4z"/></svg>` },
         { name: '訊息', bg: '#5F9E6E', icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M20 11.5C20 7.4 16.4 4 12 4S4 7.4 4 11.5c0 2.1.9 4 2.5 5.4L5 21l4.4-1.5c.8.2 1.7.4 2.6.4 4.4 0 8-3.4 8-7.4z"/></svg>` },
         { name: '郵件', bg: '#5C7D99', icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg>` },
-        { name: '備忘錄', bg: '#C9A86A', icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2.5"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>` }
+        { name: '備忘錄', bg: '#B5785A', icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2.5"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>` }
       ];
 
       openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(16,22,18,0.5); display:flex; align-items:flex-end;">
+        <div onclick="closeModal()" style="flex:1; background:rgba(12,13,15,0.52); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:12px 16px 32px; background:${sheetBg}; color:${c.text}; display:flex; flex-direction:column; gap:14px; font-size:13px;">
             <div style="width:36px; height:4px; border-radius:999px; margin:0 auto; background:${c.muted}; opacity:0.35;"></div>
 
@@ -2477,6 +2613,13 @@
       state.selectMode = true; state.selectedPhotoIds = [];
       closeModal(); render();
       showToast('直接用手指滑過多張照片試試看！');
+    }
+    function demoPinchZoom() {
+      state.tab = 'library'; state.activeFolderId = null;
+      state.selectedTags = []; state.mediaFilter = 'all';
+      state.selectMode = false;
+      closeModal(); render();
+      cycleGridCols();
     }
     function demoMultiTag() {
       state.tab = 'library'; state.activeFolderId = null;
