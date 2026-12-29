@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shotfile! 拍檔 — 品牌識別規範與 App Icon 提案（Brand CI）</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #EAEBED;
+      --surface: #F7F7F8;
+      --surface2: #DFE1E5;
+      --ink: #111113;
+      --muted: #6E7075;
+      --copper: #B5785A;
+      --copper-soft: rgba(181,120,90,0.13);
+      --border: rgba(17,17,19,0.085);
+      --shadow: 0 12px 32px rgba(17,17,19,0.06);
+    }
+    body.dark {
+      --bg: #0F1012;
+      --surface: #18191C;
+      --surface2: #23252A;
+      --ink: #F2F3F5;
+      --muted: #8E9096;
+      --copper: #C98C6D;
+      --copper-soft: rgba(201,140,109,0.16);
+      --border: rgba(255,255,255,0.09);
+      --shadow: 0 14px 36px rgba(0,0,0,0.36);
+    }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+      transition: background .22s, color .22s;
+    }
+    button { font-family: inherit; cursor: pointer; border: none; background: transparent; color: inherit; padding: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 104px; display: flex; flex-direction: column; gap: 36px; }
+
+    /* Top Nav */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 16px; border-radius: 18px;
+      background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+      position: sticky; top: 12px; z-index: 40;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    }
+    .brand-lockup { display: inline-flex; align-items: baseline; gap: 10px; }
+    .wordmark { font-size: 21px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+    .wordmark .bang { color: var(--copper); }
+    .tag-chip {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 999px; background: var(--copper-soft); color: var(--copper);
+    }
+    .seg { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--surface2); }
+    .seg button { padding: 6px 13px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); transition: all .15s; }
+    .seg button.active { background: var(--ink); color: var(--surface); }
+
+    /* Hero Banner */
+    .hero {
+      border-radius: 28px; padding: clamp(24px, 4.5vw, 44px);
+      background: linear-gradient(145deg, #16171B 0%, #0E0F12 100%);
+      color: #F2F3F5; border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 24px 56px rgba(0,0,0,0.22);
+      display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 28px; align-items: center;
+      position: relative; overflow: hidden;
+    }
+    @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+    .hero::after {
+      content: ""; position: absolute; right: -80px; top: -80px; width: 320px; height: 320px;
+      border-radius: 999px; background: radial-gradient(circle, rgba(181,120,90,0.22) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #D89F80; text-transform: uppercase; margin-bottom: 10px; }
+    .hero-title { font-size: clamp(34px, 6vw, 56px); font-weight: 800; letter-spacing: -0.04em; margin: 0 0 8px; line-height: 1.05; }
+    .hero-title .bang { color: #C98C6D; }
+    .hero-sub { font-size: clamp(16px, 2.2vw, 20px); font-weight: 600; color: rgba(242,243,245,0.88); margin: 0 0 14px; letter-spacing: -0.01em; }
+    .hero-desc { font-size: 13.5px; color: #9A9DA6; line-height: 1.7; margin: 0 0 18px; max-width: 540px; }
+    .pillars { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pillar {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.11); color: #E8E9EC;
+    }
+    .hero-preview-box {
+      display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 2;
+    }
+    .hero-icon-big {
+      width: 148px; height: 148px; border-radius: 33px; overflow: hidden;
+      box-shadow: 0 22px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.12);
+      transition: transform .22s;
+    }
+    .hero-icon-big:hover { transform: scale(1.03); }
+
+    /* Sections */
+    .sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .sec-num { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--copper); text-transform: uppercase; }
+    .sec-title { font-size: clamp(20px, 3vw, 25px); font-weight: 700; letter-spacing: -0.025em; margin: 3px 0 0; }
+    .sec-note { font-size: 13px; color: var(--muted); margin: 4px 0 0; line-height: 1.55; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 20px; box-shadow: var(--shadow);
+    }
+
+    /* 6 Icon Proposals Grid */
+    .icon-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px;
+    }
+    .icon-card {
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 22px;
+      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: var(--shadow); transition: transform .18s, border-color .18s; cursor: pointer;
+    }
+    .icon-card:hover { transform: translateY(-2px); }
+    .icon-card.selected { border-color: var(--copper); box-shadow: 0 14px 36px rgba(181,120,90,0.16); }
+    .ic-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .ic-num { font-size: 11px; font-weight: 700; color: var(--copper); letter-spacing: 0.08em; }
+    .ic-name { font-size: 16px; font-weight: 700; margin-top: 2px; letter-spacing: -0.015em; }
+    .ic-en { font-size: 11.5px; color: var(--muted); }
+    .fav-btn {
+      width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;
+    }
+    .fav-btn.liked { background: var(--copper); color: #fff; border-color: var(--copper); }
+
+    .ic-stage {
+      display: flex; align-items: center; justify-content: space-around; gap: 12px;
+      padding: 16px 12px; border-radius: 16px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .ios-icon {
+      border-radius: 22.5%; overflow: hidden; flex-shrink: 0;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.18), 0 0 0 0.5px rgba(0,0,0,0.12);
+    }
+    .ic-var-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .ic-var-lbl { font-size: 10px; color: var(--muted); font-weight: 600; }
+    .ic-desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin: 0; }
+
+    /* Live iPhone Home Screen + App Store Mockup */
+    .mockup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 820px) { .mockup-grid { grid-template-columns: 1fr; } }
+
+    .homescreen {
+      border-radius: 28px; padding: 20px 18px 22px;
+      background: linear-gradient(160deg, #CFD5DC 0%, #E7E9ED 48%, #D8CFC7 100%);
+      border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 18px;
+      transition: background .25s;
+    }
+    .homescreen.dark-wall {
+      background: linear-gradient(160deg, #17191E 0%, #101114 55%, #231C18 100%);
+      color: #F2F3F5;
+    }
+    .hs-apps {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 10px;
+    }
+    .hs-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .hs-lbl { font-size: 11px; font-weight: 500; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .hs-active-ring { box-shadow: 0 0 0 3px var(--copper), 0 12px 26px rgba(0,0,0,0.28); }
+
+    /* Wordmark & Lockups */
+    .lockup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .lockup-tile {
+      border-radius: 18px; padding: 26px 20px; border: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 158px;
+    }
+
+    /* Color Swatches */
+    .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    .swatch-card {
+      border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--surface);
+      cursor: pointer; transition: transform .15s; text-align: left;
+    }
+    .swatch-card:hover { transform: translateY(-2px); }
+    .swatch-chip { height: 74px; width: 100%; position: relative; }
+    .swatch-info { padding: 10px 12px; }
+    .swatch-name { font-size: 12.5px; font-weight: 700; }
+    .swatch-hex { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .swatch-role { font-size: 10.5px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+    /* Typography Table */
+    .type-row {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px;
+      padding: 14px 0; border-top: 1px solid var(--border);
+    }
+    .type-row:first-child { border-top: none; padding-top: 0; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      padding: 10px 18px; border-radius: 999px; background: rgba(17,17,19,0.94); color: #F7F7F8;
+      font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+      opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- Sticky Brand Bar -->
+    <div class="topbar">
+      <div class="brand-lockup">
+        <span class="wordmark">Shotfile<span class="bang">!</span></span>
+        <span class="tag-chip">Brand CI v1.0</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div class="seg">
+          <button id="m-light" class="active" onclick="setPageTheme('light')">鈦銀淺色</button>
+          <button id="m-dark" onclick="setPageTheme('dark')">深鈦黑曜</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 00 Hero Brand Identity -->
+    <section class="hero">
+      <div style="z-index:2;">
+        <div class="hero-eyebrow">Brand Identity System · Titanium Mono</div>
+        <h1 class="hero-title">Shotfile<span class="bang">!</span></h1>
+        <div class="hero-sub">工作歸檔，生活留白。 <span style="opacity:.45; font-weight:400;">/</span> Shoot for work. Keep life clear.</div>
+        <p class="hero-desc">
+          為高效率職場人士打造的獨立工作相機與分類相簿。App 內中英文統一命名為 <strong>Shotfile!</strong>（付費版為 <strong>Shotfile Pro</strong>），台灣 App Store 商店頁搭配中文副名「<strong>拍檔</strong>」強化記憶點與搜尋能見度。視覺延續 <strong>風格 06 鈦銀精密清單</strong>：理性冷靜的工業金屬灰階，只在「快門」與「！」點亮一抹溫潤赤銅。
+        </p>
+        <div class="pillars">
+          <span class="pillar">● Precision 精準秩序</span>
+          <span class="pillar">● Restraint 內斂克制</span>
+          <span class="pillar">● Decisive 一拍即收</span>
+        </div>
+      </div>
+      <div class="hero-preview-box">
+        <div id="hero-icon-slot" class="hero-icon-big"></div>
+        <div class="mono" id="hero-icon-caption" style="font-size:11.5px; color:#A3A6AE; letter-spacing:0.04em;">目前預覽：CI 01 · 快門檔案夾</div>
+      </div>
+    </section>
+
+    <!-- 01 App Icon Proposals -->
+    <section>
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">01 / App Icon System</div>
+          <h2 class="sec-title">6 款精工 App Icon 提案（點擊切換主畫面預覽）</h2>
+          <p class="sec-note">每款皆同步設計 <strong>iOS 淺色 / 深色 / Tinted（染色）</strong> 三態，點擊任一卡片會立即套用到上方主視覺與下方的 iPhone 桌面實機對照；按右上角 ☆ 標記您喜歡的編號。</p>
+        </div>
+      </div>
+      <div id="icon-grid" class="icon-grid"></div>
+    </section>
+
+    <!-- 02 Live iPhone Home Screen & App Store Preview -->
+    <section>
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">02 / Real-World Context</div>
+          <h2 class="sec-title">實機落地模擬：iPhone 主畫面 ＆ App Store 商店頁</h2>
+          <p class="sec-note">直接把選中的 Shotfile! Icon 放到 Apple 原生「相機、照片、檔案、備忘錄」旁邊比較氣場，確認它看起來就像 Apple 自己出的專業工具。</p>
+        </div>
+        <div class="seg">
+          <button id="hs-light" class="active" onclick="setHsMode('light')">淺色桌面</button>
+          <button id="hs-dark" onclick="setHsMode('dark')">深色桌面</button>
+          <button id="hs-tinted" onclick="setHsMode('tinted')">iOS 染色</button>
+        </div>
+      </div>
+
+      <div class="mockup-grid">
+        <!-- iPhone Home Screen -->
+        <div id="homescreen" class="homescreen">
+          <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; opacity:0.75; padding:0 4px;">
+            <span>9:41</span>
+            <span>iPhone 主畫面實測</span>
+            <span>5G ▮</span>
+          </div>
+          <div id="hs-apps" class="hs-apps"></div>
+          <div style="margin-top:auto; padding:10px 14px; border-radius:22px; background:rgba(255,255,255,0.28); backdrop-filter:blur(16px); display:flex; justify-content:space-around; align-items:center;">
+            <span style="width:42px; height:42px; border-radius:11px; background:#34C759; display:inline-block; opacity:0.82;"></span>
+            <span style="width:42px; height:42px; border-radius:11px; background:#0A84FF; display:inline-block; opacity:0.82;"></span>
+            <span style="width:42px; height:42px; border-radius:11px; background:#5AC8FA; display:inline-block; opacity:0.82;"></span>
+            <div id="hs-dock-slot" style="width:42px; height:42px; border-radius:11px; overflow:hidden; box-shadow:0 6px 14px rgba(0,0,0,0.22);"></div>
+          </div>
+        </div>
+
+        <!-- App Store Listing Card -->
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:18px;">
+          <div>
+            <div class="mono" style="font-size:10.5px; font-weight:700; color:var(--copper); letter-spacing:0.08em; margin-bottom:12px;">APP STORE LISTING PREVIEW · 台灣區 & 全球區</div>
+
+            <!-- TW Listing -->
+            <div style="display:flex; align-items:center; gap:14px; padding-bottom:16px; border-bottom:1px solid var(--border);">
+              <div id="as-icon-tw" class="ios-icon" style="width:68px; height:68px;"></div>
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:16px; font-weight:700; letter-spacing:-0.02em;">Shotfile! 拍檔 - 工作相簿相機</div>
+                <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">工作歸檔，生活留白</div>
+                <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+                  <span style="padding:4px 14px; border-radius:999px; background:#0A84FF; color:#fff; font-size:12px; font-weight:700;">取得</span>
+                  <span style="font-size:10.5px; color:var(--muted);">App 內購買 · Shotfile Pro</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- EN Listing -->
+            <div style="display:flex; align-items:center; gap:14px; padding-top:16px;">
+              <div id="as-icon-en" class="ios-icon" style="width:68px; height:68px;"></div>
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:16px; font-weight:700; letter-spacing:-0.02em;">Shotfile! Work Photo Camera</div>
+                <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">Shoot for work. Keep life clear.</div>
+                <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+                  <span style="padding:4px 14px; border-radius:999px; background:#0A84FF; color:#fff; font-size:12px; font-weight:700;">GET</span>
+                  <span style="font-size:10.5px; color:var(--muted);">In-App Purchases · Shotfile Pro</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding:12px 14px; border-radius:14px; background:var(--bg); border:1px solid var(--border); font-size:12px; color:var(--muted); line-height:1.6;">
+            <strong style="color:var(--ink);">命名分工鐵則：</strong>App 內中英文與桌面 Icon 統一顯示 <strong style="color:var(--ink);">Shotfile!</strong>；付費升級頁與會員徽章統一稱 <strong style="color:var(--ink);">Shotfile Pro</strong>（不加驚嘆號，展現沉穩專業感）；中文名「<strong style="color:var(--ink);">拍檔</strong>」專用於 App Store 商店頁標題與宣傳。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Wordmark & Logo Lockups -->
+    <section>
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">03 / Wordmark & Badge System</div>
+          <h2 class="sec-title">標準字鎖定與 Pro 會員識別</h2>
+          <p class="sec-note">字標採用緊湊幾何比例（SF Pro Display Heavy / Bold，字距 `-0.035em`），尾端 <strong>!</strong> 是品牌記憶點，代表快門按下的那一聲清脆俐落。</p>
+        </div>
+      </div>
+
+      <div class="lockup-grid">
+        <div class="lockup-tile" style="background:#F7F7F8; color:#111113;">
+          <span class="mono" style="font-size:10.5px; color:#6E7075;">LIGHT PRIMARY · 淺色主字標</span>
+          <div style="font-size:38px; font-weight:800; letter-spacing:-0.04em; line-height:1;">Shotfile<span style="color:#B5785A;">!</span></div>
+          <div style="font-size:11.5px; color:#6E7075;">主字 `#111113` ＋ 赤銅 `!` `#B5785A`（App 頂部導覽與宣傳主標）</div>
+        </div>
+
+        <div class="lockup-tile" style="background:#111113; color:#F2F3F5;">
+          <span class="mono" style="font-size:10.5px; color:#8E9096;">DARK PRIMARY · 深色主字標</span>
+          <div style="font-size:38px; font-weight:800; letter-spacing:-0.04em; line-height:1;">Shotfile<span style="color:#C98C6D;">!</span></div>
+          <div style="font-size:11.5px; color:#8E9096;">主字 `#F2F3F5` ＋ 亮銅 `!` `#C98C6D`（啟動頁、深色模式、相機頁）</div>
+        </div>
+
+        <div class="lockup-tile" style="background:linear-gradient(135deg,#212226,#111113); color:#F5F5F7; border-color:rgba(181,120,90,0.4);">
+          <span class="mono" style="font-size:10.5px; color:#D89F80;">PRO IDENTITY · 付費會員識別</span>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:30px; font-weight:700; letter-spacing:-0.03em;">Shotfile</span>
+            <span class="mono" style="font-size:12px; font-weight:700; letter-spacing:0.08em; padding:4px 9px; border-radius:7px; background:#B5785A; color:#FFFFFF;">PRO</span>
+          </div>
+          <div style="font-size:11.5px; color:#A3A6AE;">Pro 版本收起驚嘆號，改由赤銅色 `PRO` 精工徽章收尾，更顯商務份量</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Color Palette -->
+    <section>
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">04 / Color Palette · Titanium Mono</div>
+          <h2 class="sec-title">品牌色彩系統（點擊任一色票複製色碼）</h2>
+          <p class="sec-note">90% 空間留給低飽和工業鈦銀灰階與照片本身，僅在關鍵互動（快門、焦點、`!`）釋放 10% 赤銅溫潤色，久看不疲勞。</p>
+        </div>
+      </div>
+      <div id="swatch-grid" class="swatch-grid"></div>
+    </section>
+
+    <!-- 05 Typography & Voice -->
+    <section>
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">05 / Typography & Brand Voice</div>
+          <h2 class="sec-title">字體規範 ＆ 台灣精品文案語氣</h2>
+        </div>
+      </div>
+      <div class="card">
+        <div class="type-row">
+          <div>
+            <div style="font-size:26px; font-weight:700; letter-spacing:-0.03em;">工作歸檔，生活留白。</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">大標題 / 引導頁 · SF Pro Display Bold + PingFang TC Semibold · 24–28pt · -0.03em</div>
+          </div>
+          <span class="mono" style="font-size:11.5px; color:var(--copper);">Display / H1</span>
+        </div>
+        <div class="type-row">
+          <div>
+            <div style="font-size:16px; font-weight:600; letter-spacing:-0.015em;">大安區｜明德牙醫診所</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">資料夾與列表主標 · SF Pro Text Semibold · 14–16pt</div>
+          </div>
+          <span class="mono" style="font-size:11.5px; color:var(--copper);">Body / Title</span>
+        </div>
+        <div class="type-row">
+          <div>
+            <div class="mono" style="font-size:15px; font-weight:600; letter-spacing:0.04em;">2026年12月 · 28 張 · 412 MB</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">張數、月份滑桿、容量統計 · SF Mono Tabular · 11–13pt</div>
+          </div>
+          <span class="mono" style="font-size:11.5px; color:var(--copper);">Mono / Metric</span>
+        </div>
+        <div class="type-row">
+          <div style="width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px;">
+            <div style="padding:12px 14px; border-radius:14px; background:var(--bg); border:1px solid var(--border);">
+              <div style="font-size:11.5px; font-weight:700; color:#5F7464; margin-bottom:4px;">✓ 我們這樣說（白話精品）</div>
+              <div style="font-size:12.5px; color:var(--muted); line-height:1.6;">全部照片、從其他 App 匯入、靜音拍攝、分享時隱藏位置、整理相似照片</div>
+            </div>
+            <div style="padding:12px 14px; border-radius:14px; background:var(--bg); border:1px solid var(--border);">
+              <div style="font-size:11.5px; font-weight:700; color:#C85A4A; margin-bottom:4px;">✕ 我們不這樣說（工程腔／冗長推銷）</div>
+              <div style="font-size:12.5px; color:var(--muted); line-height:1.6;">收件匣、無痛搬家精靈、EXIF 元資料清除器、免費版可建立無限個…</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let selectedId = '01';
+    let hsMode = 'light';
+    const favs = new Set();
+
+    // 6 Handcrafted Precision SVG App Icons (Light, Dark, Tinted)
+    const iconsData = [
+      {
+        id: '01',
+        badge: '★ 首推・最平衡直覺',
+        name: '快門檔案夾',
+        en: 'Shutter Folder',
+        desc: '黑曜精密底色＋鈦銀幾何資料夾，中央鑲嵌相機鏡頭光圈，右上角點亮一顆赤銅快門燈。同時把「Shot（拍）」與「File（夾）」講清楚，耐看度最高。',
+        svg(variant = 'light') {
+          const isDark = variant === 'dark';
+          const isTint = variant === 'tinted';
+          const bg1 = isTint ? '#1D1E22' : (isDark ? '#1A1B1F' : '#17181C');
+          const bg2 = isTint ? '#121316' : (isDark ? '#0D0E10' : '#0E0F12');
+          const folder = isTint ? '#C9A892' : (isDark ? '#D7D9DF' : '#F2F3F5');
+          const hole = isTint ? '#18191D' : '#141518';
+          const copper = isTint ? '#E4C5AE' : '#C98C6D';
+          return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs><linearGradient id="g01_${variant}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+            <rect width="120" height="120" fill="url(#g01_${variant})"/>
+            <path d="M22 36 C22 31.5 25.5 28 30 28 H49 L56 36 H90 C94.5 36 98 39.5 98 44 V84 C98 88.5 94.5 92 90 92 H30 C25.5 92 22 88.5 22 84 Z" fill="${folder}"/>
+            <circle cx="60" cy="64" r="18" fill="${hole}"/>
+            <circle cx="60" cy="64" r="11.5" fill="none" stroke="${folder}" stroke-width="2.6" opacity="0.9"/>
+            <circle cx="60" cy="64" r="4.5" fill="${copper}"/>
+            <circle cx="86" cy="48" r="4" fill="${copper}"/>
+          </svg>`;
+        }
+      },
+      {
+        id: '02',
+        badge: '辨識度最強',
+        name: '取景驚嘆號',
+        en: 'Aperture Bang (!)',
+        desc: '直接把 Shotfile! 的「!」化為超級符號：四個相機對焦角標框住極簡豎條與下方赤銅色實體快門圓點，縮到 20px 都一眼認出是你的 App。',
+        svg(variant = 'light') {
+          const isDark = variant === 'dark';
+          const isTint = variant === 'tinted';
+          const bg = isTint ? '#16171B' : (isDark ? '#121316' : '#EAEBED');
+          const fg = isTint ? '#DEC0AA' : (isDark ? '#F2F3F5' : '#111113');
+          const copper = isTint ? '#E4C5AE' : '#B5785A';
+          return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="120" fill="${bg}"/>
+            <g stroke="${fg}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.34">
+              <path d="M24 38 V26 H36"/><path d="M84 26 H96 V38"/>
+              <path d="M96 82 V94 H84"/><path d="M36 94 H24 V82"/>
+            </g>
+            <rect x="52" y="29" width="16" height="40" rx="8" fill="${fg}"/>
+            <circle cx="60" cy="85" r="9.5" fill="${copper}"/>
+          </svg>`;
+        }
+      },
+      {
+        id: '03',
+        badge: '最精品商務',
+        name: '鈦銀對開夾',
+        en: 'Titanium Split Folio',
+        desc: '呼應品牌核心「工作歸檔，生活留白」：左半黑曜代表工作檔案夾、右半冷霧鈦銀代表留白生活，中間嵌入精密赤銅鏡頭圓環。',
+        svg(variant = 'light') {
+          const isDark = variant === 'dark';
+          const isTint = variant === 'tinted';
+          const left = isTint ? '#1C1D22' : '#131417';
+          const right = isTint ? '#2A2B30' : (isDark ? '#25272C' : '#E3E5E9');
+          const ring = isTint ? '#DEC0AA' : '#F7F7F8';
+          const copper = isTint ? '#E4C5AE' : '#B5785A';
+          return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="60" height="120" fill="${left}"/>
+            <rect x="60" width="60" height="120" fill="${right}"/>
+            <rect x="18" y="34" width="24" height="5" rx="2.5" fill="#F2F3F5" opacity="0.28"/>
+            <rect x="18" y="45" width="16" height="5" rx="2.5" fill="#F2F3F5" opacity="0.18"/>
+            <circle cx="60" cy="60" r="24" fill="${left}" stroke="${ring}" stroke-width="4.5"/>
+            <circle cx="60" cy="60" r="9" fill="${copper}"/>
+          </svg>`;
+        }
+      },
+      {
+        id: '04',
+        badge: '建築精工風',
+        name: '觀景窗 S 標',
+        en: 'Precision Viewfinder S',
+        desc: '像 Leica / Braun 工業設計一樣極簡：黑曜底上用相機對焦框定格俐落的「S」字標，右下角點一顆低飽和赤銅圓點，穩重耐看。',
+        svg(variant = 'light') {
+          const isDark = variant === 'dark';
+          const isTint = variant === 'tinted';
+          const bg = isTint ? '#17181C' : (isDark ? '#121316' : '#15161A');
+          const fg = isTint ? '#E1C4AE' : '#F4F5F7';
+          const copper = isTint ? '#E4C5AE' : '#C98C6D';
+          return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="120" fill="${bg}"/>
+            <rect x="16" y="16" width="88" height="88" rx="18" fill="none" stroke="${fg}" stroke-opacity="0.16" stroke-width="2"/>
+            <text x="53" y="81" text-anchor="middle" font-family="-apple-system,SF Pro Display,sans-serif" font-size="66" font-weight="800" fill="${fg}">S</text>
+            <circle cx="84" cy="76" r="8.5" fill="${copper}"/>
+          </svg>`;
+        }
+      },
+      {
+        id: '05',
+        badge: '分類秩序感',
+        name: '層疊歸檔卡',
+        en: 'Stacked Archive',
+        desc: '三層錯落堆疊的檔案頁（赤銅標籤卡＋鈦銀頁＋黑曜鏡頭前景），直觀傳達「多資料夾整齊收納、照片一目瞭然」的秩序美感。',
+        svg(variant = 'light') {
+          const isDark = variant === 'dark';
+          const isTint = variant === 'tinted';
+          const bg = isTint ? '#17181C' : (isDark ? '#131417' : '#ECEEEF');
+          const topCard = isTint ? '#E4C5AE' : '#B5785A';
+          const midCard = isTint ? '#8C817A' : (isDark ? '#32353D' : '#C9CDD4');
+          const front = isTint ? '#232429' : '#141518';
+          const ring = isTint ? '#DEC0AA' : '#F2F3F5';
+          return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="120" fill="${bg}"/>
+            <rect x="30" y="21" width="60" height="36" rx="10" fill="${topCard}"/>
+            <rect x="24" y="33" width="72" height="46" rx="12" fill="${midCard}"/>
+            <rect x="18" y="45" width="84" height="55" rx="14" fill="${front}"/>
+            <circle cx="60" cy="72.5" r="14" fill="none" stroke="${ring}" stroke-width="3.5"/>
+            <circle cx="60" cy="72.5" r="5" fill="${topCard}"/>
+          </svg>`;
+        }
+      },
+      {
+        id: '06',
+        badge: '當代極簡字標',
+        name: '瑞士字標 Sf!',
+        en: 'Swiss Monogram Sf!',
+        desc: '借鏡當代精品效率工具（Things / Craft / Linear）的純文字標路線：極致克制的純白 `Sf` 搭配赤銅 `!`，高冷高級、完全不過時。',
+        svg(variant = 'light') {
+          const isDark = variant === 'dark';
+          const isTint = variant === 'tinted';
+          const bg = isTint ? '#17181C' : (isDark ? '#141518' : '#111113');
+          const fg = isTint ? '#E1C4AE' : '#F5F6F8';
+          const copper = isTint ? '#E4C5AE' : '#C98C6D';
+          return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="120" fill="${bg}"/>
+            <text x="58" y="79" text-anchor="middle" font-family="-apple-system,SF Pro Display,sans-serif" font-size="48" font-weight="800" letter-spacing="-2.5" fill="${fg}">Sf<tspan fill="${copper}">!</tspan></text>
+          </svg>`;
+        }
+      }
+    ];
+
+    const swatches = [
+      { name: 'Titanium Mist', zh: '鈦銀冷霧底', hex: '#EAEBED', role: '淺色模式主畫布背景' },
+      { name: 'Gallery White', zh: '純淨卡片白', hex: '#F7F7F8', role: '資料夾清單、卡片與輸入框' },
+      { name: 'Milled Silver', zh: '鍛鋁次要灰', hex: '#DFE1E5', role: '次要區塊與標籤底色' },
+      { name: 'Obsidian Ink', zh: '曜石主黑', hex: '#111113', role: '主文字、置中浮島底欄' },
+      { name: 'Slate Muted', zh: '鈦岩次文字', hex: '#6E7075', role: '輔助說明、等寬數字計數' },
+      { name: 'Warm Copper', zh: '溫潤赤銅（主識別）', hex: '#B5785A', role: '快門球、「!」點綴、未分類焦點' },
+      { name: 'Titanium Dark', zh: '深鈦黑曜底', hex: '#0F1012', role: '深色模式主畫布背景' },
+      { name: 'Luminous Copper', zh: '深色亮銅', hex: '#C98C6D', role: '深色模式品牌強調色' },
+      { name: 'Steel Blue', zh: '霧鋼藍（語意色）', hex: '#5C7D99', role: '選單「照片」分類標記' },
+      { name: 'Muted Plum', zh: '煙薰紫（語意色）', hex: '#8B6B8A', role: '選單「影片」分類標記' },
+      { name: 'Sage Note', zh: '苔蘚綠（語意色）', hex: '#5F7464', role: '選單「已加備註」標記' },
+      { name: 'Alert Rust', zh: '磚紅警示', hex: '#C85A4A', role: '刪除確認與危險操作' }
+    ];
+
+    function nativeIcon(type) {
+      const tinted = hsMode === 'tinted';
+      if (type === 'camera') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#D6D8DC'}"/><rect x="12" y="19" width="36" height="24" rx="5" fill="${tinted?'#DEC0AA':'#2A2C30'}"/><circle cx="30" cy="31" r="7.5" fill="${tinted?'#1C1D22':'#545861'}" stroke="${tinted?'#DEC0AA':'#F2F3F5'}" stroke-width="2"/><circle cx="42" cy="24" r="2" fill="${tinted?'#E4C5AE':'#F59E0B'}"/></svg>`;
+      if (type === 'photos') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#FFFFFF'}"/><g transform="translate(30 30)" opacity="${tinted?0.85:0.9}"><ellipse rx="5.5" ry="12" cy="-10" fill="${tinted?'#DEC0AA':'#FF9500'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(60)" fill="${tinted?'#C7A892':'#34C759'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(120)" fill="${tinted?'#B29480':'#007AFF'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(180)" fill="${tinted?'#9F826E':'#AF52DE'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(240)" fill="${tinted?'#B29480':'#FF2D55'}"/><ellipse rx="5.5" ry="12" cy="-10" transform="rotate(300)" fill="${tinted?'#C7A892':'#FFCC00'}"/></g></svg>`;
+      if (type === 'files') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#FFFFFF'}"/><path d="M12 20 C12 17 14 15 17 15 H26 L30 19 H43 C46 19 48 21 48 24 V42 C48 45 46 47 43 47 H17 C14 47 12 45 12 42 Z" fill="${tinted?'#DEC0AA':'#0A84FF'}"/></svg>`;
+      if (type === 'notes') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#FFFFFF'}"/><rect width="60" height="17" fill="${tinted?'#C9A892':'#FFCC00'}"/><path d="M10 27 H50 M10 36 H50 M10 45 H38" stroke="${tinted?'#7E756F':'#D1D5DB'}" stroke-width="2"/></svg>`;
+      if (type === 'mail') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#1E88E5'}"/><rect x="11" y="18" width="38" height="24" rx="4" fill="${tinted?'#DEC0AA':'#FFFFFF'}"/><path d="M12 20 L30 33 L48 20" fill="none" stroke="${tinted?'#222429':'#1E88E5'}" stroke-width="2.6"/></svg>`;
+      if (type === 'maps') return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#E3ECE5'}"/><path d="M0 36 L60 18" stroke="${tinted?'#9F8E82':'#0A84FF'}" stroke-width="8"/><circle cx="38" cy="24" r="6" fill="${tinted?'#DEC0AA':'#34C759'}" stroke="#fff" stroke-width="2"/></svg>`;
+      return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${tinted?'#222429':'#E5E7EB'}"/><circle cx="30" cy="30" r="14" fill="none" stroke="${tinted?'#DEC0AA':'#6B7280'}" stroke-width="4"/></svg>`;
+    }
+
+    function renderAll() {
+      const cur = iconsData.find(x => x.id === selectedId) || iconsData[0];
+      document.getElementById('hero-icon-slot').innerHTML = cur.svg('light');
+      document.getElementById('hero-icon-caption').textContent = `目前預覽：CI ${cur.id} · ${cur.name}`;
+
+      // 6 Icon Cards
+      document.getElementById('icon-grid').innerHTML = iconsData.map(ic => {
+        const isSel = ic.id === selectedId;
+        const liked = favs.has(ic.id);
+        return `
+          <div class="icon-card ${isSel ? 'selected' : ''}" onclick="selectIcon('${ic.id}')">
+            <div class="ic-top">
+              <div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="ic-num">CI ${ic.id}</span>
+                  <span class="tag-chip" style="font-size:9.5px; padding:2px 7px;">${ic.badge}</span>
+                </div>
+                <div class="ic-name">${ic.name}</div>
+                <div class="ic-en">${ic.en}</div>
+              </div>
+              <button class="fav-btn ${liked ? 'liked' : ''}" onclick="event.stopPropagation(); toggleFav('${ic.id}')" title="標記喜歡">${liked ? '★' : '☆'}</button>
+            </div>
+            <div class="ic-stage">
+              <div class="ic-var-col">
+                <div class="ios-icon" style="width:74px; height:74px;">${ic.svg('light')}</div>
+                <span class="ic-var-lbl">淺色預設</span>
+              </div>
+              <div class="ic-var-col">
+                <div class="ios-icon" style="width:62px; height:62px;">${ic.svg('dark')}</div>
+                <span class="ic-var-lbl">深色模式</span>
+              </div>
+              <div class="ic-var-col">
+                <div class="ios-icon" style="width:62px; height:62px;">${ic.svg('tinted')}</div>
+                <span class="ic-var-lbl">iOS 染色</span>
+              </div>
+            </div>
+            <p class="ic-desc">${ic.desc}</p>
+          </div>
+        `;
+      }).join('');
+
+      // Home Screen Live Preview
+      const hs = document.getElementById('homescreen');
+      hs.classList.toggle('dark-wall', hsMode !== 'light');
+      const apps = [
+        { type: 'camera', label: '相機' },
+        { type: 'photos', label: '照片' },
+        { type: 'shotfile', label: 'Shotfile!' },
+        { type: 'files', label: '檔案' },
+        { type: 'notes', label: '備忘錄' },
+        { type: 'maps', label: '地圖' },
+        { type: 'mail', label: '郵件' },
+        { type: 'settings', label: '設定' }
+      ];
+      document.getElementById('hs-apps').innerHTML = apps.map(a => {
+        const isSF = a.type === 'shotfile';
+        return `
+          <div class="hs-item">
+            <div class="ios-icon ${isSF ? 'hs-active-ring' : ''}" style="width:54px; height:54px;">
+              ${isSF ? cur.svg(hsMode) : nativeIcon(a.type)}
+            </div>
+            <span class="hs-lbl" style="font-weight:${isSF ? 700 : 500};">${a.label}</span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('hs-dock-slot').innerHTML = cur.svg(hsMode);
+      document.getElementById('as-icon-tw').innerHTML = cur.svg('light');
+      document.getElementById('as-icon-en').innerHTML = cur.svg('dark');
+
+      // Swatches
+      document.getElementById('swatch-grid').innerHTML = swatches.map(s => `
+        <button class="swatch-card" onclick="copyHex('${s.hex}', '${s.zh}')">
+          <div class="swatch-chip" style="background:${s.hex};"></div>
+          <div class="swatch-info">
+            <div class="swatch-name">${s.zh}</div>
+            <div class="swatch-hex mono">${s.hex} · ${s.name}</div>
+            <div class="swatch-role">${s.role}</div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function selectIcon(id) {
+      selectedId = id;
+      renderAll();
+    }
+    function toggleFav(id) {
+      if (favs.has(id)) favs.delete(id); else favs.add(id);
+      renderAll();
+      if (favs.size > 0) showToast('已標記喜歡：CI ' + Array.from(favs).sort().join('、CI '));
+    }
+    function setPageTheme(t) {
+      document.body.classList.toggle('dark', t === 'dark');
+      document.getElementById('m-light').classList.toggle('active', t === 'light');
+      document.getElementById('m-dark').classList.toggle('active', t === 'dark');
+    }
+    function setHsMode(m) {
+      hsMode = m;
+      ['light', 'dark', 'tinted'].forEach(k => document.getElementById('hs-' + k).classList.toggle('active', k === m));
+      renderAll();
+    }
+    function copyHex(hex, name) {
+      if (navigator.clipboard) navigator.clipboard.writeText(hex).catch(() => {});
+      showToast(`已複製 ${name} ${hex}`);
+    }
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
