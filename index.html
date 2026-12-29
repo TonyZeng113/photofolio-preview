@@ -1082,6 +1082,8 @@
       '請選擇備份檔進行還原': 'Choose a backup file to restore',
       '已以 Face ID 鎖定「{n}」': '“{n}” locked with Face ID',
       '已取消「{n}」鎖定': '“{n}” unlocked',
+      '資料夾已自動上鎖': 'Folder locked automatically',
+      '標示已儲存，資料夾已自動上鎖': 'Markup saved, folder locked automatically',
       '台北市大安區仁愛路四段': 'Ren’ai Rd. Sec. 4, Da-an, Taipei',
       '台北市信義區松仁路': 'Songren Rd., Xinyi, Taipei',
       '台北南港展覽館': 'Nangang Exhibition Center, Taipei',
@@ -2365,6 +2367,52 @@
     // Up to the folder above, or back to the page it was opened from
     function leaveFolder(id) { state.activeFolderId = id; goBackFolder(); }
     function relockFolder(id) { delete state.unlockedFolders[id]; leaveFolder(id); showToast('已重新上鎖'); }
+    // Leaving the app locks every opened folder again and takes its photos off the screen
+    let leaveNotice = '';
+    function lockOnLeave() {
+      if (!folders.some(f => f.locked && state.unlockedFolders[f.id])) return;
+      state.unlockedFolders = {};
+      const hidden = id => { const p = photos.find(x => x.id === id); return !p || isPhotoHiddenByLock(p); };
+      // Outside the locked folder: the folder above it, or the page it was opened from
+      const outside = view => {
+        let out = view;
+        for (let f = folders.find(x => x.id === view.activeFolderId); f; f = folders.find(x => x.id === f.parentId)) {
+          if (f.locked) out = f.parentId ? { ...view, activeFolderId: f.parentId }
+            : { tab: state.folderReturnTab || 'folders', activeFolderId: null, mediaFilter: 'all', filterReturnTab: null, selectedTags: [] };
+        }
+        return out;
+      };
+      const inFolder = state.activeFolderId;
+      if (state.tab === 'library') {
+        const { tab, activeFolderId, mediaFilter, filterReturnTab, selectedTags } = state;
+        Object.assign(state, outside({ tab, activeFolderId, mediaFilter, filterReturnTab, selectedTags }));
+      }
+      if (state.settingsReturn) state.settingsReturn = outside(state.settingsReturn);
+
+      const layer = document.getElementById('modal-layer'), viewer = layer.querySelector(':scope > [data-viewer]'), sheet = document.getElementById('sheet-layer');
+      const acting = [...(state.shareIds || []), ...state.selectedPhotoIds].some(hidden);
+      if (state.activeFolderId !== inFolder) finishSelecting();
+      state.selectedPhotoIds = state.selectedPhotoIds.filter(id => !hidden(id));
+      closeAppleMenu();
+
+      // Panels close, because they may show those photos; something half typed or half drawn is kept
+      const draft = state.markupDraft, typing = !acting && !!layer.querySelector('input[type="text"], textarea');
+      let saved = false;
+      if (draft && hidden(draft.id)) { saved = storeMarkup(); state.markupDraft = null; closeModal(); }
+      else if (viewer && !hidden(viewer.dataset.viewer)) {
+        openPhotoDetail(viewer.dataset.viewer, viewer.dataset.fromCamera === 'true');
+        if (sheet && typing) { layer.append(sheet); layer.querySelector(':scope > [data-viewer]').inert = true; }
+        else state.shareIds = null;
+        render();
+      }
+      else if (viewer || (!draft && !typing)) closeModal();
+      else render();
+      leaveNotice = saved ? '標示已儲存，資料夾已自動上鎖' : '資料夾已自動上鎖';
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) lockOnLeave();
+      else if (leaveNotice) { showToast(leaveNotice); leaveNotice = ''; }
+    });
     function toggleFolderLock(id) {
       const f = folders.find(x => x.id === id);
       if (!f) return;
@@ -4708,11 +4756,13 @@
       state.markupDraft = null;
       openPhotoDetail(id, fromCam);
     }
-    function saveMarkup() {
-      const { id, items } = state.markupDraft;
+    // Keeps what was drawn; true when that changed something
+    function storeMarkup() {
+      const { id, items } = state.markupDraft, changed = JSON.stringify(items) !== JSON.stringify(state.markups[id] || []);
       if (items.length) state.markups[id] = items; else delete state.markups[id];
-      closeMarkupEditor();
+      return changed;
     }
+    function saveMarkup() { storeMarkup(); closeMarkupEditor(); }
 
     function drawMarkup() {
       const d = state.markupDraft;

@@ -13,7 +13,14 @@ const results = [];
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ...opt });
     const p = await ctx.newPage(); p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept());
-    p.setDefaultTimeout(8000); await p.goto(url); return p;
+    p.setDefaultTimeout(8000); await p.goto(url);
+    // Going to the home screen and coming back; leaks() lists photos of locked folders that are still somewhere on the screen
+    await p.evaluate(() => {
+      const show = hidden => { Object.defineProperty(document, 'hidden', { configurable: true, value: hidden }); document.dispatchEvent(new Event('visibilitychange')); };
+      window.leaveApp = () => show(true); window.returnToApp = () => show(false);
+      window.leaks = () => { const html = document.getElementById('phone-screen').innerHTML; return [...photos, ...state.deletedPhotos.map(d => d.photo)].filter(isPhotoHiddenByLock).map(x => x.id).filter(x => html.includes(`'${x}'`) || html.includes(`"${x}"`)).join(); };
+    });
+    return p;
   };
   const queue = []; const T = (name, fn, opt) => { queue.push(() => run(name, fn, opt)); };
   const run = async (name, fn, opt) => {
@@ -655,6 +662,38 @@ const results = [];
       switchTab('folders'); openDupCleanupPreview(); state.dupGroup.forEach(d => { d.checkedDelete = true; }); confirmDupDelete(); state.deletedSelected = [state.deletedPhotos[0].photo.id]; restoreDeleted(); switchTab('folders'); out.one = /已整理完成/.test(text()) && /6\.8 MB/.test(text()); return out; });
     return { ok: Object.values(r).every(Boolean), info: JSON.stringify(r) };
   });
+  T('leaving the app locks opened folders again, wherever the user was', async p => {
+    const r = await p.evaluate(() => {
+      const out = {}, at = () => state.tab + ':' + state.activeFolderId, box = document.getElementById('modal-layer'), toast = () => document.getElementById('toast-bar').innerText;
+      const open = () => { closeModal(); finishSelecting(); switchTab('folders'); openFolder('f_cbct'); }, away = () => { leaveApp(); const l = leaks(); returnToApp(); return l === ''; };
+      open(); const seen = leaks() === '' && document.querySelectorAll('.photo-tile').length === 1; out.folder = seen && away() && at() === 'folders:null' && toast() === '資料夾已自動上鎖';
+      openFolder('f_cbct'); out.again = document.querySelectorAll('.photo-tile').length === 1;
+      open(); switchTab('library'); const n = getFilteredPhotos().length; toggleSelectMode(); state.selectedPhotoIds = ['p1', 'p3']; render(); out.wall = away() && getFilteredPhotos().length === n - 1 && state.selectMode && state.selectedPhotoIds.join() === 'p1' && at() === 'library:null';
+      open(); switchTab('library'); toggleSelectMode(); state.selectedPhotoIds = ['p1', 'p3']; render(); openShareSheet(); out.share = away() && !box.children.length && state.shareIds === null;
+      open(); openPhotoDetail('p3'); out.viewer = away() && !box.children.length && at() === 'folders:null';
+      open(); openPhotoDetail('p3'); openPhotoInfoSheet('p3'); out.info = away() && !box.children.length;
+      open(); openCoverPicker('f_cbct'); out.cover = away() && !box.children.length;
+      open(); switchTab('library'); openTempCleanupPreview(); out.temp = away() && !box.children.length;
+      open(); switchTab('settings'); out.settings = away() && state.tab === 'settings'; goBackPage(); out.back = at() === 'folders:null';
+      folders.push({ id: 'in', parentId: 'f_cbct', name: 'in', nameEn: 'in', locked: false, coverId: null }); photos.find(x => x.id === 'p5').folderId = 'in'; open(); openFolder('in'); out.inside = away() && at() === 'folders:null';
+      folders.push({ id: 'sub', parentId: 'f_daan', name: 'sub', nameEn: 'sub', locked: true, coverId: null }); photos.find(x => x.id === 'p7').folderId = 'sub'; closeModal(); switchTab('folders'); openFolder('f_daan'); openFolder('sub'); out.above = away() && at() === 'library:f_daan';
+      open(); switchTab('map'); out.map = away() && state.tab === 'map'; return out;
+    });
+    return { ok: Object.values(r).every(Boolean), info: JSON.stringify(r) };
+  });
+  T('leaving the app loses no work', async p => {
+    const r = await p.evaluate(() => {
+      const out = {}, box = document.getElementById('modal-layer'), toast = () => document.getElementById('toast-bar').innerText, unlock = () => { closeModal(); switchTab('folders'); openFolder('f_cbct'); }, away = () => { leaveApp(); const l = leaks(); returnToApp(); return l === ''; };
+      const line = { type: 'pen', color: '#FF3B30', w: 4, pts: [[20, 20], [90, 90]] };
+      unlock(); openMarkupEditor('p3'); state.markupDraft.items.push(line); out.drawn = away() && !box.children.length && !state.markupDraft && state.markups.p3?.length === 1 && toast() === '標示已儲存，資料夾已自動上鎖';
+      unlock(); switchTab('library'); openMarkupEditor('p1'); state.markupDraft.items.push(line); out.drawing = away() && !!box.querySelector('[data-markup-editor]') && state.markupDraft.items.length === 1 && !state.markups.p1; saveMarkup(); out.saves = state.markups.p1.length === 1 && box.querySelector('[data-viewer]').dataset.viewer === 'p1';
+      unlock(); switchTab('library'); openPhotoDetail('p1'); const strip = box.innerHTML.includes("'p3'"); out.photo = strip && away() && box.querySelector('[data-viewer]').dataset.viewer === 'p1' && !box.querySelector('[data-viewer]').inert;
+      state.unlockedFolders.f_cbct = true; openPhotoDetail('p1'); openPhotoInfoSheet('p1'); const memo = box.querySelector('textarea'); memo.value = '寫到一半'; memo.oninput(); out.memo = away() && box.querySelector('textarea')?.value === '寫到一半' && box.querySelector('[data-viewer]').inert; closeSheet(); out.closes = !document.getElementById('sheet-layer') && !box.querySelector('[data-viewer]').inert && photos.find(x => x.id === 'p1').memo === '寫到一半';
+      unlock(); switchTab('folders'); openNewFolderModal(); document.getElementById('new-folder-name').value = '新診所'; out.name = away() && document.getElementById('new-folder-name')?.value === '新診所'; createNewFolder(false, null); out.made = folders.some(f => f.name === '新診所');
+      closeModal(); document.getElementById('toast-bar').textContent = ''; switchTab('library'); openPhotoDetail('p1'); const same = box.firstElementChild; out.nothing = away() && box.firstElementChild === same && toast() === ''; return out;
+    });
+    return { ok: Object.values(r).every(Boolean), info: JSON.stringify(r) };
+  });
   T('random use: after every tap photos, folders, tags and locks still agree', async p => {
     const bad = await p.evaluate(async () => {
       let s = 20261229; const rnd = n => (s = (s * 16807) % 2147483647) % n, trail = [], id = x => document.getElementById(x);
@@ -662,6 +701,7 @@ const results = [];
         const root = id('sheet-layer') || (id('modal-layer').children.length ? id('modal-layer') : id('apple-menu-popover').classList.contains('hidden') ? id('phone-screen') : id('apple-menu-popover'));
         const list = [...root.querySelectorAll('button, [onclick], .photo-tile')].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight && !e.disabled; }), e = list[rnd(list.length)];
         trail.push((e.getAttribute('aria-label') || e.innerText || e.dataset.photoId || '').trim().slice(0, 14)); if (e.matches('#photo-grid .photo-tile')) handlePhotoTap(e.dataset.photoId); else e.click(); if (i % 60 === 0) await new Promise(r => setTimeout(r, 0));
+        if (rnd(25) === 0) { leaveApp(); trail.push('(leave)'); if (leaks()) return 'locked photo ' + leaks() + ' still there after ' + trail.slice(-6).join(' > '); returnToApp(); }
         const has = new Set(photos.map(x => x.id)), dirs = new Set(folders.map(x => x.id)), tags = new Set(allTags.map(x => x.id)), every = [...photos, ...state.deletedPhotos.map(d => d.photo)], shown = photos.find(x => x.id === document.querySelector('#modal-layer > [data-viewer]')?.dataset.viewer);
         const wrong = Object.entries({ 'two photos with one id': has.size !== photos.length, 'photo in a missing folder': every.some(x => x.folderId && !dirs.has(x.folderId)), 'photo with a missing tag': every.some(x => x.tags?.some(y => !tags.has(y))), 'filter on a missing tag': state.selectedTags.some(x => !tags.has(x)), 'stashed photo is gone': state.tempPhotoIds.some(x => !has.has(x)), 'deleted and present': state.deletedPhotos.some(d => has.has(d.photo.id)),
           'selection outside select mode': state.selectedPhotoIds.length && !state.selectMode, 'selecting on another page': state.selectMode && state.tab !== 'library', 'camera saves nowhere': state.cameraTargetFolderId && !dirs.has(state.cameraTargetFolderId), 'open folder is gone': state.activeFolderId && !dirs.has(state.activeFolderId), 'locked photo in the viewer': shown && isPhotoHiddenByLock(shown),
