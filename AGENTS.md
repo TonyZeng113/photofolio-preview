@@ -1,4 +1,4 @@
-# 拍檔 Shotfile! 協作規則
+# Shotfile! 協作規則
 
 這個 repo 由 Antigravity 和 Claude 共同修改。兩邊看不到對方的工作進度，**GitHub 是唯一的最新版**。
 
@@ -50,7 +50,8 @@
 | 改每排張數的動畫走 `gridZoom`（`createGridZoom()`），過程中只動 `transform` 和 `opacity` | 途中重新排版會卡頓 |
 | 新增有返回鍵的頁面時，也要加進 `getBackStep()` | 從左邊往右滑才能返回 |
 | 列出資料夾用 `getFolderTree()` | 子資料夾才會排在所屬資料夾下面 |
-| 名稱：中文「拍檔」、英文「Shotfile!」；`photofolio-prefs` 和網址維持不變 | 改了會遺失使用者的設定、舊連結也會失效 |
+| App 內中英文都叫「Shotfile!」，付費版叫「Shotfile Pro」；中文名「拍檔」只用在 App Store 頁面 | 使用者指定 |
+| `photofolio-prefs` 和網址維持不變 | 改了會遺失使用者的設定、舊連結也會失效 |
 | `closeModal()` 會重新繪製畫面 | 在彈出視窗裡的修改才會反映到底下的畫面 |
 
 ## 測試
