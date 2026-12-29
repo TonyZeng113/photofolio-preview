@@ -457,6 +457,32 @@ const results = [];
       return { endJump: +Math.max(...steps.slice(last - 4, last + 1)).toFixed(1), handover: +Math.abs(window.__log[last].y - document.querySelector('.photo-tile').getBoundingClientRect().top).toFixed(1), top: Math.round(f.top), bottom: Math.round(f.bottom), cols: state.gridCols }; }, start);
     return { ok: during.cols === '4' && during.widths >= 10 && r.cols === 3 && r.endJump < 2.5 && r.handover < 1.5 && r.top <= 430 && r.bottom >= 430, info: JSON.stringify({ during, ...r }) };
   });
+  T('viewer: swipe to the photo before or after, first and last stay put', async p => {
+    const now = () => p.evaluate(() => ({ id: document.querySelector('#modal-layer > [data-viewer]')?.dataset.viewer, date: document.querySelector('[data-viewer] button .truncate')?.previousElementSibling.innerText, left: document.querySelectorAll('[data-beside]').length, moved: document.querySelector('.viewer-track')?.style.transform }));
+    const ids = await p.evaluate(() => { switchTab('library'); const l = getFilteredPhotos().map(x => x.id); openPhotoDetail(l[0]); return l; }); const y = 400, seen = [];
+    const go = async (from, to, opt) => { await drag(p, [from, y], [to, y], opt); const n = await now(); seen.push(ids.indexOf(n.id) + (n.left || n.moved ? '!' : '')); };
+    await go(120, 320); await go(300, 80); await go(300, 80); await go(120, 320); await go(300, 270, { hold: 200 }); // first photo; next; next; back one; a small nudge
+    await drag(p, [200, 300], [215, 560]); seen.push(ids.indexOf((await now()).id)); // straight down
+    await p.evaluate(id => openPhotoDetail(id), ids[ids.length - 1]); await go(300, 80); const last = seen.pop();
+    return { ok: seen.join() === '0,1,2,1,1,1' && last === ids.length - 1 + '', info: JSON.stringify({ seen, last, n: ids.length }) };
+  });
+  T('viewer swipe: photo follows the finger, buttons switch with it at once', async p => {
+    const ids = await p.evaluate(() => { switchTab('library'); const l = getFilteredPhotos().map(x => x.id); state.markups[l[2]] = [{ type: 'mosaic', x: 10, y: 10, width: 60, height: 60 }]; openPhotoDetail(l[1]); return l; });
+    const send = await drag(p, [300, 400], [200, 400], { lift: false }); const mid = await p.evaluate(() => { const q = [...document.querySelectorAll('.viewer-track .square')].map(e => Math.round(e.getBoundingClientRect().left)); return { q, hidden: !!document.querySelector('[data-beside] [data-markup]') }; });
+    await send('touchMove', [120, 400]); await send('touchEnd'); const right = await p.evaluate(id => ({ viewer: document.querySelector('[data-viewer]').dataset.viewer === id, del: document.querySelector('#modal-layer [aria-label="Delete"]').getAttribute('onclick').includes(`'${id}'`) }), ids[2]);
+    await send('touchStart', [300, 400]); for (const x of [260, 200, 120]) await send('touchMove', [x, 400]); await send('touchEnd'); await p.waitForTimeout(420); const quick = await p.evaluate(() => document.querySelector('[data-viewer]').dataset.viewer); // again before it has stopped
+    await drag(p, [6, 400], [300, 400]); const back = await p.evaluate(() => document.getElementById('modal-layer').classList.contains('hidden'));
+    const [c, l, r] = mid.q; return { ok: near(c, -75, 16) /* moved 100, less the few pixels before a swipe is recognised */ && c - l === 390 && r - c === 390 && mid.hidden && right.viewer && right.del && quick === ids[3] && back, info: JSON.stringify({ mid, right, quick: ids.indexOf(quick), back }) };
+  });
+  T('starred photos have their own place, and a new star shows up there', async p => {
+    const card = () => p.locator('#open-starred .mono').innerText(), tiles = () => p.locator('.photo-tile').evaluateAll(l => l.map(e => e.dataset.photoId));
+    await p.tap('#tab-folders'); const before = +(await card()); await p.tap('#open-starred'); const first = await tiles(), title = await p.locator('.header-row .h1-title').innerText(), locked = await p.evaluate(ids => ids.some(id => isPhotoHiddenByLock(photos.find(x => x.id === id))), first);
+    await p.tap('.header-row [aria-label="Back"]'); const back = await p.evaluate(() => state.tab); await p.evaluate(() => { switchTab('library'); openPhotoDetail('p6'); }); await p.tap('#modal-layer [aria-label="Star"]'); await p.tap('#modal-layer [aria-label="Back"]');
+    await p.tap('#tab-folders'); const after = +(await card()); await p.tap('#open-starred'); const added = (await tiles()).includes('p6') && await p.locator('[data-photo-id="p6"] [data-star]').count() === 1;
+    await p.tap(tile('p6')); await p.tap('#modal-layer [aria-label="Star"]'); const beside = await p.evaluate(() => { const s = document.querySelector('[data-stage]').dataset; return [s.prev, s.next].filter(Boolean).every(id => photos.find(x => x.id === id).starred) && !!(s.prev || s.next); }); await p.tap('#modal-layer [aria-label="Back"]'); const gone = !(await tiles()).includes('p6');
+    await p.evaluate(() => { photos.forEach(x => { x.starred = false; }); render(); }); const empty = (await p.locator('#screen-content').innerText()).includes('還沒有加星號的照片');
+    return { ok: before === first.length && before > 0 && !locked && title === '已加星號' && back === 'folders' && after === before + 1 && added && beside && gone && empty, info: JSON.stringify({ before, shown: first.length, title, locked, back, after, added, beside, gone, empty }) };
+  });
   T('swipe back: every page with a back button', async p => {
     const at = () => p.evaluate(() => [state.tab, state.activeFolderId || state.mediaFilter, document.getElementById('modal-layer').classList.contains('hidden') ? '' : 'modal', document.querySelectorAll('.back-page, .back-dim').length || ''].filter(Boolean).join(':'));
     const from = async (go, x = 6) => { await p.evaluate(go); await drag(p, [x, 420], [x + 260, 430]); return at(); };

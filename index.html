@@ -488,6 +488,7 @@
     /* "+" buttons that sit beside the title of the list they add to; ::after makes them easier to hit with a finger */
     .list-add { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .list-add::after { content: ''; position: absolute; inset: -8px -6px; }
+    .viewer-track { position: absolute; inset: 0; padding: 4px 10px; display: flex; align-items: center; justify-content: center; }
     .markup-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     #markup-canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
     .markup-tools { display: flex; justify-content: space-between; gap: 6px; padding: 6px; border-radius: 20px; background: rgba(255,255,255,0.09); }
@@ -751,6 +752,8 @@
         f_video: '影片',
         f_uncat: '未分類',
         f_memo: '已加備註',
+        f_starred: '已加星號',
+        no_starred: '還沒有加星號的照片。看照片時點下方的 ☆，就會出現在這裡。',
         cam_photo: '照片',
         cam_video: '錄影',
         cam_scan: '文件掃描',
@@ -792,6 +795,8 @@
         f_video: 'Videos',
         f_uncat: 'Uncategorized',
         f_memo: 'With Note',
+        f_starred: 'Starred',
+        no_starred: 'No starred photos yet. Tap ☆ below an open photo and it shows up here.',
         cam_photo: 'PHOTO',
         cam_video: 'VIDEO',
         cam_scan: 'SCAN',
@@ -1456,7 +1461,8 @@
     }
 
     // Visible photos within the current folder and media filter (tags not applied)
-    function getScopedPhotos() {
+    // keepId stays in the starred list after its star is removed, until the user leaves that photo
+    function getScopedPhotos(keepId = null) {
       const treeIds = state.activeFolderId ? getFolderTreeIds(state.activeFolderId) : null;
       return getVisiblePhotos().filter(p => {
         if (treeIds && !treeIds.includes(p.folderId)) return false;
@@ -1464,6 +1470,7 @@
         if (state.mediaFilter === 'video' && p.type !== 'video') return false;
         if (state.mediaFilter === 'uncategorized' && p.folderId !== null) return false;
         if (state.mediaFilter === 'memo' && !p.memo) return false;
+        if (state.mediaFilter === 'starred' && !p.starred && p.id !== keepId) return false;
         return true;
       });
     }
@@ -1592,8 +1599,8 @@
       `;
     }
 
-    function getFilteredPhotos() {
-      let list = getScopedPhotos().filter(p => {
+    function getFilteredPhotos(keepId = null) {
+      let list = getScopedPhotos(keepId).filter(p => {
         if (state.selectedTags.length > 0) {
           if (state.tagMode === 'AND') {
             if (!state.selectedTags.every(tg => p.tags.includes(tg))) return false;
@@ -2026,7 +2033,7 @@
           </div>
           ${filtered.length === 0 ? `
             <div style="padding:44px 16px; text-align:center; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px;">
-              ${state.lang === 'zh' ? '沒有符合條件的照片' : 'No matching photos'}
+              ${state.mediaFilter === 'starred' && !hasTags ? t('no_starred') : state.lang === 'zh' ? '沒有符合條件的照片' : 'No matching photos'}
             </div>
           ` : `
             <div class="grid-stack"><div id="photo-grid" class="grid-photos">
@@ -2036,7 +2043,7 @@
                   <div class="square photo-tile ${isSel ? 'is-selected' : ''}" data-photo-id="${p.id}" data-idx="${idx}" data-date="${p.date}" style="border:1px solid ${c.border};">
                     ${renderPhoto(p)}
                     ${p.type === 'video' ? `<span style="position:absolute; bottom:5px; left:5px; padding:1.5px 5px; border-radius:5px; font-size:9.5px; font-weight:600; background:rgba(17,17,19,0.72); color:#fff; pointer-events:none;">${p.duration}</span>` : ''}
-                    ${p.starred && p.type !== 'video' ? `<span style="position:absolute; bottom:4px; left:6px; font-size:10.5px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.5); pointer-events:none;">★</span>` : ''}
+                    ${p.starred ? `<span data-star style="position:absolute; bottom:4px; ${p.type === 'video' ? 'right' : 'left'}:6px; font-size:10.5px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.5); pointer-events:none;">★</span>` : ''}
                     ${p.folderId === null ? `<span style="position:absolute; top:5px; left:5px; width:6.5px; height:6.5px; border-radius:999px; background:${c.gold}; box-shadow:0 0 0 1.5px rgba(255,255,255,0.88); pointer-events:none;"></span>` : ''}
                     <div class="sel-ring"></div>
                     ${state.selectMode ? `<div class="sel-check">✓</div>` : ''}
@@ -2058,7 +2065,7 @@
         </div>
       `;
 
-      const filterLabelMap = { photo: t('f_photo'), video: t('f_video'), uncategorized: t('f_uncat'), memo: t('f_memo') };
+      const filterLabelMap = { photo: t('f_photo'), video: t('f_video'), uncategorized: t('f_uncat'), memo: t('f_memo'), starred: t('f_starred') };
       const isFilteredView = !activeFolder && state.mediaFilter !== 'all';
       const displayTitle = isFilteredView ? (filterLabelMap[state.mediaFilter] || folderTitle) : folderTitle;
       const showBackBtn = !!activeFolder || isFilteredView;
@@ -2138,6 +2145,7 @@
 
       const filterMeta = {
         all: { dot: c.text, bg: dark ? 'rgba(255,255,255,0.12)' : 'rgba(17,17,19,0.08)' },
+        starred: { dot: '#E0A22E', bg: 'rgba(224,162,46,0.17)' },
         photo: { dot: '#5C7D99', bg: 'rgba(92,125,153,0.15)' },
         video: { dot: '#8B6B8A', bg: 'rgba(139,107,138,0.16)' },
         uncategorized: { dot: '#B5785A', bg: 'rgba(181,120,90,0.16)' },
@@ -2166,6 +2174,7 @@
         <div style="height:6px; background:${secBand};"></div>
         <div style="padding:7px 14px; font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:#5C7D99; background:${secBand};">${t('filter_section')}</div>
         ${filterRow('all', t('f_all'))}
+        ${filterRow('starred', t('f_starred'))}
         ${filterRow('photo', t('f_photo'))}
         ${filterRow('video', t('f_video'))}
         ${filterRow('uncategorized', t('f_uncat'))}
@@ -2594,6 +2603,12 @@
         </div>
 
         <!-- Quick Views -->
+        <button id="open-starred" onclick="quickFilter('starred')" style="width:100%; padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; gap:10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="#E0A22E" stroke="#E0A22E" stroke-width="1.6" stroke-linejoin="round" style="flex-shrink:0;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span style="flex:1; font-size:13px; font-weight:600;">${t('f_starred')}</span>
+          <span class="mono" style="font-size:12px; color:${c.muted};">${visible.filter(p => p.starred).length}</span>
+          <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
+        </button>
         <div class="grid-2">
           <button onclick="quickFilter('uncategorized')" style="padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; justify-content:space-between;">
             <div>
@@ -3597,9 +3612,95 @@
 
     // Photos you can swipe through: same order as the grid, never those in locked folders
     function getDetailPhotos(id, fromCamera) {
-      const list = (!fromCamera && state.tab === 'library') ? getFilteredPhotos() : getVisiblePhotos();
+      const list = (!fromCamera && state.tab === 'library') ? getFilteredPhotos(id) : getVisiblePhotos();
       return list.some(x => x.id === id) ? list : getVisiblePhotos();
     }
+
+    const VIEWER_GLASS = 'background:rgba(38,38,42,0.72); border:1px solid rgba(255,255,255,0.14); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);';
+    function viewerSlide(p, fromCamera) {
+      return `
+            <div class="square" style="width:100%; max-height:100%; border-radius:14px; box-shadow:0 16px 40px rgba(0,0,0,0.45);">
+              ${renderPhoto(p)}
+              ${p.type === 'video' ? `
+                <button onclick="captureVideoFrame('${p.id}', ${fromCamera})" style="position:absolute; bottom:12px; left:50%; transform:translateX(-50%); padding:7px 14px; border-radius:999px; ${VIEWER_GLASS} font-size:12px; font-weight:600; color:#fff; white-space:nowrap;">
+                  ${tr('擷取此畫面為照片')}
+                </button>
+              ` : ''}
+            </div>`;
+    }
+
+    // Swiping the open photo left or right, with the photos before and after it attached on both sides
+    (function initViewerSwipe() {
+      const layer = document.getElementById('modal-layer');
+      let finger = null, timer = 0;
+      const place = (track, x, ms = 0) => {
+        track.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1)` : 'none';
+        track.style.transform = `translate3d(${x}px, 0, 0)`;
+      };
+      const addNeighbours = (stage) => {
+        const track = stage.firstElementChild, fromCamera = stage.closest('[data-viewer]').dataset.fromCamera === 'true';
+        if (!track.querySelector('[data-beside]')) [[stage.dataset.prev, '-100%'], [stage.dataset.next, '100%']].forEach(([id, left]) => {
+          const p = photos.find(x => x.id === id);
+          if (!p) return;
+          const el = document.createElement('div');
+          el.className = 'viewer-track'; el.dataset.beside = id; el.style.left = left; el.style.right = 'auto'; el.style.width = '100%';
+          el.innerHTML = viewerSlide(p, fromCamera);
+          track.append(el);
+        });
+        return track;
+      };
+      const glide = (track, from, speed) => {
+        const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.max(160, Math.min(320, Math.abs(from) / Math.max(Math.abs(speed), 1)));
+        place(track, from);
+        track.getBoundingClientRect(); // start from here, not from where the browser last painted it
+        place(track, 0, ms);
+        clearTimeout(timer);
+        timer = setTimeout(() => { track.querySelectorAll('[data-beside]').forEach(el => el.remove()); track.style.transition = track.style.transform = ''; }, ms + 30);
+      };
+      const release = (cancelled) => {
+        const f = finger;
+        finger = null;
+        if (!f || !f.track) return;
+        const to = f.at < 0 ? 'next' : 'prev', id = f.stage.dataset[to], way = f.at < 0 ? -1 : 1, speed = f.speed * way;
+        if (cancelled || !id || !(speed > 0.3 || (Math.abs(f.at) > f.width * 0.4 && speed > -0.2))) return glide(f.track, f.shown, f.speed);
+        // Switch right away, so the date, the star and Delete already belong to the photo that is sliding in
+        const strip = document.getElementById('filmstrip'), was = strip.scrollLeft;
+        openPhotoDetail(id, f.stage.closest('[data-viewer]').dataset.fromCamera === 'true');
+        glide(addNeighbours(layer.querySelector('[data-stage]')), f.shown - way * f.width, f.speed);
+        const strip2 = document.getElementById('filmstrip'), now = strip2.scrollLeft;
+        strip2.scrollLeft = was;
+        strip2.scrollTo({ left: now, behavior: 'smooth' });
+      };
+      layer.addEventListener('touchstart', (e) => {
+        if (finger && finger.track) return;
+        const stage = e.target.closest('[data-stage]');
+        finger = null;
+        if (!stage || e.touches.length !== 1 || backSwipe) return;
+        const { identifier, clientX: x, clientY: y } = e.touches[0];
+        finger = { id: identifier, stage, x, y, edge: x - stage.getBoundingClientRect().left <= 28, width: stage.clientWidth, at: 0, shown: 0, speed: 0, time: e.timeStamp };
+      }, { passive: true });
+      layer.addEventListener('touchmove', (e) => {
+        const f = finger, touch = f && [...e.touches].find(x => x.identifier === f.id);
+        if (!touch) return;
+        if (!f.track) {
+          const dx = touch.clientX - f.x, dy = Math.abs(touch.clientY - f.y);
+          if (e.touches.length > 1 || (dy > 10 && dy > Math.abs(dx)) || (f.edge && dx > 6)) { finger = null; return; } // from the left edge, right is "back"
+          if (Math.abs(dx) < 8 || Math.abs(dx) < dy) return;
+          clearTimeout(timer);
+          f.track = addNeighbours(f.stage);
+          f.x = touch.clientX - new DOMMatrix(getComputedStyle(f.track).transform).m41; // catch a photo that is still sliding
+        }
+        if (e.cancelable) e.preventDefault();
+        const at = touch.clientX - f.x, dt = e.timeStamp - f.time;
+        if (dt > 0) f.speed = f.speed * 0.4 + (at - f.at) / dt * 0.6;
+        f.at = at; f.time = e.timeStamp;
+        f.shown = f.stage.dataset[at < 0 ? 'next' : 'prev'] ? at : at * 0.3; // the first and last photo pull back
+        place(f.track, f.shown);
+      }, { passive: false });
+      const lifted = (e) => { if (finger && [...e.changedTouches].some(x => x.identifier === finger.id)) release(e.type === 'touchcancel'); };
+      layer.addEventListener('touchend', lifted, { passive: true });
+      layer.addEventListener('touchcancel', lifted, { passive: true });
+    })();
 
     function openPhotoDetail(id, fromCamera = false) {
       const p = photos.find(x => x.id === id);
@@ -3613,7 +3714,7 @@
       const parts = p.date.split(' ');
       const dateStr = parts[0] ? (state.lang === 'zh' ? parts[0].replace(/^2026\//, '').replace('/', '月') + '日' : formatScrubDate(parts[0]).replace(/ .*/, ' ') + +parts[0].split('/')[2]) : p.date;
       const timeStr = parts[1] || '';
-      const glassPill = 'background:rgba(38,38,42,0.72); border:1px solid rgba(255,255,255,0.14); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);';
+      const glassPill = VIEWER_GLASS;
 
       openModal(`
         <div data-viewer="${id}" data-from-camera="${fromCamera}" style="flex:1; display:flex; flex-direction:column; background:#000; color:#fff; position:relative;">
@@ -3642,16 +3743,9 @@
           </div>
 
           <!-- Full Bleed Photo Canvas -->
-          <div style="flex:1; padding:4px 10px; display:flex; align-items:center; justify-content:center; position:relative; min-height:0;">
+          <div data-stage data-prev="${prevId || ''}" data-next="${nextId || ''}" style="flex:1; display:flex; align-items:center; position:relative; min-height:0; touch-action:pan-y;">
+            <div class="viewer-track">${viewerSlide(p, fromCamera)}</div>
             ${prevId ? `<button onclick="openPhotoDetail('${prevId}', ${fromCamera})" style="position:absolute; left:14px; z-index:10; width:30px; height:30px; border-radius:999px; background:rgba(0,0,0,0.42); color:#fff;">‹</button>` : ''}
-            <div class="square" style="width:100%; max-height:100%; border-radius:14px; box-shadow:0 16px 40px rgba(0,0,0,0.45);">
-              ${renderPhoto(p)}
-              ${p.type === 'video' ? `
-                <button onclick="captureVideoFrame('${id}', ${fromCamera})" style="position:absolute; bottom:12px; left:50%; transform:translateX(-50%); padding:7px 14px; border-radius:999px; ${glassPill} font-size:12px; font-weight:600; color:#fff; white-space:nowrap;">
-                  ${tr('擷取此畫面為照片')}
-                </button>
-              ` : ''}
-            </div>
             ${nextId ? `<button onclick="openPhotoDetail('${nextId}', ${fromCamera})" style="position:absolute; right:14px; z-index:10; width:30px; height:30px; border-radius:999px; background:rgba(0,0,0,0.42); color:#fff;">›</button>` : ''}
           </div>
 
