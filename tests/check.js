@@ -244,6 +244,24 @@ const results = [];
     const r = await p.evaluate(() => { state.spaceSaver = true; state.cameraTargetFolderId = 'f_daan_sub1'; setTier(false); switchTab('camera'); captureWorkPhoto(); openQuickFolderPicker('p1'); return { mb: photos[0].sizeMB, folder: photos[0].folderId, sub: document.getElementById('modal-layer').innerText.includes('12 月場勘') }; });
     return { ok: r.mb === 3.2 && r.folder === null && !r.sub, info: JSON.stringify(r) };
   });
+  T('English: no Chinese left in the interface', async p => {
+    const r = await p.evaluate(async () => {
+      const cjk = /[\u4e00-\u9fff]/, left = new Set(), typed = new Set(photos.flatMap(x => [x.memo, x.ocrText]).filter(Boolean));
+      const scan = name => ['phone-screen', 'modal-layer', 'toast-bar', 'apple-menu-popover'].forEach(id => {
+        const root = document.getElementById(id), w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (w.nextNode()) { const s = w.currentNode.textContent.trim(); if (cjk.test(s) && ![...typed].some(m => s.includes(m.slice(0, 22))) && !w.currentNode.parentElement.closest('.mobile-bar, textarea, svg')) left.add(name + ': ' + s.slice(0, 30)); }
+        root.querySelectorAll('[placeholder], [title]').forEach(e => { const s = (e.placeholder || '') + (e.title || ''); if (cjk.test(s)) left.add(name + ': ' + s); });
+      });
+      const steps = { library: () => switchTab('library'), menu: () => { openFolder('f_cbct'); toggleAppleMenu(); }, folders: () => switchTab('folders'), search: () => setSearchWord('220V'), 'no result': () => setSearchWord('zzz'), map: () => { setSearchWord(''); switchTab('map'); }, settings: () => switchTab('settings'),
+        camera: () => { switchTab('camera'); toggleCameraFolderMenu(); }, 'new folder': () => openNewFolderModal(true), viewer: () => { closeModal(); switchTab('library'); openPhotoDetail('p1'); }, video: () => openPhotoDetail('p6'), info: () => openPhotoInfoSheet('p1'), move: () => openQuickFolderPicker('p1'), share: () => openSingleShare('p1'), shared: () => finishShare('訊息'),
+        paywall: () => openPaywall(), onboarding: () => openOnboarding(), temp: () => openTempCleanupPreview(), import: () => openImportModal(), migrate: () => openMigrateModal(), backup: () => openBackupModal(), markup: () => { closeModal(); openMarkupEditor('p1'); }, 'big video': () => { closeModal(); openBigVideoPreview(); }, similar: () => openDupCleanupPreview(), cleaned: () => { closeModal(); confirmDupDelete(); switchTab('folders'); } };
+      for (const pro of [true, false]) { state.isPro = pro; setLang('en'); for (const [name, go] of Object.entries(steps)) { go(); scan(name); } closeModal(); }
+      const src = [...document.scripts].map(x => x.textContent).join('\n');
+      for (const m of src.matchAll(/(?:\btr|showToast)\('([^']*)'\)/g)) if (cjk.test(m[1]) && !EN[m[1]] && m[1] !== '中文') left.add('no translation: ' + m[1]);
+      return [...left];
+    });
+    return { ok: !r.length, info: r.length ? `${r.length} left, e.g. ${r.slice(0, 4).join(' | ')}` : 'ok' };
+  });
   // regressions that must keep working
   T('drag select + click toggle (mouse)', async p => {
     await p.evaluate(() => demoSwipeSelect()); const a = await p.locator('.photo-tile').nth(0).boundingBox(), z = await p.locator('.photo-tile').nth(2).boundingBox();

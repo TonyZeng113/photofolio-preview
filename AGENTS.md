@@ -40,6 +40,7 @@
 | 要顯示給使用者的照片，從 `getVisiblePhotos()` 或 `getFilteredPhotos()` 取，不直接用 `photos` | 直接用 `photos` 會露出上鎖資料夾的內容 |
 | 刪除照片一律用 `removePhotos(ids)` | 同時清掉暫存與選取清單裡的殘留 |
 | 計算資料夾內容用 `getFolderTreeIds(id)` | 涵蓋所有層級的子資料夾 |
+| 新增介面文字時用 `tr('中文')`，並在 `EN` 補上英文 | 否則切到英文時會混到中文 |
 | `closeModal()` 會重新繪製畫面 | 在彈出視窗裡的修改才會反映到底下的畫面 |
 
 ## 測試

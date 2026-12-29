@@ -250,6 +250,8 @@
       font-size: 12.5px; font-weight: 500;
       transition: color .15s, background .15s;
     }
+    .tab-btn svg { flex-shrink: 0; }
+    @media (max-width: 340px) { .tab-btn { padding: 0 8px; } }
     .fab-cam {
       pointer-events: auto;
       width: 52px; height: 52px; border-radius: 999px;
@@ -747,6 +749,158 @@
       }
     };
     const t = (k) => i18n[state.lang][k] || k;
+    // English for text that is written in Chinese in place: tr('中文'). showToast() uses it too.
+    const EN = {
+      '/ 年': '/ yr',
+      'App 內工作相簿': 'In-app work album',
+      'Face ID 上鎖': 'Face ID Lock',
+      '↑ 小到大': '↑ Smallest',
+      '↑ 舊到新': '↑ Oldest',
+      '↓ 大到小': '↓ Largest',
+      '↓ 新到舊': '↓ Newest',
+      '一次付費，永久使用': 'Pay once, yours forever',
+      '不附帶拍攝地點座標': 'Remove location coordinates',
+      '使用 Face ID 上鎖': 'Lock with Face ID',
+      '🔒 使用 Face ID 上鎖': '🔒 Lock with Face ID',
+      '取消 Face ID 上鎖': 'Turn Off Face ID Lock',
+      '依原有相簿名稱，整本建立資料夾並匯入': 'Import whole albums as folders, keeping their names',
+      '依拍攝地點快速查找診所與案場照片': 'Find clinic and site photos by location',
+      '依拍攝地點於地圖查找': 'Find photos by location on a map',
+      '保留': 'Keep',
+      '移除': 'Remove',
+      '保留原有分類、標籤與拍攝時間': 'Keeps folders, tags and dates taken',
+      '備份與還原': 'Backup & Restore',
+      '備註': 'Note',
+      '標籤': 'Tags',
+      '僅匯入，保留原檔': 'Import Only, Keep Originals',
+      '僅自 iPhone「照片」移除，App 內原檔將完整保留。': 'Removes them from iPhone Photos only. The originals stay in this app.',
+      '儲存到「檔案」': 'Save to Files',
+      '分享時隱藏位置': 'Hide Location When Sharing',
+      '包含拍攝位置': 'Location included',
+      '已隱藏拍攝位置': 'Location hidden',
+      '選項': 'Options',
+      '匯入 3 張並自「照片」移除': 'Import 3 and Remove from Photos',
+      '匯出完整備份檔': 'Export Full Backup',
+      '自備份檔還原': 'Restore from Backup',
+      '匯出至系統「照片」': 'Export to Photos',
+      '暫存至系統「照片」': 'Save Temporarily to Photos',
+      '升級 Pro': 'Upgrade to Pro',
+      '取消': 'Cancel',
+      '完成': 'Done',
+      '建立': 'Create',
+      '含 7 天免費試用': 'Includes a 7-day free trial',
+      '啟動頁面': 'Start Page',
+      '相簿': 'Album',
+      '相機': 'Camera',
+      '錄影畫質': 'Video Quality',
+      '在其他相簿選取照片 → 分享 → 選擇本 App，一次套用資料夾與標籤': 'Select photos in another album → Share → choose this app to apply a folder and tags at once',
+      '透過「分享」匯入': 'Import with Share',
+      '自「照片」相簿匯入': 'Import from Photos Albums',
+      '自「檔案」或 ZIP 匯入': 'Import from Files or ZIP',
+      '自「照片」匯入': 'Import from Photos',
+      '選取資料夾或壓縮檔，保留原有分類結構與標籤': 'Choose a folder or ZIP file and keep its structure and tags',
+      '地圖 →': 'Map →',
+      '地圖檢視': 'Map View',
+      '多層子資料夾與自訂封面': 'Nested subfolders and custom covers',
+      '搜尋影像內文字（離線 OCR）': 'Search text in photos (offline OCR)',
+      '照片標示與馬賽克遮蔽': 'Photo markup and mosaic',
+      '整理相似照片與大型影片': 'Clean up similar photos and large videos',
+      '最佳化儲存空間與 ZIP 封存匯出': 'Optimized storage and ZIP export',
+      '大型影片（{n} MB）': 'Large Video ({n} MB)',
+      '大型影片已處理 ✓': 'Large video handled ✓',
+      '沒有大型影片': 'No Large Videos',
+      '已移至最近刪除': 'Moved to Recently Deleted',
+      '目前沒有需要處理的項目': 'Nothing to review right now',
+      '檢視並決定是否保留': 'Review and decide whether to keep it',
+      '檢視並選擇保留項目': 'Review and choose what to keep',
+      '檢視大型影片': 'Review Large Video',
+      '移至最近刪除': 'Move to Recently Deleted',
+      '檢視': 'Review',
+      '相似照片已整理完成 ✓': 'Similar photos cleaned up ✓',
+      '相似照片（3 張）': 'Similar Photos (3)',
+      '整理相似照片': 'Clean Up Similar Photos',
+      '建議保留': 'Best Shot',
+      '第 1 張': 'Photo 1',
+      '第 2 張': 'Photo 2',
+      '第 3 張': 'Photo 3',
+      '移除 {n} 張': 'Remove {n}',
+      '點選照片切換保留或移除；移除項目於 30 天內皆可復原。': 'Tap a photo to keep or remove it. Removed items can be recovered for 30 days.',
+      '已釋放 {n} MB 空間': '{n} MB freed',
+      '已釋放 {n} MB': '{n} MB freed',
+      '安靜拍攝，無快門聲': 'No shutter sound',
+      '靜音拍攝': 'Silent Shutter',
+      '構圖格線': 'Grid Lines',
+      '最佳化儲存空間': 'Optimize Storage',
+      '縮小檔案體積，保持清晰畫質': 'Smaller files that stay sharp',
+      '工作影像再多，三秒精準定位。': 'Find any work photo in three seconds.',
+      '工作歸檔，': 'Work, filed.',
+      '生活留白。': 'Life, uncluttered.',
+      '選擇啟動時預設開啟的頁面。': 'Choose the page that opens at launch.',
+      '瀏覽專案資料夾，隨時點擊下方快門拍攝': 'Browse project folders and tap the shutter anytime',
+      '開啟即拍攝，影像自動與生活相簿分離': 'Shoot right away, separate from your personal photos',
+      '隨時可於「設定」更改': 'You can change this anytime in Settings',
+      '已啟用終身版': 'Lifetime plan active',
+      '早鳥終身版 NT$490': 'Early-bird lifetime NT$490',
+      '早鳥優惠': 'EARLY BIRD',
+      '終身版': 'Lifetime',
+      '年度方案': 'Yearly',
+      '以 NT$490 永久解鎖': 'Unlock Forever for NT$490',
+      '開始 7 天免費試用': 'Start 7-Day Free Trial',
+      '恢復購買 · 隱私權政策': 'Restore Purchases · Privacy Policy',
+      '從其他 App 匯入': 'Import from Other Apps',
+      '支援換機自動轉移，亦可手動匯出完整備份檔': 'Moves to a new iPhone automatically, or export a full backup',
+      '換新 iPhone 或使用 iCloud 整機備份時，全部資料夾與照片將自動移轉。亦可手動封存一份備份檔至電腦或雲端硬碟。': 'All folders and photos move automatically to a new iPhone or with an iCloud device backup. You can also save a backup file to a computer or cloud drive.',
+      '找不到符合的資料夾或照片（已上鎖資料夾內容不會出現於搜尋）': 'No matching folders or photos. Locked folders are not searched.',
+      '此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。': 'This text appears inside a photo. Upgrade to Pro to search text in photos.',
+      '照片與影像文字': 'Photos and Text in Photos',
+      '影像文字': 'Text',
+      '拷貝': 'Copy',
+      '輸出為 ZIP 壓縮檔': 'Export as ZIP',
+      '擷取此畫面為照片': 'Save This Frame as a Photo',
+      '新增子資料夾': 'New Subfolder',
+      '新增資料夾': 'New Folder',
+      '未命名資料夾': 'Untitled Folder',
+      '輸入資料夾名稱': 'Folder name',
+      '輸入備註…': 'Add a note…',
+      '移至資料夾': 'Move to Folder',
+      '未分類': 'Uncategorized',
+      '影片': 'Videos',
+      '空': 'Empty',
+      '資料夾管理': 'Manage Folder',
+      '自訂封面圖': 'Custom Cover',
+      '重新上鎖': 'Lock Again',
+      '標示': 'Mark',
+      '標示與馬賽克': 'Markup & Mosaic',
+      '紅框標示': 'Red Box',
+      '馬賽克': 'Mosaic',
+      '移除暫存照片': 'Remove Temporary Photos',
+      '訊息': 'Messages',
+      '郵件': 'Mail',
+      '備忘錄': 'Notes',
+      '檔案': 'Files',
+      '已匯入 3 張': '3 photos imported',
+      '已匯入 3 張並移除原檔': '3 photos imported, originals removed',
+      '已拷貝照片': 'Photo copied',
+      '已透過 {n} 分享': 'Shared with {n}',
+      '已儲存至系統「照片」': 'Saved to Photos',
+      '已擷取畫面並存為照片': 'Frame saved as a photo',
+      '已暫存至系統「照片」': 'Saved temporarily to Photos',
+      '已產生完整備份檔 (.folio)': 'Full backup created (.folio)',
+      '已自系統「照片」移除': 'Removed from Photos',
+      '已解鎖 PhotoFolio Pro': 'PhotoFolio Pro unlocked',
+      '已選取資料夾，正在還原分類…': 'Folder selected, restoring structure…',
+      '已重新上鎖': 'Locked again',
+      '已開啟自訂封面選擇': 'Cover picker opened',
+      '於原相簿選取 → 分享 → 選擇本 App 即可整批匯入': 'Select photos in the other album → Share → choose this app',
+      '直接用手指滑過多張照片試試看！': 'Try sliding your finger across several photos!',
+      '請選擇備份檔進行還原': 'Choose a backup file to restore',
+      '已以 Face ID 鎖定「{n}」': '“{n}” locked with Face ID',
+      '已取消「{n}」鎖定': '“{n}” unlocked',
+      '台北市大安區仁愛路四段': 'Ren’ai Rd. Sec. 4, Da-an, Taipei',
+      '台北市信義區松仁路': 'Songren Rd., Xinyi, Taipei',
+      '台北南港展覽館': 'Nangang Exhibition Center, Taipei'
+    };
+    const tr = (zh) => state.lang === 'zh' ? zh : (EN[zh] || zh);
     // User-entered text must be escaped before it goes into innerHTML / attributes
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const folderName = (f) => esc(state.lang === 'zh' ? f.name : f.nameEn);
@@ -1121,7 +1275,7 @@
       const el = document.getElementById('toast-bar');
       el.style.background = state.theme === 'dark' ? '#F2F3F5' : '#111113';
       el.style.color = state.theme === 'dark' ? '#111113' : '#FFFFFF';
-      el.textContent = msg;
+      el.textContent = tr(msg);
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 1600);
@@ -1410,7 +1564,7 @@
                 return `
                   <button onclick="openFolder('${f.id}')" style="width:100%; padding:9px 12px; display:flex; align-items:center; gap:10px; text-align:left; ${idx > 0 ? 'border-top:1px solid ' + c.border + ';' : ''}">
                     <div style="width:36px; height:36px; border-radius:8px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center;">
-                      ${cover ? renderArtSVG(cover.art) : `<span style="font-size:10px; color:${c.muted};">空</span>`}
+                      ${cover ? renderArtSVG(cover.art) : `<span style="font-size:10px; color:${c.muted};">${tr('空')}</span>`}
                     </div>
                     <span class="truncate" style="flex:1; font-size:13px; font-weight:600; color:${c.text};">${folderName(f)}</span>
                     ${subLocked ? `<span class="pro-tag">PRO</span>` : ''}
@@ -1501,7 +1655,7 @@
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
             ${activeFolder && activeFolder.locked ? `
-              <button onclick="relockFolder('${activeFolder.id}')" class="icon-btn glass-btn" title="重新上鎖" style="background:${glassSurface}; border-color:${glassBorder};">
+              <button onclick="relockFolder('${activeFolder.id}')" class="icon-btn glass-btn" title="${tr('重新上鎖')}" style="background:${glassSurface}; border-color:${glassBorder};">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
               </button>
             ` : ''}
@@ -1536,13 +1690,13 @@
 
       const activeFolder = folders.find(f => f.id === state.activeFolderId);
       const folderActions = activeFolder ? `
-        <div style="padding:7px 14px; font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:${c.gold}; background:${secBand};">資料夾管理</div>
+        <div style="padding:7px 14px; font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:${c.gold}; background:${secBand};">${tr('資料夾管理')}</div>
         <button onclick="toggleFolderLock('${activeFolder.id}')" style="width:100%; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid ${c.border}; text-align:left; font-size:12.5px; font-weight:500;">
-          <span>${activeFolder.locked ? '取消 Face ID 上鎖' : '使用 Face ID 上鎖'}</span>
+          <span>${activeFolder.locked ? tr('取消 Face ID 上鎖') : tr('使用 Face ID 上鎖')}</span>
           <span style="width:22px; height:22px; border-radius:7px; background:rgba(181,120,90,0.14); color:${c.gold}; display:inline-flex; align-items:center; justify-content:center; font-size:12px;">${activeFolder.locked ? '🔓' : '🔒'}</span>
         </button>
         <button onclick="closeAppleMenu(); if(!state.isPro){openPaywall();}else{showToast('已開啟自訂封面選擇');}" style="width:100%; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid ${c.border}; text-align:left; font-size:12.5px;">
-          <span>自訂封面圖</span>
+          <span>${tr('自訂封面圖')}</span>
           ${!state.isPro ? `<span class="pro-tag">PRO</span>` : `<span style="color:#5C7D99; font-size:13px;">▣</span>`}
         </button>
         <div style="height:6px; background:${secBand};"></div>
@@ -1555,7 +1709,7 @@
             <span style="font-size:12px; opacity:${active ? 1 : 0.65};">${icon}</span>
             <span>${label}</span>
           </span>
-          <span style="font-size:11.5px; font-weight:600;">${!active ? '' : id === 'size' ? (state.sortDesc ? '↓ 大到小' : '↑ 小到大') : (state.sortDesc ? '↓ 新到舊' : '↑ 舊到新')}</span>
+          <span style="font-size:11.5px; font-weight:600;">${!active ? '' : id === 'size' ? (state.sortDesc ? tr('↓ 大到小') : tr('↑ 小到大')) : (state.sortDesc ? tr('↓ 新到舊') : tr('↑ 舊到新'))}</span>
         </button>`;
       };
 
@@ -1628,9 +1782,9 @@
       if (f.locked) {
         delete state.unlockedFolders[id];
         state.activeFolderId = null;
-        showToast(`已以 Face ID 鎖定「${f.name}」`);
+        showToast(tr('已以 Face ID 鎖定「{n}」').replace('{n}', () => state.lang === 'zh' ? f.name : f.nameEn));
       } else {
-        showToast(`已取消「${f.name}」鎖定`);
+        showToast(tr('已取消「{n}」鎖定').replace('{n}', () => state.lang === 'zh' ? f.name : f.nameEn));
       }
       render();
     }
@@ -1848,9 +2002,9 @@
 
             ${!state.isPro ? `
               <div style="position:absolute; inset:0; backdrop-filter:blur(6px); background:rgba(17,17,19,0.44); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; color:#fff; z-index:30;">
-                <div style="font-size:15px; font-weight:700; margin-bottom:4px;">地圖檢視</div>
-                <div style="font-size:12px; opacity:0.88; margin-bottom:14px;">依拍攝地點快速查找診所與案場照片</div>
-                <button onclick="openPaywall()" style="padding:8px 18px; border-radius:999px; font-size:12px; font-weight:600; background:#F7F7F8; color:#111113;">升級 Pro</button>
+                <div style="font-size:15px; font-weight:700; margin-bottom:4px;">${tr('地圖檢視')}</div>
+                <div style="font-size:12px; opacity:0.88; margin-bottom:14px;">${tr('依拍攝地點快速查找診所與案場照片')}</div>
+                <button onclick="openPaywall()" style="padding:8px 18px; border-radius:999px; font-size:12px; font-weight:600; background:#F7F7F8; color:#111113;">${tr('升級 Pro')}</button>
               </div>
             ` : ''}
           </div>
@@ -1945,11 +2099,11 @@
             <div style="width:40px; height:40px; border-radius:9px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center; border:1px solid ${c.border};">
               ${isLocked
                 ? `<span style="font-size:15px;">🔒</span>`
-                : (cover ? renderArtSVG(cover.art) : `<span style="font-size:11px; color:${c.muted};">空</span>`)}
+                : (cover ? renderArtSVG(cover.art) : `<span style="font-size:11px; color:${c.muted};">${tr('空')}</span>`)}
             </div>
             <div style="flex:1; min-width:0;">
               <div class="truncate" style="font-size:13.5px; font-weight:600; color:${c.text};">${folderName(f)}</div>
-              ${subFolders.length > 0 ? `<div style="font-size:11px; color:${c.muted}; margin-top:1px;">${subFolders.length} ${state.lang === 'zh' ? '個子資料夾' : 'subfolders'}</div>` : ''}
+              ${subFolders.length > 0 ? `<div style="font-size:11px; color:${c.muted}; margin-top:1px;">${subFolders.length} ${state.lang === 'zh' ? '個子資料夾' : (subFolders.length === 1 ? 'subfolder' : 'subfolders')}</div>` : ''}
             </div>
             ${f.locked ? `<span style="font-size:11.5px; color:${c.gold}; opacity:0.9;">🔒</span>` : ''}
             <span class="mono" style="font-size:12.5px; color:${c.muted};">${count}</span>
@@ -1973,7 +2127,7 @@
         <div style="display:flex; flex-direction:column; gap:12px;">
           ${folderHits.length > 0 ? `
             <div>
-              <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; margin-bottom:6px; letter-spacing:0.05em;">資料夾 · ${folderHits.length}</div>
+              <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; margin-bottom:6px; letter-spacing:0.05em;">${t('folders')} · ${folderHits.length}</div>
               <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:16px; overflow:hidden;">
                 ${folderHits.map((f, idx) => folderListRow(f, idx)).join('')}
               </div>
@@ -1981,11 +2135,11 @@
           ` : ''}
 
           <div style="display:flex; flex-direction:column; gap:8px;">
-            <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.05em;">照片與影像文字 · ${photoHits.length}</div>
+            <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.05em;">${tr('照片與影像文字')} · ${photoHits.length}</div>
             ${photoHits.length === 0 && folderHits.length === 0 ? `
               <div style="padding:20px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px; text-align:center;">
-                ${needsProForOcr ? '此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。' : '找不到符合的資料夾或照片（已上鎖資料夾內容不會出現於搜尋）'}
-                ${needsProForOcr ? `<div style="margin-top:10px;"><button onclick="openPaywall()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">升級 Pro</button></div>` : ''}
+                ${needsProForOcr ? tr('此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。') : tr('找不到符合的資料夾或照片（已上鎖資料夾內容不會出現於搜尋）')}
+                ${needsProForOcr ? `<div style="margin-top:10px;"><button onclick="openPaywall()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">${tr('升級 Pro')}</button></div>` : ''}
               </div>
             ` : photoHits.map(p => {
               const isOcrHit = state.isPro && matchesOcr(p);
@@ -1994,8 +2148,8 @@
                   <div style="width:50px; height:50px; border-radius:11px; overflow:hidden; flex-shrink:0;">${renderArtSVG(p.art)}</div>
                   <div style="min-width:0; flex:1;">
                     <div class="truncate" style="font-size:13px; font-weight:600;">${state.lang === 'zh' ? p.title : p.titleEn}</div>
-                    <div class="truncate" style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${esc(p.memo || p.locationName)}</div>
-                    ${isOcrHit ? `<span style="display:inline-block; margin-top:4px; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:600; background:${c.accentSoft}; color:${c.accentSoftText};">影像文字 · ${p.ocrText.slice(0,22)}</span>` : ''}
+                    <div class="truncate" style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${esc(p.memo || tr(p.locationName))}</div>
+                    ${isOcrHit ? `<span style="display:inline-block; margin-top:4px; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:600; background:${c.accentSoft}; color:${c.accentSoftText};">${tr('影像文字')} · ${p.ocrText.slice(0,22)}</span>` : ''}
                   </div>
                 </div>
               `;
@@ -2024,9 +2178,9 @@
             <div>
               <div style="font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px;">
                 <span style="width:7px; height:7px; border-radius:999px; background:#B5785A;"></span>
-                <span>未分類</span>
+                <span>${tr('未分類')}</span>
               </div>
-              <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => !p.folderId).length} 張</div>
+              <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => !p.folderId).length}${state.lang === 'zh' ? ' 張' : ''}</div>
             </div>
             <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
           </button>
@@ -2034,9 +2188,9 @@
             <div>
               <div style="font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px;">
                 <span style="width:7px; height:7px; border-radius:999px; background:#8B6B8A;"></span>
-                <span>影片</span>
+                <span>${tr('影片')}</span>
               </div>
-              <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => p.type === 'video').length} 支</div>
+              <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => p.type === 'video').length}${state.lang === 'zh' ? ' 支' : ''}</div>
             </div>
             <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
           </button>
@@ -2049,23 +2203,23 @@
               <span style="font-size:13.5px; font-weight:700;">${t('smart_clean')}</span>
               <span class="pro-tag">PRO</span>
             </div>
-            <span style="font-size:11px; color:${c.muted};">App 內工作相簿</span>
+            <span style="font-size:11px; color:${c.muted};">${tr('App 內工作相簿')}</span>
           </div>
 
           <div style="padding:11px 12px; border-radius:13px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div>
-              <div style="font-size:12.5px; font-weight:600;">${state.dupCleaned ? '相似照片已整理完成 ✓' : '相似照片（3 張）'}</div>
-              <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${state.dupCleaned ? `已釋放 ${state.dupFreedMB.toFixed(1)} MB 空間` : '檢視並選擇保留項目'}</div>
+              <div style="font-size:12.5px; font-weight:600;">${state.dupCleaned ? tr('相似照片已整理完成 ✓') : tr('相似照片（3 張）')}</div>
+              <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${state.dupCleaned ? tr('已釋放 {n} MB 空間').replace('{n}', state.dupFreedMB.toFixed(1)) : tr('檢視並選擇保留項目')}</div>
             </div>
-            ${!state.dupCleaned ? `<button onclick="openDupCleanupPreview()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">檢視</button>` : ''}
+            ${!state.dupCleaned ? `<button onclick="openDupCleanupPreview()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">${tr('檢視')}</button>` : ''}
           </div>
 
           <div style="padding:11px 12px; border-radius:13px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div>
-              <div style="font-size:12.5px; font-weight:600;">${bigVideo ? `大型影片（${Math.round(bigVideo.sizeMB)} MB）` : (state.bigVideoCleaned ? '大型影片已處理 ✓' : '沒有大型影片')}</div>
-              <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${bigVideo ? '檢視並決定是否保留' : (state.bigVideoCleaned ? '已移至最近刪除' : '目前沒有需要處理的項目')}</div>
+              <div style="font-size:12.5px; font-weight:600;">${bigVideo ? tr('大型影片（{n} MB）').replace('{n}', Math.round(bigVideo.sizeMB)) : (state.bigVideoCleaned ? tr('大型影片已處理 ✓') : tr('沒有大型影片'))}</div>
+              <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${bigVideo ? tr('檢視並決定是否保留') : (state.bigVideoCleaned ? tr('已移至最近刪除') : tr('目前沒有需要處理的項目'))}</div>
             </div>
-            ${bigVideo ? `<button onclick="openBigVideoPreview()" class="pill-btn" style="background:${c.surface}; border-color:${c.border}; color:${c.text}; font-weight:600;">檢視</button>` : ''}
+            ${bigVideo ? `<button onclick="openBigVideoPreview()" class="pill-btn" style="background:${c.surface}; border-color:${c.border}; color:${c.text}; font-weight:600;">${tr('檢視')}</button>` : ''}
           </div>
         </div>
       `;
@@ -2119,46 +2273,46 @@
           <button onclick="openPaywall()" style="width:100%; text-align:left; padding:16px; border-radius:16px; background:linear-gradient(135deg, #212226, #111113); color:#F5F5F7; border:1px solid rgba(181,120,90,0.42); display:flex; align-items:center; justify-content:space-between;">
             <div>
               <div style="font-size:13px; font-weight:700; color:#D89F80;">PhotoFolio Pro</div>
-              <div style="font-size:12px; opacity:0.86; margin-top:3px;">${state.isPro ? '已啟用終身版' : '早鳥終身版 NT$490'}</div>
+              <div style="font-size:12px; opacity:0.86; margin-top:3px;">${state.isPro ? tr('已啟用終身版') : tr('早鳥終身版 NT$490')}</div>
             </div>
             <span style="opacity:0.75;">→</span>
           </button>
 
           <button onclick="openMigrateModal()" style="width:100%; text-align:left; padding:14px 16px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:center; justify-content:space-between; gap:10px;">
             <div>
-              <div style="font-size:13px; font-weight:600;">從其他 App 匯入</div>
-              <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">保留原有分類、標籤與拍攝時間</div>
+              <div style="font-size:13px; font-weight:600;">${tr('從其他 App 匯入')}</div>
+              <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${tr('保留原有分類、標籤與拍攝時間')}</div>
             </div>
             <span style="font-size:13px; color:${c.gold}; font-weight:600;">→</span>
           </button>
 
           <div style="border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; overflow:hidden;">
             <div style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <span style="font-size:13px; font-weight:500;">啟動頁面</span>
+              <span style="font-size:13px; font-weight:500;">${tr('啟動頁面')}</span>
               <div style="display:inline-flex; padding:2px; border-radius:10px; background:${c.surface2}; font-size:12px;">
-                <button onclick="state.startupPage='library';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.startupPage==='library'?c.surface:'transparent'};">相簿</button>
-                <button onclick="state.startupPage='camera';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.startupPage==='camera'?c.surface:'transparent'};">相機</button>
+                <button onclick="state.startupPage='library';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.startupPage==='library'?c.surface:'transparent'};">${tr('相簿')}</button>
+                <button onclick="state.startupPage='camera';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.startupPage==='camera'?c.surface:'transparent'};">${tr('相機')}</button>
               </div>
             </div>
             <div style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px; border-top:1px solid ${c.border};">
-              <span style="font-size:13px; font-weight:500;">錄影畫質</span>
+              <span style="font-size:13px; font-weight:500;">${tr('錄影畫質')}</span>
               <div style="display:inline-flex; padding:2px; border-radius:10px; background:${c.surface2}; font-size:12px;">
                 <button onclick="state.videoQuality='1080p';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.videoQuality==='1080p'?c.surface:'transparent'};">1080p</button>
                 <button onclick="state.videoQuality='4K';render()" style="padding:5px 11px; border-radius:8px; font-weight:500; background:${state.videoQuality==='4K'?c.surface:'transparent'};">4K</button>
               </div>
             </div>
-            ${toggle('silentShutter', '靜音拍攝', '安靜拍攝，無快門聲')}
-            ${toggle('gridLines', '構圖格線', '')}
-            ${toggle('stripGpsOnShare', '分享時隱藏位置', '不附帶拍攝地點座標')}
-            ${toggle('faceIdAppLock', 'Face ID 上鎖', '')}
-            ${toggle('spaceSaver', '最佳化儲存空間', '縮小檔案體積，保持清晰畫質', true)}
+            ${toggle('silentShutter', tr('靜音拍攝'), tr('安靜拍攝，無快門聲'))}
+            ${toggle('gridLines', tr('構圖格線'), '')}
+            ${toggle('stripGpsOnShare', tr('分享時隱藏位置'), tr('不附帶拍攝地點座標'))}
+            ${toggle('faceIdAppLock', tr('Face ID 上鎖'), '')}
+            ${toggle('spaceSaver', tr('最佳化儲存空間'), tr('縮小檔案體積，保持清晰畫質'), true)}
           </div>
 
           <div style="border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; overflow:hidden;">
             <button onclick="openBackupModal()" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; text-align:left;">
               <div>
-                <div style="font-size:13px; font-weight:600;">備份與還原</div>
-                <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">支援換機自動轉移，亦可手動匯出完整備份檔</div>
+                <div style="font-size:13px; font-weight:600;">${tr('備份與還原')}</div>
+                <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${tr('支援換機自動轉移，亦可手動匯出完整備份檔')}</div>
               </div>
               <span style="color:${c.muted};">→</span>
             </button>
@@ -2633,15 +2787,15 @@
       openModal(`
         <div onclick="closeModal()" style="flex:1; background:rgba(20,26,22,0.48); display:flex; align-items:center; justify-content:center; padding:20px;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:24px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
-            <div style="font-size:15px; font-weight:700;">${isSub ? '新增子資料夾' : '新增資料夾'}</div>
-            <input id="new-folder-name" type="text" placeholder="輸入資料夾名稱" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
+            <div style="font-size:15px; font-weight:700;">${isSub ? tr('新增子資料夾') : tr('新增資料夾')}</div>
+            <input id="new-folder-name" type="text" placeholder="${tr('輸入資料夾名稱')}" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
             <label style="display:flex; align-items:center; justify-content:space-between; font-size:12.5px; padding:4px 2px; cursor:pointer;">
-              <span>🔒 使用 Face ID 上鎖</span>
+              <span>${tr('🔒 使用 Face ID 上鎖')}</span>
               <input id="new-folder-lock" type="checkbox" style="width:17px; height:17px; accent-color:${c.accentBg};" />
             </label>
             <div style="display:flex; gap:8px;">
-              <button onclick="closeModal()" style="flex:1; padding:10px; border-radius:13px; background:${c.surface2}; font-size:13px; font-weight:500;">取消</button>
-              <button onclick="createNewFolder(${fromCamera})" style="flex:1; padding:10px; border-radius:13px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">建立</button>
+              <button onclick="closeModal()" style="flex:1; padding:10px; border-radius:13px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
+              <button onclick="createNewFolder(${fromCamera})" style="flex:1; padding:10px; border-radius:13px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">${tr('建立')}</button>
             </div>
           </div>
         </div>
@@ -2651,7 +2805,7 @@
     function createNewFolder(fromCamera = false) {
       const inp = document.getElementById('new-folder-name');
       const lockEl = document.getElementById('new-folder-lock');
-      const name = (inp && inp.value.trim()) || '未命名資料夾';
+      const name = (inp && inp.value.trim()) || tr('未命名資料夾');
       const locked = !!(lockEl && lockEl.checked);
       const newId = 'f_' + Date.now();
       const parentId = (!fromCamera && state.tab === 'library') ? state.activeFolderId : null;
@@ -2676,14 +2830,14 @@
         memo: '', ocrText: '', art: x.art
       })));
       closeModal();
-      showToast(removeOriginals ? '已匯入 3 張並移除原檔' : '已匯入 3 張');
+      showToast(removeOriginals ? tr('已匯入 3 張並移除原檔') : tr('已匯入 3 張'));
     }
     function openImportModal() {
       const c = ph();
       openModal(`
         <div onclick="closeModal()" style="flex:1; background:rgba(20,26,22,0.5); display:flex; align-items:flex-end; padding:12px 12px 28px;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
-            <div style="font-size:15px; font-weight:700;">自「照片」匯入</div>
+            <div style="font-size:15px; font-weight:700;">${tr('自「照片」匯入')}</div>
             <div class="grid-3">
               ${importSamples.map(({ art }) => `
                 <div class="square" style="border-radius:14px; border:2px solid ${c.accentBg};">
@@ -2693,8 +2847,8 @@
               `).join('')}
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <button onclick="importPhotos(true)" style="width:100%; padding:12px; border-radius:15px; font-size:13px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">匯入 3 張並自「照片」移除</button>
-              <button onclick="importPhotos(false)" style="width:100%; padding:11px; border-radius:15px; font-size:13px; font-weight:500; background:${c.surface2};">僅匯入，保留原檔</button>
+              <button onclick="importPhotos(true)" style="width:100%; padding:12px; border-radius:15px; font-size:13px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${tr('匯入 3 張並自「照片」移除')}</button>
+              <button onclick="importPhotos(false)" style="width:100%; padding:11px; border-radius:15px; font-size:13px; font-weight:500; background:${c.surface2};">${tr('僅匯入，保留原檔')}</button>
             </div>
           </div>
         </div>
@@ -2708,22 +2862,22 @@
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="font-size:15px; font-weight:700;">移除暫存照片</span>
+              <span style="font-size:15px; font-weight:700;">${tr('移除暫存照片')}</span>
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
             </div>
-            <div style="font-size:12px; color:${c.muted};">僅自 iPhone「照片」移除，App 內原檔將完整保留。</div>
+            <div style="font-size:12px; color:${c.muted};">${tr('僅自 iPhone「照片」移除，App 內原檔將完整保留。')}</div>
             <div class="grid-2">
               ${items.map(p => `
                 <div style="border-radius:14px; overflow:hidden; border:1px solid ${c.border}; position:relative;">
                   <div class="square">${renderArtSVG(p.art)}</div>
-                  <div class="truncate" style="padding:8px 10px; font-size:12px; font-weight:500;">${p.title}</div>
+                  <div class="truncate" style="padding:8px 10px; font-size:12px; font-weight:500;">${state.lang === 'zh' ? p.title : p.titleEn}</div>
                   <span style="position:absolute; top:8px; right:8px; width:20px; height:20px; border-radius:999px; background:#EF4444; color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;">✓</span>
                 </div>
               `).join('')}
             </div>
             <div style="display:flex; gap:8px;">
-              <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">取消</button>
-              <button onclick="state.tempPhotoIds=[]; closeModal(); showToast('已自系統「照片」移除'); render();" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">移除 (${items.length})</button>
+              <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
+              <button onclick="state.tempPhotoIds=[]; closeModal(); showToast('已自系統「照片」移除'); render();" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">${tr('移除')} (${items.length})</button>
             </div>
           </div>
         </div>
@@ -2738,22 +2892,22 @@
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="font-size:15px; font-weight:700;">整理相似照片</span>
+              <span style="font-size:15px; font-weight:700;">${tr('整理相似照片')}</span>
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
             </div>
             <div class="grid-3">
               ${state.dupGroup.map(d => `
                 <button onclick="toggleDupCheck('${d.id}')" style="text-align:left; border-radius:14px; overflow:hidden; border:2px solid ${d.checkedDelete ? '#EF4444' : (d.sharpest ? c.gold : c.border)}; position:relative;">
                   <div class="square">${renderArtSVG(d.art)}</div>
-                  <div style="padding:6px; text-align:center; font-size:11.5px; font-weight:600;">${d.sharpest ? '建議保留' : d.label}</div>
-                  <span style="position:absolute; top:6px; right:6px; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:700; background:${d.checkedDelete ? '#EF4444' : 'rgba(0,0,0,0.55)'}; color:#fff;">${d.checkedDelete ? '移除' : '保留'}</span>
+                  <div style="padding:6px; text-align:center; font-size:11.5px; font-weight:600;">${d.sharpest ? tr('建議保留') : tr(d.label)}</div>
+                  <span style="position:absolute; top:6px; right:6px; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:700; background:${d.checkedDelete ? '#EF4444' : 'rgba(0,0,0,0.55)'}; color:#fff;">${d.checkedDelete ? tr('移除') : tr('保留')}</span>
                 </button>
               `).join('')}
             </div>
-            <div style="font-size:11.5px; color:${c.muted};">點選照片切換保留或移除；移除項目於 30 天內皆可復原。</div>
+            <div style="font-size:11.5px; color:${c.muted};">${tr('點選照片切換保留或移除；移除項目於 30 天內皆可復原。')}</div>
             <div style="display:flex; gap:8px;">
-              <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">取消</button>
-              <button onclick="confirmDupDelete()" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;" ${delCount===0?'disabled':''}>移除 ${delCount} 張</button>
+              <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('取消')}</button>
+              <button onclick="confirmDupDelete()" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;" ${delCount===0?'disabled':''}>${tr('移除 {n} 張').replace('{n}', delCount)}</button>
             </div>
           </div>
         </div>
@@ -2766,7 +2920,7 @@
     }
     function confirmDupDelete() {
       state.dupFreedMB = state.dupGroup.filter(d => d.checkedDelete).reduce((sum, d) => sum + d.sizeMB, 0);
-      state.dupCleaned = true; closeModal(); showToast(`已釋放 ${state.dupFreedMB.toFixed(1)} MB`);
+      state.dupCleaned = true; closeModal(); showToast(tr('已釋放 {n} MB').replace('{n}', state.dupFreedMB.toFixed(1)));
     }
 
     function openBigVideoPreview() {
@@ -2778,20 +2932,20 @@
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="font-size:15px; font-weight:700;">檢視大型影片</span>
+              <span style="font-size:15px; font-weight:700;">${tr('檢視大型影片')}</span>
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
             </div>
             <div style="border-radius:16px; border:1px solid ${c.border}; background:${c.surface2}; padding:10px; display:flex; align-items:center; gap:12px;">
               <div style="width:76px; height:76px; border-radius:12px; overflow:hidden; flex-shrink:0;">${renderArtSVG(vid.art)}</div>
               <div style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
-                <div style="font-size:14px; font-weight:700;">${vid.title}</div>
+                <div style="font-size:14px; font-weight:700;">${state.lang === 'zh' ? vid.title : vid.titleEn}</div>
                 <div style="color:${c.muted};">${vid.date} · ${vid.duration || '0:42'}</div>
                 <div style="font-weight:600; color:#EF4444;">${Math.round(vid.sizeMB)} MB</div>
               </div>
             </div>
             <div style="display:flex; gap:8px;">
-              <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">保留</button>
-              <button onclick="removePhotos(['${vid.id}']); state.bigVideoCleaned=true; closeModal(); showToast('已移至最近刪除');" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">移至最近刪除</button>
+              <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">${tr('保留')}</button>
+              <button onclick="removePhotos(['${vid.id}']); state.bigVideoCleaned=true; closeModal(); showToast('已移至最近刪除');" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">${tr('移至最近刪除')}</button>
             </div>
           </div>
         </div>
@@ -2816,7 +2970,7 @@
       const folderObj = folders.find(f => f.id === p.folderId);
       const folderLabel = folderObj ? folderName(folderObj) : t('uncategorized');
       const parts = p.date.split(' ');
-      const dateStr = parts[0] ? parts[0].replace(/^2026\//, '').replace('/', '月') + '日' : p.date;
+      const dateStr = parts[0] ? (state.lang === 'zh' ? parts[0].replace(/^2026\//, '').replace('/', '月') + '日' : formatScrubDate(parts[0]).replace(/ .*/, ' ') + +parts[0].split('/')[2]) : p.date;
       const timeStr = parts[1] || '';
       const glassPill = 'background:rgba(38,38,42,0.72); border:1px solid rgba(255,255,255,0.14); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);';
 
@@ -2851,11 +3005,11 @@
             ${prevId ? `<button onclick="openPhotoDetail('${prevId}', ${fromCamera})" style="position:absolute; left:14px; z-index:10; width:30px; height:30px; border-radius:999px; background:rgba(0,0,0,0.42); color:#fff;">‹</button>` : ''}
             <div class="square" style="width:100%; max-height:100%; border-radius:14px; box-shadow:0 16px 40px rgba(0,0,0,0.45);">
               ${renderArtSVG(p.art)}
-              ${hasBox ? `<div style="position:absolute; top:48px; left:40px; width:144px; height:96px; border:3px solid #EF4444; border-radius:10px; pointer-events:none;"><span style="position:absolute; top:-24px; left:0; padding:2px 8px; border-radius:6px; background:#EF4444; font-size:11px; font-weight:700; color:#fff;">標示</span></div>` : ''}
+              ${hasBox ? `<div style="position:absolute; top:48px; left:40px; width:144px; height:96px; border:3px solid #EF4444; border-radius:10px; pointer-events:none;"><span style="position:absolute; top:-24px; left:0; padding:2px 8px; border-radius:6px; background:#EF4444; font-size:11px; font-weight:700; color:#fff;">${tr('標示')}</span></div>` : ''}
               ${hasMosaic ? `<div class="mosaic-blur" style="position:absolute; bottom:40px; left:32px; right:32px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,0.35); pointer-events:none;"></div>` : ''}
               ${p.type === 'video' ? `
                 <button onclick="captureVideoFrame('${id}', ${fromCamera})" style="position:absolute; bottom:12px; left:50%; transform:translateX(-50%); padding:7px 14px; border-radius:999px; ${glassPill} font-size:12px; font-weight:600; color:#fff; white-space:nowrap;">
-                  擷取此畫面為照片
+                  ${tr('擷取此畫面為照片')}
                 </button>
               ` : ''}
             </div>
@@ -2915,11 +3069,11 @@
         <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:10px; font-size:13px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:15px; font-weight:700;">移至資料夾</span>
+              <span style="font-size:15px; font-weight:700;">${tr('移至資料夾')}</span>
               <button onclick="openPhotoDetail('${id}', ${fromCam})" style="color:${c.muted};">✕</button>
             </div>
             <button onclick="assignPhotoFolder('${id}', null, ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${!p.folderId?600:400};">
-              <span>未分類</span><span>${!p.folderId ? '✓' : ''}</span>
+              <span>${tr('未分類')}</span><span>${!p.folderId ? '✓' : ''}</span>
             </button>
             ${folders.filter(f => state.isPro || !f.parentId || f.id === p.folderId).map(f => `
               <button onclick="assignPhotoFolder('${id}', '${f.id}', ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${p.folderId===f.id?600:400};">
@@ -2944,16 +3098,16 @@
         <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end; padding:16px 16px 32px;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:22px; overflow:hidden; border:1px solid ${c.border}; background:${c.surface}; color:${c.text}; font-size:13px;">
             <button onclick="openMarkupEditor('${id}', ${fromCam})" style="width:100%; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; font-weight:500;">
-              <span>標示與馬賽克</span>
+              <span>${tr('標示與馬賽克')}</span>
               <span class="pro-tag">PRO</span>
             </button>
             <button onclick="closeModal(); if(!state.tempPhotoIds.includes('${id}')) state.tempPhotoIds.push('${id}'); showToast('已暫存至系統「照片」'); render();" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
-              暫存至系統「照片」
+              ${tr('暫存至系統「照片」')}
             </button>
             <button onclick="closeModal(); showToast('已儲存至系統「照片」');" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
-              匯出至系統「照片」
+              ${tr('匯出至系統「照片」')}
             </button>
-            <button onclick="openPhotoDetail('${id}', ${fromCam})" style="width:100%; padding:14px 16px; text-align:center; font-weight:600; color:${c.muted};">取消</button>
+            <button onclick="openPhotoDetail('${id}', ${fromCam})" style="width:100%; padding:14px 16px; text-align:center; font-weight:600; color:${c.muted};">${tr('取消')}</button>
           </div>
         </div>
       `);
@@ -2977,20 +3131,20 @@
       openModal(`
         <div style="flex:1; display:flex; flex-direction:column; background:#0c0c0e; color:#fff;">
           <div style="padding:48px 16px 12px; display:flex; align-items:center; justify-content:space-between; font-size:13px;">
-            <button onclick="openPhotoDetail('${id}', ${fromCam})" style="opacity:0.75;">取消</button>
-            <span style="font-weight:600;">標示與馬賽克</span>
-            <button onclick="saveMarkup('${id}', ${fromCam})" style="font-weight:600; color:#FCD34D;">完成</button>
+            <button onclick="openPhotoDetail('${id}', ${fromCam})" style="opacity:0.75;">${tr('取消')}</button>
+            <span style="font-weight:600;">${tr('標示與馬賽克')}</span>
+            <button onclick="saveMarkup('${id}', ${fromCam})" style="font-weight:600; color:#FCD34D;">${tr('完成')}</button>
           </div>
           <div style="flex:1; padding:0 16px; display:flex; align-items:center; justify-content:center;">
             <div class="square" style="width:100%; border-radius:16px;">
               ${renderArtSVG(p.art)}
-              ${hasBox ? `<div style="position:absolute; top:48px; left:40px; width:144px; height:96px; border:3px solid #EF4444; border-radius:10px;"><span style="position:absolute; top:-24px; left:0; padding:2px 8px; border-radius:6px; background:#EF4444; font-size:11px; font-weight:700; color:#fff;">標示</span></div>` : ''}
+              ${hasBox ? `<div style="position:absolute; top:48px; left:40px; width:144px; height:96px; border:3px solid #EF4444; border-radius:10px;"><span style="position:absolute; top:-24px; left:0; padding:2px 8px; border-radius:6px; background:#EF4444; font-size:11px; font-weight:700; color:#fff;">${tr('標示')}</span></div>` : ''}
               ${hasMosaic ? `<div class="mosaic-blur" style="position:absolute; bottom:40px; left:32px; right:32px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,0.4);"></div>` : ''}
             </div>
           </div>
           <div style="padding:14px 20px 34px; display:flex; justify-content:center; gap:12px; font-size:13px;">
-            <button onclick="toggleMarkupDraft('box', '${id}', ${fromCam})" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasBox ? '#EF4444' : 'rgba(255,255,255,0.14)'}; color:#fff;">紅框標示</button>
-            <button onclick="toggleMarkupDraft('mosaic', '${id}', ${fromCam})" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasMosaic ? '#FBBF24' : 'rgba(255,255,255,0.14)'}; color:${hasMosaic ? '#000' : '#fff'};">馬賽克</button>
+            <button onclick="toggleMarkupDraft('box', '${id}', ${fromCam})" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasBox ? '#EF4444' : 'rgba(255,255,255,0.14)'}; color:#fff;">${tr('紅框標示')}</button>
+            <button onclick="toggleMarkupDraft('mosaic', '${id}', ${fromCam})" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasMosaic ? '#FBBF24' : 'rgba(255,255,255,0.14)'}; color:${hasMosaic ? '#000' : '#fff'};">${tr('馬賽克')}</button>
           </div>
         </div>
       `);
@@ -3004,25 +3158,25 @@
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px; font-size:12.5px;">
             <div style="width:38px; height:4px; border-radius:999px; margin:0 auto; background:${c.muted}; opacity:0.3;"></div>
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:15px; font-weight:700;">${p.title}</span>
+              <span style="font-size:15px; font-weight:700;">${state.lang === 'zh' ? p.title : p.titleEn}</span>
               <span style="color:${c.muted}; font-size:12px;">${p.date}</span>
             </div>
             <div>
-              <div style="font-weight:600; color:${c.muted}; margin-bottom:5px;">備註</div>
-              <textarea oninput="updateMemo('${id}', this.value)" rows="2" placeholder="輸入備註…" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:12.5px; outline:none;">${esc(p.memo)}</textarea>
+              <div style="font-weight:600; color:${c.muted}; margin-bottom:5px;">${tr('備註')}</div>
+              <textarea oninput="updateMemo('${id}', this.value)" rows="2" placeholder="${tr('輸入備註…')}" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:12.5px; outline:none;">${esc(p.memo)}</textarea>
             </div>
             <div>
-              <div style="font-weight:600; color:${c.muted}; margin-bottom:6px;">標籤</div>
+              <div style="font-weight:600; color:${c.muted}; margin-bottom:6px;">${tr('標籤')}</div>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
                 ${allTags.map(tg => {
                   const has = p.tags.includes(tg.id);
-                  return `<button onclick="togglePhotoTag('${id}','${tg.id}', ${fromCam})" style="padding:5px 11px; border-radius:999px; font-size:12px; background:${has ? c.accentBg : c.surface2}; color:${has ? c.accentText : c.text};">#${tg.zh}</button>`;
+                  return `<button onclick="togglePhotoTag('${id}','${tg.id}', ${fromCam})" style="padding:5px 11px; border-radius:999px; font-size:12px; background:${has ? c.accentBg : c.surface2}; color:${has ? c.accentText : c.text};">#${state.lang === 'zh' ? tg.zh : tg.en}</button>`;
                 }).join('')}
               </div>
             </div>
             <div style="padding:11px 13px; border-radius:12px; background:${c.surface2}; display:flex; justify-content:space-between; align-items:center;">
-              <span>📍 ${p.locationName}</span>
-              <button onclick="closeModal(); state.selectedMapPin='${p.locationKey}'; switchTab('map');" style="font-weight:600; color:${c.gold};">地圖 →</button>
+              <span>📍 ${tr(p.locationName)}</span>
+              <button onclick="closeModal(); state.selectedMapPin='${p.locationKey}'; switchTab('map');" style="font-weight:600; color:${c.gold};">${tr('地圖 →')}</button>
             </div>
           </div>
         </div>
@@ -3075,7 +3229,7 @@
                 <div style="min-width:0;">
                   <div class="truncate" style="font-size:14.5px; font-weight:700;">${titleTxt}</div>
                   <button onclick="state.stripGpsOnShare=!state.stripGpsOnShare; openShareSheet();" style="margin-top:2px; font-size:11.5px; color:${c.accentBg}; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
-                    <span>${state.stripGpsOnShare ? '已隱藏拍攝位置' : '包含拍攝位置'} · 選項 ›</span>
+                    <span>${state.stripGpsOnShare ? tr('已隱藏拍攝位置') : tr('包含拍攝位置')} · ${tr('選項')} ›</span>
                   </button>
                 </div>
               </div>
@@ -3089,7 +3243,7 @@
                   <div style="width:52px; height:52px; border-radius:14px; background:${a.bg}; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.10);">
                     ${a.icon}
                   </div>
-                  <span style="font-size:11px; color:${c.text}; font-weight:500;">${a.name}</span>
+                  <span style="font-size:11px; color:${c.text}; font-weight:500;">${tr(a.name)}</span>
                 </button>
               `).join('')}
             </div>
@@ -3097,19 +3251,19 @@
             <!-- Native Grouped Action List -->
             <div style="border-radius:16px; background:${cardBg}; border:1px solid ${c.border}; overflow:hidden;">
               <button onclick="finishShare('剪貼簿')" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; text-align:left; font-size:13.5px;">
-                <span>拷貝</span>
+                <span>${tr('拷貝')}</span>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:${c.muted};"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               </button>
               <button onclick="finishShare('檔案')" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; text-align:left; font-size:13.5px;">
-                <span>儲存到「檔案」</span>
+                <span>${tr('儲存到「檔案」')}</span>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:${c.muted};"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
               </button>
               <button onclick="finishShare('ZIP')" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; text-align:left; font-size:13.5px;">
-                <span style="display:inline-flex; align-items:center; gap:7px;">輸出為 ZIP 壓縮檔 ${!state.isPro ? `<span class="pro-tag">PRO</span>` : ''}</span>
+                <span style="display:inline-flex; align-items:center; gap:7px;">${tr('輸出為 ZIP 壓縮檔')} ${!state.isPro ? `<span class="pro-tag">PRO</span>` : ''}</span>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:${c.muted};"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               </button>
               <button onclick="tempBridgeSelected()" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; text-align:left; font-size:13.5px;">
-                <span>暫存至系統「照片」</span>
+                <span>${tr('暫存至系統「照片」')}</span>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:${c.muted};"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
               </button>
             </div>
@@ -3125,7 +3279,7 @@
     function finishShare(ch) {
       if (ch === 'ZIP' && !state.isPro) { closeModal(); openPaywall(); return; }
       closeModal();
-      showToast(ch === '剪貼簿' ? '已拷貝照片' : `已透過 ${ch} 分享`);
+      showToast(ch === '剪貼簿' ? tr('已拷貝照片') : tr('已透過 {n} 分享').replace('{n}', tr(ch)));
     }
 
     function captureVideoFrame(id, fromCam = false) {
@@ -3149,12 +3303,12 @@
         <div onclick="closeModal()" style="flex:1; background:rgba(20,26,22,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 34px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; font-size:12.5px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:16px; font-weight:700;">備份與還原</span>
+              <span style="font-size:16px; font-weight:700;">${tr('備份與還原')}</span>
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
             </div>
-            <div style="color:${c.muted};">換新 iPhone 或使用 iCloud 整機備份時，全部資料夾與照片將自動移轉。亦可手動封存一份備份檔至電腦或雲端硬碟。</div>
-            <button onclick="closeModal(); showToast('已產生完整備份檔 (.folio)');" style="width:100%; padding:13px; border-radius:15px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">匯出完整備份檔</button>
-            <button onclick="closeModal(); showToast('請選擇備份檔進行還原');" style="width:100%; padding:12px; border-radius:15px; font-weight:500; background:${c.surface2};">自備份檔還原</button>
+            <div style="color:${c.muted};">${tr('換新 iPhone 或使用 iCloud 整機備份時，全部資料夾與照片將自動移轉。亦可手動封存一份備份檔至電腦或雲端硬碟。')}</div>
+            <button onclick="closeModal(); showToast('已產生完整備份檔 (.folio)');" style="width:100%; padding:13px; border-radius:15px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${tr('匯出完整備份檔')}</button>
+            <button onclick="closeModal(); showToast('請選擇備份檔進行還原');" style="width:100%; padding:12px; border-radius:15px; font-weight:500; background:${c.surface2};">${tr('自備份檔還原')}</button>
           </div>
         </div>
       `);
@@ -3167,23 +3321,23 @@
         <div onclick="closeModal()" style="flex:1; background:rgba(20,26,22,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 34px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; font-size:12.5px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:16px; font-weight:700;">從其他 App 匯入</span>
+              <span style="font-size:16px; font-weight:700;">${tr('從其他 App 匯入')}</span>
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
             </div>
 
             <button onclick="closeModal(); showToast('於原相簿選取 → 分享 → 選擇本 App 即可整批匯入');" style="width:100%; text-align:left; padding:14px; border-radius:16px; background:${c.surface2}; border:1px solid ${c.border};">
-              <div style="font-size:13.5px; font-weight:600;">透過「分享」匯入</div>
-              <div style="color:${c.muted}; margin-top:3px;">在其他相簿選取照片 → 分享 → 選擇本 App，一次套用資料夾與標籤</div>
+              <div style="font-size:13.5px; font-weight:600;">${tr('透過「分享」匯入')}</div>
+              <div style="color:${c.muted}; margin-top:3px;">${tr('在其他相簿選取照片 → 分享 → 選擇本 App，一次套用資料夾與標籤')}</div>
             </button>
 
             <button onclick="closeModal(); openImportModal();" style="width:100%; text-align:left; padding:14px; border-radius:16px; background:${c.surface2}; border:1px solid ${c.border};">
-              <div style="font-size:13.5px; font-weight:600;">自「照片」相簿匯入</div>
-              <div style="color:${c.muted}; margin-top:3px;">依原有相簿名稱，整本建立資料夾並匯入</div>
+              <div style="font-size:13.5px; font-weight:600;">${tr('自「照片」相簿匯入')}</div>
+              <div style="color:${c.muted}; margin-top:3px;">${tr('依原有相簿名稱，整本建立資料夾並匯入')}</div>
             </button>
 
             <button onclick="closeModal(); showToast('已選取資料夾，正在還原分類…');" style="width:100%; text-align:left; padding:14px; border-radius:16px; background:${c.surface2}; border:1px solid ${c.border};">
-              <div style="font-size:13.5px; font-weight:600;">自「檔案」或 ZIP 匯入</div>
-              <div style="color:${c.muted}; margin-top:3px;">選取資料夾或壓縮檔，保留原有分類結構與標籤</div>
+              <div style="font-size:13.5px; font-weight:600;">${tr('自「檔案」或 ZIP 匯入')}</div>
+              <div style="color:${c.muted}; margin-top:3px;">${tr('選取資料夾或壓縮檔，保留原有分類結構與標籤')}</div>
             </button>
           </div>
         </div>
@@ -3201,27 +3355,27 @@
             </div>
             <div>
               <h2 style="font-size:21px; font-weight:700; margin:0; letter-spacing:-0.02em;">PhotoFolio Pro</h2>
-              <p style="font-size:12.5px; color:${c.muted}; margin:4px 0 0;">工作影像再多，三秒精準定位。</p>
+              <p style="font-size:12.5px; color:${c.muted}; margin:4px 0 0;">${tr('工作影像再多，三秒精準定位。')}</p>
             </div>
 
             <div style="border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; padding:14px 16px; display:flex; flex-direction:column; gap:9px; font-size:12.5px;">
               ${[
-                '多層子資料夾與自訂封面',
-                '搜尋影像內文字（離線 OCR）',
-                '依拍攝地點於地圖查找',
-                '照片標示與馬賽克遮蔽',
-                '整理相似照片與大型影片',
-                '最佳化儲存空間與 ZIP 封存匯出'
+                tr('多層子資料夾與自訂封面'),
+                tr('搜尋影像內文字（離線 OCR）'),
+                tr('依拍攝地點於地圖查找'),
+                tr('照片標示與馬賽克遮蔽'),
+                tr('整理相似照片與大型影片'),
+                tr('最佳化儲存空間與 ZIP 封存匯出')
               ].map(txt => `<div style="display:flex; gap:8px;"><span style="color:${c.accentBg}; font-weight:700;">✓</span><span>${txt}</span></div>`).join('')}
             </div>
 
             <div style="display:flex; flex-direction:column; gap:10px;">
               <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="width:100%; text-align:left; padding:14px 16px; border-radius:20px; background:${c.surface}; border:2px solid ${state.paywallPlan==='lifetime'?c.accentBg:c.border}; position:relative;">
-                <span style="position:absolute; top:-10px; right:12px; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:${c.gold}; color:#fff;">早鳥優惠</span>
+                <span style="position:absolute; top:-10px; right:12px; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:${c.gold}; color:#fff;">${tr('早鳥優惠')}</span>
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <div>
-                    <div style="font-size:14px; font-weight:700;">終身版</div>
-                    <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">一次付費，永久使用</div>
+                    <div style="font-size:14px; font-weight:700;">${tr('終身版')}</div>
+                    <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${tr('一次付費，永久使用')}</div>
                   </div>
                   <div style="text-align:right;">
                     <div style="font-size:16px; font-weight:700;">NT$490</div>
@@ -3233,10 +3387,10 @@
               <button onclick="state.paywallPlan='yearly'; openPaywall();" style="width:100%; text-align:left; padding:14px 16px; border-radius:20px; background:${c.surface}; border:2px solid ${state.paywallPlan==='yearly'?c.accentBg:c.border};">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <div>
-                    <div style="font-size:14px; font-weight:700;">年度方案</div>
-                    <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">含 7 天免費試用</div>
+                    <div style="font-size:14px; font-weight:700;">${tr('年度方案')}</div>
+                    <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${tr('含 7 天免費試用')}</div>
                   </div>
-                  <div style="font-size:16px; font-weight:700;">NT$290 <span style="font-size:11px; font-weight:400;">/ 年</span></div>
+                  <div style="font-size:16px; font-weight:700;">NT$290 <span style="font-size:11px; font-weight:400;">${tr('/ 年')}</span></div>
                 </div>
               </button>
             </div>
@@ -3244,9 +3398,9 @@
 
           <div style="padding-top:16px; display:flex; flex-direction:column; gap:8px;">
             <button onclick="state.isPro=true; closeModal(); showToast('已解鎖 PhotoFolio Pro'); render();" style="width:100%; padding:14px; border-radius:16px; font-size:13.5px; font-weight:700; background:${c.accentBg}; color:${c.accentText};">
-              ${state.paywallPlan === 'lifetime' ? '以 NT$490 永久解鎖' : '開始 7 天免費試用'}
+              ${state.paywallPlan === 'lifetime' ? tr('以 NT$490 永久解鎖') : tr('開始 7 天免費試用')}
             </button>
-            <div style="text-align:center; font-size:11px; color:${c.muted};">恢復購買 · 隱私權政策</div>
+            <div style="text-align:center; font-size:11px; color:${c.muted};">${tr('恢復購買 · 隱私權政策')}</div>
           </div>
         </div>
       `);
@@ -3258,27 +3412,27 @@
         <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:64px 24px 38px; background:${c.bg}; color:${c.text};">
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div style="width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; background:${c.accentBg}; color:${c.accentText};">PF</div>
-            <h2 style="font-size:24px; font-weight:700; line-height:1.3; margin:0; letter-spacing:-0.02em;">工作歸檔，<br>生活留白。</h2>
-            <p style="font-size:13px; color:${c.muted}; margin:0;">選擇啟動時預設開啟的頁面。</p>
+            <h2 style="font-size:24px; font-weight:700; line-height:1.3; margin:0; letter-spacing:-0.02em;">${tr('工作歸檔，')}<br>${tr('生活留白。')}</h2>
+            <p style="font-size:13px; color:${c.muted}; margin:0;">${tr('選擇啟動時預設開啟的頁面。')}</p>
 
             <div style="display:flex; flex-direction:column; gap:10px; padding-top:8px;">
               <button onclick="state.startupPage='library'; closeModal(); switchTab('library');" style="width:100%; text-align:left; padding:16px; border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; display:flex; justify-content:space-between; align-items:center;">
                 <div>
-                  <div style="font-size:14px; font-weight:700;">相簿</div>
-                  <div style="font-size:12px; color:${c.muted}; margin-top:2px;">瀏覽專案資料夾，隨時點擊下方快門拍攝</div>
+                  <div style="font-size:14px; font-weight:700;">${tr('相簿')}</div>
+                  <div style="font-size:12px; color:${c.muted}; margin-top:2px;">${tr('瀏覽專案資料夾，隨時點擊下方快門拍攝')}</div>
                 </div>
                 <span>→</span>
               </button>
               <button onclick="state.startupPage='camera'; closeModal(); switchTab('camera');" style="width:100%; text-align:left; padding:16px; border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; display:flex; justify-content:space-between; align-items:center;">
                 <div>
-                  <div style="font-size:14px; font-weight:700;">相機</div>
-                  <div style="font-size:12px; color:${c.muted}; margin-top:2px;">開啟即拍攝，影像自動與生活相簿分離</div>
+                  <div style="font-size:14px; font-weight:700;">${tr('相機')}</div>
+                  <div style="font-size:12px; color:${c.muted}; margin-top:2px;">${tr('開啟即拍攝，影像自動與生活相簿分離')}</div>
                 </div>
                 <span>→</span>
               </button>
             </div>
           </div>
-          <div style="text-align:center; font-size:11.5px; color:${c.muted};">隨時可於「設定」更改</div>
+          <div style="text-align:center; font-size:11.5px; color:${c.muted};">${tr('隨時可於「設定」更改')}</div>
         </div>
       `);
     }
