@@ -51,6 +51,7 @@
 | 看照片時跳出的選單用 `openSheet()` / `closeSheet()`，不用 `openModal()` / `closeModal()` | 照片要留在背景，關掉後回到同一張 |
 | 改每排張數的動畫走 `gridZoom`（`createGridZoom()`），過程中只動 `transform` 和 `opacity` | 途中重新排版會卡頓 |
 | 新增有返回鍵的頁面時，也要加進 `getBackStep()` | 從左邊往右滑才能返回 |
+| 大圖左右滑動換頁在 `initViewerSwipe`，放開手指時就先切換照片，再播動畫 | 動畫播完才切換的話，途中按刪除會刪到上一張 |
 | 列出資料夾用 `getFolderTree()` | 子資料夾才會排在所屬資料夾下面 |
 | App 內中英文都叫「Shotfile!」，付費版叫「Shotfile Pro」；中文名「拍檔」只用在 App Store 頁面 | 使用者指定 |
 | 左上角的 Shotfile! 是純文字，不加膠囊底、點點或外框 | 使用者指定，加了會像按鈕 |
