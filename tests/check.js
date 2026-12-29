@@ -249,11 +249,11 @@ const results = [];
       const cjk = /[\u4e00-\u9fff]/, left = new Set(), typed = new Set(photos.flatMap(x => [x.memo, x.ocrText]).filter(Boolean));
       const scan = name => ['phone-screen', 'modal-layer', 'toast-bar', 'apple-menu-popover'].forEach(id => {
         const root = document.getElementById(id), w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        while (w.nextNode()) { const s = w.currentNode.textContent.trim(); if (cjk.test(s) && ![...typed].some(m => s.includes(m.slice(0, 22))) && !w.currentNode.parentElement.closest('.mobile-bar, textarea, svg')) left.add(name + ': ' + s.slice(0, 30)); }
+        while (w.nextNode()) { const s = w.currentNode.textContent.trim(); if (cjk.test(s) && ![...typed].some(m => s.includes(m.slice(0, 22))) && !w.currentNode.parentElement.closest('[data-own-name], textarea, svg')) left.add(name + ': ' + s.slice(0, 30)); }
         root.querySelectorAll('[placeholder], [title]').forEach(e => { const s = (e.placeholder || '') + (e.title || ''); if (cjk.test(s)) left.add(name + ': ' + s); });
       });
       const steps = { library: () => switchTab('library'), menu: () => { openFolder('f_cbct'); toggleAppleMenu(); }, folders: () => switchTab('folders'), search: () => setSearchWord('220V'), 'no result': () => setSearchWord('zzz'), map: () => { setSearchWord(''); switchTab('map'); }, settings: () => switchTab('settings'),
-        camera: () => { switchTab('camera'); toggleCameraFolderMenu(); }, 'new folder': () => openNewFolderModal(true), viewer: () => { closeModal(); switchTab('library'); openPhotoDetail('p1'); }, video: () => openPhotoDetail('p6'), info: () => openPhotoInfoSheet('p1'), move: () => openQuickFolderPicker('p1'), delete: () => confirmSingleDelete('p1'), share: () => openSingleShare('p1'), shared: () => finishShare('訊息'),
+        camera: () => { switchTab('camera'); toggleCameraFolderMenu(); }, 'new folder': () => openNewFolderModal(true), viewer: () => { closeModal(); switchTab('library'); openPhotoDetail('p1'); }, video: () => openPhotoDetail('p6'), info: () => openPhotoInfoSheet('p1'), move: () => openQuickFolderPicker('p1'), delete: () => confirmSingleDelete('p1'), 'no deleted': () => { closeModal(); state.deletedPhotos = []; switchTab('deleted'); }, deleted: () => { removePhotos(['p9', 'p3']); state.unlockedFolders = {}; render(); }, 'delete forever': () => confirmDeleteForever(), restored: () => { closeModal(); state.unlockedFolders = { f_cbct: true }; restoreDeleted(); switchTab('library'); }, share: () => openSingleShare('p1'), shared: () => finishShare('訊息'),
         paywall: () => openPaywall(), onboarding: () => openOnboarding(), temp: () => openTempCleanupPreview(), import: () => openImportModal(), migrate: () => openMigrateModal(), backup: () => openBackupModal(), markup: () => { closeModal(); openMarkupEditor('p1'); }, 'big video': () => { closeModal(); openBigVideoPreview(); }, similar: () => openDupCleanupPreview(), cleaned: () => { closeModal(); confirmDupDelete(); switchTab('folders'); } };
       for (const pro of [true, false]) { state.isPro = pro; setLang('en'); for (const [name, go] of Object.entries(steps)) { go(); scan(name); } closeModal(); }
       const src = [...document.scripts].map(x => x.textContent).join('\n');
@@ -298,6 +298,84 @@ const results = [];
       sub.locked = false; render(); return { shown, control: look() };
     });
     return { ok: !r.shown.some(Boolean) && r.control, info: JSON.stringify(r) };
+  });
+  const home = async p => { // opened from the iPhone home screen: 47pt status bar, 34pt home indicator
+    await p.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+    await (await p.context().newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } }); await p.reload();
+  };
+  T('home screen: a solid strip covers the status bar on every screen', async p => {
+    await home(p);
+    const r = await p.evaluate(() => {
+      const bad = [], strip = document.getElementById('status-strip'), rgb = h => `rgb(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ')})`;
+      const look = (name, want) => { const b = strip.getBoundingClientRect(), s = getComputedStyle(strip); if (document.elementFromPoint(195, 2) !== strip || s.position !== 'fixed' || b.width < innerWidth || b.top !== 0 || b.height !== 47 || s.backgroundColor !== want) bad.push(`${name}: ${s.position} ${b.width}x${b.height} ${s.backgroundColor}, want ${want}`); };
+      for (const th of ['light', 'dark']) { setThemePref(th); const bg = rgb(ph().bg);
+        for (const x of ['library', 'folders', 'map', 'settings', 'deleted']) { switchTab(x); look(th + ' ' + x, bg); }
+        switchTab('camera'); look('camera', 'rgb(0, 0, 0)'); switchTab('library'); openPhotoDetail('p1'); look('viewer', 'rgb(0, 0, 0)'); openPaywall(); look('paywall', bg);
+        openQuickFolderPicker('p1'); look('sheet', `rgb(${bg.match(/\d+/g).map(v => Math.round(v * 0.45)).join(', ')})`); closeModal(); look('closed', bg); }
+      return bad; });
+    return { ok: !r.length, info: r.slice(0, 3).join(' | ') || 'ok' };
+  });
+  T('home screen: nothing to tap sits under the status bar, app reaches the bottom', async p => {
+    await home(p);
+    const r = await p.evaluate(() => {
+      const bad = [], steps = { library: () => switchTab('library'), folder: () => openFolder('f_daan'), folders: () => switchTab('folders'), map: () => switchTab('map'), settings: () => switchTab('settings'), deleted: () => switchTab('deleted'), camera: () => switchTab('camera'), viewer: () => { switchTab('library'); openPhotoDetail('p1'); }, markup: () => openMarkupEditor('p1'), paywall: () => openPaywall(), onboarding: () => openOnboarding() };
+      for (const [n, go] of Object.entries(steps)) { go(); for (const e of document.querySelectorAll('#phone-screen button, #phone-screen h1, #phone-screen h2')) { const b = e.getBoundingClientRect(); if (b.width && b.top < 47) bad.push(`${n}: ${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 12)}@${Math.round(b.top)}`); } }
+      const h = getComputedStyle(document.documentElement);
+      return { bad, bottom: document.getElementById('phone-screen').getBoundingClientRect().bottom, screen: innerHeight, html: [h.position, document.documentElement.getBoundingClientRect().height], scroll: document.scrollingElement.scrollHeight - innerHeight }; });
+    return { ok: !r.bad.length && r.bottom === r.screen && r.html[0] === 'static' && r.html[1] >= r.screen && r.scroll <= 0, info: JSON.stringify(r) };
+  });
+  T('home screen: action bars stay clear of the camera button', async p => {
+    await home(p);
+    const r = await p.evaluate(() => { const gap = id => Math.round(document.getElementById('fab-camera').getBoundingClientRect().top - document.getElementById(id).getBoundingClientRect().bottom); switchTab('library'); toggleSelectMode(); togglePhotoSelectionDOM('p4'); const select = gap('floating-select-bar'); state.selectMode = false; removePhotos(['p4', 'p5']); switchTab('deleted'); return { select, deleted: gap('deleted-bar') }; });
+    return { ok: r.select >= 4 && r.deleted >= 4, info: JSON.stringify(r) };
+  });
+  T('start page setting opens the camera next time', async p => {
+    await p.evaluate(() => switchTab('settings')); await p.locator('button', { hasText: /^相機$/ }).tap(); await p.reload(); const v = await p.evaluate(() => state.tab); return { ok: v === 'camera', info: v };
+  });
+  T('no top bar; appearance, language and plan are in Settings', async p => {
+    const top = await p.locator('.header-row').boundingBox(); await p.evaluate(() => switchTab('settings'));
+    const tap = x => p.locator('#settings-display button', { hasText: x }).tap(), read = () => p.evaluate(() => [state.themePref, state.theme, state.lang, state.isPro].join());
+    const a = await read(); await tap('深色'); await tap('免費'); await tap('English'); const b2 = await read(); await p.reload(); const c = await read();
+    return { ok: top.y === 0 && a === 'system,light,zh,true' && b2 === 'dark,dark,en,false' && c === b2, info: JSON.stringify({ headerTop: top.y, start: a, chosen: b2, reopened: c }) };
+  });
+  T('appearance follows the system by default', async p => {
+    const bg = () => p.evaluate(() => state.theme + ' ' + document.getElementById('phone-screen').style.background); const r = [await bg()];
+    await p.emulateMedia({ colorScheme: 'dark' }); await p.waitForTimeout(50); r.push(await bg()); await p.reload(); r.push(await bg());
+    await p.evaluate(() => setThemePref('light')); r.push(await bg()); await p.emulateMedia({ colorScheme: 'light' }); await p.emulateMedia({ colorScheme: 'dark' }); r.push(await bg());
+    return { ok: r.map(x => x.split(' ')[0]).join() === 'light,dark,dark,light,light', info: r.map(x => x.split(' ')[0]).join() };
+  });
+  T('timeline handle never covers the header buttons', async p => {
+    const gap = () => p.evaluate(() => { document.getElementById('screen-content').scrollTop = 1; return new Promise(res => setTimeout(() => res(Math.round(document.getElementById('scrub-handle').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.header-row button')].map(e => e.getBoundingClientRect().bottom)))), 60)); });
+    const plain = await gap(); await home(p); const installed = await gap(); await p.setViewportSize({ width: 1200, height: 950 }); await p.reload(); const desktop = await gap();
+    return { ok: [plain, installed, desktop].every(x => x >= 0), info: JSON.stringify({ plain, installed, desktop }) };
+  });
+  const order = p => p.evaluate(() => photos.map(x => x.id).join());
+  T('recently deleted: restore puts photos back as they were', async p => {
+    const before = await order(p), was = await p.evaluate(() => JSON.stringify([photos.find(x => x.id === 'p1'), [...state.tempPhotoIds].sort()]));
+    await p.evaluate(() => { deleteSinglePhoto('p1'); removePhotos(['p4', 'p7', 'p5']); removePhotos(['p2']); }); await p.tap('#tab-folders'); await p.tap('#open-deleted');
+    const n = await p.locator('[data-deleted-id]').count(); await p.tap('[data-deleted-id="p4"]'); await p.locator('#deleted-bar button', { hasText: '復原 (1)' }).tap();
+    const one = await p.evaluate(() => [photos.some(x => x.id === 'p4'), photos.some(x => x.id === 'p1')].join()); await p.locator('#deleted-bar button', { hasText: '全部復原' }).tap();
+    const empty = await p.getByText('沒有最近刪除的項目').count(), same = await p.evaluate(() => JSON.stringify([photos.find(x => x.id === 'p1'), [...state.tempPhotoIds].sort()])) === was, after = await order(p);
+    return { ok: n === 5 && one === 'true,false' && empty === 1 && same && after.split(',').sort().join() === before.split(',').sort().join(), info: JSON.stringify({ n, one, empty, same, sameOrder: after === before }) };
+  });
+  T('recently deleted: one delete, one restore keeps the exact order', async p => {
+    const before = await order(p); await p.evaluate(() => { removePhotos(['p2']); removePhotos(['p9', 'p1', 'p6']); switchTab('deleted'); restoreDeleted(); }); const after = await order(p); return { ok: before === after, info: before === after ? 'same' : after };
+  });
+  T('recently deleted: deleting forever asks first, double tap is safe', async p => {
+    await p.evaluate(() => { removePhotos(['p4', 'p5']); switchTab('deleted'); }); await p.tap('[data-deleted-id="p5"]'); const left = () => p.evaluate(() => state.deletedPhotos.map(d => d.photo.id).join());
+    const b2 = await p.locator('#deleted-bar button', { hasText: '刪除 (1)' }).boundingBox(), x = b2.x + b2.width / 2, y = b2.y + b2.height / 2; await p.touchscreen.tap(x, y); await p.touchscreen.tap(x, y); const a = await left();
+    await p.evaluate(() => { closeModal(); confirmDeleteForever(); }); const title = await p.locator('[role="alertdialog"]').innerText(); await p.locator('#modal-layer button', { hasText: /^永久刪除$/ }).tap(); const c = await left();
+    return { ok: a.split(',').length === 2 && /無法復原/.test(title) && c === 'p4', info: JSON.stringify({ afterDoubleTap: a, after: c }) };
+  });
+  T('recently deleted: locked photos stay hidden, old ones expire', async p => {
+    const r = await p.evaluate(() => { removePhotos(['p3', 'p4', 'p5']); switchTab('deleted'); const ids = () => [...document.querySelectorAll('[data-deleted-id]')].map(e => e.dataset.deletedId).sort().join(); const locked = ids(), note = /另有 1 個項目/.test(document.getElementById('screen-content').innerText);
+      toggleAllDeleted(); deleteForever(); const kept = state.deletedPhotos.map(d => d.photo.id).join(); state.unlockedFolders.f_cbct = true; render(); const open = ids();
+      state.deletedPhotos[0].deletedAt = Date.now() - 28.5 * 864e5; render(); const days = document.querySelector('[data-deleted-id]').innerText.match(/剩.*天/)[0]; state.deletedPhotos[0].deletedAt = Date.now() - 30 * 864e5; render(); return { locked, note, kept, open, days, expired: ids() }; });
+    return { ok: r.locked === 'p4,p5' && r.note && r.kept === 'p3' && r.open === 'p3' && r.days === '剩 2 天' && r.expired === '', info: JSON.stringify(r) };
+  });
+  T('recently deleted: cleaned-up photos and videos can be restored', async p => {
+    const r = await p.evaluate(() => { const v = getBigVideo().id; removePhotos([v]); state.bigVideoCleaned = true; openDupCleanupPreview(); confirmDupDelete(); switchTab('deleted'); const n = document.querySelectorAll('[data-deleted-id]').length; restoreDeleted(); switchTab('folders'); const s = document.getElementById('screen-content').innerText; return { n, video: getBigVideo()?.id === v, group: /相似照片（3 張）/.test(s), big: /大型影片（\d+ MB）/.test(s) }; });
+    return { ok: r.n === 3 && r.video && r.group && r.big, info: JSON.stringify(r) };
   });
   // regressions that must keep working
   T('drag select + click toggle (mouse)', async p => {

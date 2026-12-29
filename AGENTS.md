@@ -40,9 +40,12 @@
 | 使用者輸入的文字（資料夾名稱、備註、搜尋字）放進 HTML 前要經過 `esc()` 或 `folderName()` | 否則引號會破版，輸入的程式碼會被執行 |
 | 要顯示給使用者的照片，從 `getVisiblePhotos()`、`getFilteredPhotos()`、`getTempPhotos()` 或 `getFolderCover()` 取，不直接用 `photos` | 直接用 `photos` 會露出上鎖資料夾的內容 |
 | 刪除照片的按鈕要先開 `openDeleteConfirm()` | 避免誤刪工作照片 |
-| 刪除照片一律用 `removePhotos(ids)` | 同時清掉暫存與選取清單裡的殘留 |
+| 刪除照片一律用 `removePhotos(ids)` | 會移到「最近刪除」，並清掉暫存與選取清單裡的殘留 |
 | 計算資料夾內容用 `getFolderTreeIds(id)` | 涵蓋所有層級的子資料夾 |
 | 新增介面文字時用 `tr('中文')`，並在 `EN` 補上英文 | 否則切到英文時會混到中文 |
+| `#status-strip` 要維持固定、滿版、不透明，不可移除或包進其他容器 | iOS 26 起，主畫面開啟的 App 頂端少了它就會被系統模糊 |
+| 頂端留白用 `var(--safe-top)`，浮動操作列的位置用 `var(--bar-bottom)`，不寫死數字 | 否則會被瀏海或相機按鈕擋住 |
+| 切換深淺色用 `setThemePref()`，不直接改 `state.theme` | 使用者可能選「跟隨系統」 |
 | `closeModal()` 會重新繪製畫面 | 在彈出視窗裡的修改才會反映到底下的畫面 |
 
 ## 測試
