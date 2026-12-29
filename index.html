@@ -1257,7 +1257,7 @@
       '這是原型的草稿，正式上架前會補上聯絡方式和生效日期。': 'This is a draft for the prototype. Contact details and a start date will be added before release.',
       '地圖': 'Map',
       '三秒找到任何照片': 'Find any photo in 3s',
-      '左右滑，看看 {n} 項 Pro 功能': 'Swipe to see all {n} Pro features',
+      '左右滑，看看更多 Pro 功能': 'Swipe to see more Pro features',
       '搜尋照片裡的文字': 'Search Text in Photos',
       '菜單、收據、文件都找得到，不上傳雲端': 'Menus, receipts, papers. Never uploaded',
       '1 張符合': '1 match',
@@ -5350,9 +5350,13 @@
     const proPlanName = () => state.proPlan === 'yearly' ? tr('已啟用年度方案') : tr('已啟用終身版');
     let _pwSlide = 0;
     const PW_GAP = 12;
+    // Five dots at most, as iOS does with many pages: they move along, and a small one means there is more that way
     function markPaywallDot() {
-      document.querySelectorAll('.pw-dot').forEach((d, i) => {
-        const on = i === _pwSlide;
+      const dots = [...document.querySelectorAll('.pw-dot')], first = Math.max(0, Math.min(dots.length - 5, _pwSlide - 2));
+      dots.forEach((d, i) => {
+        const on = i === _pwSlide, more = (i === first && first > 0) || (i === first + 4 && i < dots.length - 1);
+        d.style.display = i < first || i > first + 4 ? 'none' : '';
+        d.style.transform = more ? 'scale(0.6)' : '';
         d.style.width = on ? '20px' : '6.5px';
         d.style.opacity = on ? '1' : '0.32';
         d.style.background = on ? ph().gold : ph().muted;
@@ -5525,7 +5529,7 @@
 
             <div style="flex-shrink:0; text-align:center;">
               <h2 style="font-size:var(--title); font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.2;">${tr('三秒找到任何照片')}</h2>
-              <p style="font-size:13.5px; color:${c.muted}; margin:4px 0 0; line-height:1.45;">${tr('左右滑，看看 {n} 項 Pro 功能').replace('{n}', slides.length)}</p>
+              <p style="font-size:13.5px; color:${c.muted}; margin:4px 0 0; line-height:1.45;">${tr('左右滑，看看更多 Pro 功能')}</p>
             </div>
 
             <!-- ONE Larger Focused Interactive Hero Carousel -->
@@ -5543,7 +5547,7 @@
               </div>
               <div style="display:flex; justify-content:center; align-items:center; gap:7px;">
                 ${slides.map((_, i) => `
-                  <button class="pw-dot" onclick="setPaywallSlide(${i})" aria-label="Slide ${i + 1}" style="height:6.5px; width:${i === _pwSlide ? '22px' : '6.5px'}; border-radius:999px; background:${i === _pwSlide ? c.gold : c.muted}; opacity:${i === _pwSlide ? '1' : '0.32'}; transition:all .2s;"></button>
+                  <button class="pw-dot" onclick="setPaywallSlide(${i})" aria-label="Slide ${i + 1}" style="height:6.5px; border-radius:999px; transition:width .2s, opacity .2s, background .2s;"></button>
                 `).join('')}
               </div>
             </div>
@@ -5600,6 +5604,7 @@
           </div>
         </div>
       `);
+      markPaywallDot();
       fitPaywall();
       setTimeout(() => {
         const track = document.getElementById('pw-hero-track');

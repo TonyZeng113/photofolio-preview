@@ -338,6 +338,11 @@ const results = [];
       return { picture: Math.round(document.querySelector('.pw-stage').getBoundingClientRect().height), prices: prices.length === 2 && prices.every(y => y <= box.bottom), cards: plans.getBoundingClientRect().bottom <= box.bottom, cut: cut.join() }; }));
     return { ok: r.every(x => x.prices && (x.cards || !all) && x.cut === '' && x.picture >= 120 && (h < 900 || x.picture === 204)), info: JSON.stringify(r) };
   }, { viewport: { width: w, height: h } });
+  T('plan page: never tells how many Pro features there are, in words or in dots', async p => {
+    const r = await p.evaluate(async () => { const out = []; for (const lang of ['zh', 'en']) { setLang(lang); setTier(false); _pwSlide = 0; openPaywall(); const n = document.querySelectorAll('.pw-dot').length, line = document.querySelector('#pw-page h2').nextElementSibling.innerText, seen = [];
+      for (let i = 0; i < n; i++) { _pwSlide = i; markPaywallDot(); const dots = [...document.querySelectorAll('.pw-dot')].filter(d => d.getClientRects().length); seen.push(dots.length + ':' + dots.findIndex(d => d.style.width === '20px')); } out.push({ line, seen: seen.join() }); } return out; });
+    return { ok: r[0].line === '左右滑，看看更多 Pro 功能' && r.every(x => !/[0-9九]|nine/i.test(x.line) && x.seen === '5:0,5:1,5:2,5:2,5:2,5:2,5:2,5:3,5:4'), info: JSON.stringify(r) };
+  });
   T('plan page: nothing moves after the prices are placed, and the line below them is never cut in half', async p => {
     const look = () => p.evaluate(() => { const box = document.getElementById('pw-scroll').getBoundingClientRect().bottom, plans = document.getElementById('pw-plans'); return { gap: Math.round(box - plans.getBoundingClientRect().bottom), next: Math.round(plans.nextElementSibling.getBoundingClientRect().top - box) }; });
     await p.evaluate(() => { setTier(false); openPaywall(); }); const first = await look(); await p.waitForTimeout(400); const later = await look(); await p.setViewportSize({ width: 390, height: 700 }); await p.waitForTimeout(100); const taller = await look();
