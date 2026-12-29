@@ -158,11 +158,13 @@
       .status-bar, .home-indicator { display: none !important; }
       .tab-bar-wrap { padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 10px) !important; }
       .tab-btn { min-width: 48px; }
+      .toast { top: calc(env(safe-area-inset-top, 0px) + 54px) !important; }
+      .apple-menu { top: calc(env(safe-area-inset-top, 0px) + 96px) !important; }
       .mobile-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 7px 14px;
+        padding: calc(env(safe-area-inset-top, 0px) + 7px) 14px 7px;
         gap: 6px;
         font-size: 11px;
         border-bottom: 1px solid rgba(17,17,19,0.08);
@@ -435,6 +437,9 @@
       backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
     }
     .modal-layer { position: absolute; inset: 0; z-index: 55; display: flex; flex-direction: column; }
+    .modal-layer > div { min-height: 0; }
+    .sheet-scroll { max-height: 86%; overflow-y: auto; }
+    .sheet-scroll > * { flex-shrink: 0; }
 
     @keyframes shutterFlash {
       0% { opacity: 0; }
@@ -624,6 +629,7 @@
       gridCols: 4,
       selectMode: false,
       selectedPhotoIds: [],
+      shareIds: null,
       tempPhotoIds: ['p1', 'p3'],
       dupGroup: [
         { id: 'd1', label: '第 1 張', sharpest: true, sizeMB: 3.4, art: 'clinic_room', checkedDelete: false },
@@ -631,6 +637,7 @@
         { id: 'd3', label: '第 3 張', sharpest: false, sizeMB: 3.4, art: 'clinic_room', checkedDelete: true }
       ],
       dupCleaned: false,
+      dupFreedMB: 0,
       bigVideoCleaned: false,
       cameraTargetFolderId: null,
       cameraMode: 'photo',
@@ -649,6 +656,7 @@
       unlockedFolders: {},
       markupBoxes: {},
       markupMosaic: {},
+      markupDraft: null,
       paywallPlan: 'lifetime'
     };
 
@@ -737,6 +745,9 @@
       }
     };
     const t = (k) => i18n[state.lang][k] || k;
+    // User-entered text must be escaped before it goes into innerHTML / attributes
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const folderName = (f) => esc(state.lang === 'zh' ? f.name : f.nameEn);
 
     let folders = [
       { id: 'f_daan', parentId: null, name: '大安微笑牙醫', nameEn: 'Da-an Dental', locked: false, coverId: 'p1' },
@@ -1149,18 +1160,37 @@
       return photos.filter(p => !isPhotoHiddenByLock(p));
     }
 
-    function getFilteredPhotos() {
-      let list = photos.filter(p => {
-        if (isPhotoHiddenByLock(p)) return false;
-        if (state.activeFolderId) {
-          const subIds = folders.filter(f => f.parentId === state.activeFolderId).map(f => f.id);
-          if (p.folderId !== state.activeFolderId && !subIds.includes(p.folderId)) return false;
-        }
+    // Folder id plus every descendant folder id (any depth)
+    function getFolderTreeIds(id) {
+      const ids = [id];
+      for (let i = 0; i < ids.length; i++) {
+        folders.forEach(f => { if (f.parentId === ids[i]) ids.push(f.id); });
+      }
+      return ids;
+    }
+
+    // Visible photos within the current folder and media filter (tags not applied)
+    function getScopedPhotos() {
+      const treeIds = state.activeFolderId ? getFolderTreeIds(state.activeFolderId) : null;
+      return getVisiblePhotos().filter(p => {
+        if (treeIds && !treeIds.includes(p.folderId)) return false;
         if (state.mediaFilter === 'photo' && p.type !== 'photo') return false;
         if (state.mediaFilter === 'video' && p.type !== 'video') return false;
         if (state.mediaFilter === 'uncategorized' && p.folderId !== null) return false;
         if (state.mediaFilter === 'memo' && !p.memo) return false;
+        return true;
+      });
+    }
 
+    // Removes photos and every leftover reference to them
+    function removePhotos(ids) {
+      photos = photos.filter(p => !ids.includes(p.id));
+      state.tempPhotoIds = state.tempPhotoIds.filter(id => !ids.includes(id));
+      state.selectedPhotoIds = state.selectedPhotoIds.filter(id => !ids.includes(id));
+    }
+
+    function getFilteredPhotos() {
+      let list = getScopedPhotos().filter(p => {
         if (state.selectedTags.length > 0) {
           if (state.tagMode === 'AND') {
             if (!state.selectedTags.every(tg => p.tags.includes(tg))) return false;
@@ -1171,7 +1201,10 @@
         return true;
       });
       list.sort((a, b) => {
-        const diff = state.sortBy === 'size' ? (a.sizeMB - b.sizeMB) : a.date.localeCompare(b.date);
+        // New photos are unshifted, so a lower index means it was added more recently
+        const diff = state.sortBy === 'size' ? (a.sizeMB - b.sizeMB)
+          : state.sortBy === 'added' ? (photos.indexOf(b) - photos.indexOf(a))
+          : a.date.localeCompare(b.date);
         return state.sortDesc ? -diff : diff;
       });
       return list;
@@ -1180,11 +1213,7 @@
     function tagIntersectionCount(tagId) {
       if (state.selectedTags.includes(tagId)) return 1;
       const testTags = [...state.selectedTags, tagId];
-      return photos.filter(p => {
-        if (isPhotoHiddenByLock(p)) return false;
-        if (state.activeFolderId && p.folderId !== state.activeFolderId) return false;
-        return testTags.every(tg => p.tags.includes(tg));
-      }).length;
+      return getScopedPhotos().filter(p => testTags.every(tg => p.tags.includes(tg))).length;
     }
 
     function applyGridColsDOM(cols, animateDir = 0) {
@@ -1301,6 +1330,10 @@
 
       const container = document.getElementById('screen-content');
       if (state.tab === 'library') {
+        if (state.selectedPhotoIds.length > 0) {
+          const shown = new Set(getFilteredPhotos().map(p => p.id));
+          state.selectedPhotoIds = state.selectedPhotoIds.filter(id => shown.has(id));
+        }
         container.innerHTML = renderLibrary();
         applyGridColsDOM(state.gridCols, 0);
         attachSwipeSelectHandlers();
@@ -1319,7 +1352,7 @@
       const activeFolder = folders.find(f => f.id === state.activeFolderId);
       const childFolders = activeFolder ? folders.filter(f => f.parentId === state.activeFolderId) : [];
       const filtered = getFilteredPhotos();
-      const folderTitle = activeFolder ? (state.lang === 'zh' ? activeFolder.name : activeFolder.nameEn) : t('app_name');
+      const folderTitle = activeFolder ? folderName(activeFolder) : t('app_name');
       const glassSurface = dark ? 'rgba(30,32,36,0.74)' : 'rgba(255,255,255,0.74)';
       const glassBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.88)';
 
@@ -1349,7 +1382,8 @@
           ${childFolders.length > 0 ? `
             <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:15px; overflow:hidden;">
               ${childFolders.map((f, idx) => {
-                const count = photos.filter(p => p.folderId === f.id).length;
+                const treeIds = getFolderTreeIds(f.id);
+                const count = getVisiblePhotos().filter(p => treeIds.includes(p.folderId)).length;
                 const cover = photos.find(p => p.id === f.coverId) || photos.find(p => p.folderId === f.id);
                 const subLocked = !state.isPro;
                 return `
@@ -1357,7 +1391,7 @@
                     <div style="width:36px; height:36px; border-radius:8px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center;">
                       ${cover ? renderArtSVG(cover.art) : `<span style="font-size:10px; color:${c.muted};">空</span>`}
                     </div>
-                    <span class="truncate" style="flex:1; font-size:13px; font-weight:600; color:${c.text};">${state.lang === 'zh' ? f.name : f.nameEn}</span>
+                    <span class="truncate" style="flex:1; font-size:13px; font-weight:600; color:${c.text};">${folderName(f)}</span>
                     ${subLocked ? `<span class="pro-tag">PRO</span>` : ''}
                     <span class="mono" style="font-size:12px; color:${c.muted};">${count}</span>
                     <span style="color:${c.muted}; opacity:0.6; font-size:15px;">›</span>
@@ -1500,7 +1534,7 @@
             <span style="font-size:12px; opacity:${active ? 1 : 0.65};">${icon}</span>
             <span>${label}</span>
           </span>
-          <span style="font-size:11.5px; font-weight:600;">${active ? (state.sortDesc ? '↓ 新到舊' : '↑ 舊到新') : ''}</span>
+          <span style="font-size:11.5px; font-weight:600;">${!active ? '' : id === 'size' ? (state.sortDesc ? '↓ 大到小' : '↑ 小到大') : (state.sortDesc ? '↓ 新到舊' : '↑ 舊到新')}</span>
         </button>`;
       };
 
@@ -1579,8 +1613,8 @@
     // ====== 2. CAMERA ======
     function renderCamera() {
       const targetFolder = folders.find(f => f.id === state.cameraTargetFolderId);
-      const targetLabel = targetFolder ? `📁 ${state.lang === 'zh' ? targetFolder.name : targetFolder.nameEn}` : t('uncategorized');
-      const latestPhoto = getVisiblePhotos()[0] || photos[0];
+      const targetLabel = targetFolder ? `📁 ${folderName(targetFolder)}` : t('uncategorized');
+      const latestPhoto = getVisiblePhotos()[0] || null;
       const zoomScale = state.cameraZoom === '0.5x' ? 'scale(0.9)' : (state.cameraZoom === '2x' ? 'scale(1.24)' : 'scale(1)');
 
       const folderDropdown = state.cameraFolderMenuOpen ? `
@@ -1595,7 +1629,7 @@
             const active = state.cameraTargetFolderId === f.id;
             return `
               <button onclick="selectCameraFolder('${f.id}')" style="width:100%; padding:10px 14px; padding-left:${f.parentId?'24px':'14px'}; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); text-align:left; color:#fff; font-weight:${active?600:400};">
-                <span class="truncate">${f.parentId ? '↳ ' : '📁 '}${state.lang==='zh'?f.name:f.nameEn}</span>
+                <span class="truncate">${f.parentId ? '↳ ' : '📁 '}${folderName(f)}</span>
                 <span>${active ? '✓' : ''}</span>
               </button>
             `;
@@ -1679,9 +1713,11 @@
             </div>
 
             <div style="display:flex; align-items:center; justify-content:space-between;">
-              <button onclick="openPhotoDetail('${latestPhoto.id}', true)" style="width:48px; height:48px; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.32);">
-                ${renderArtSVG(latestPhoto.art)}
-              </button>
+              ${latestPhoto ? `
+                <button onclick="openPhotoDetail('${latestPhoto.id}', true)" style="width:48px; height:48px; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.32);">
+                  ${renderArtSVG(latestPhoto.art)}
+                </button>
+              ` : `<div style="width:48px; height:48px; border-radius:12px; border:1px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.08);"></div>`}
 
               <button onclick="captureWorkPhoto()" style="width:70px; height:70px; border-radius:999px; border:4px solid #fff; padding:4px; display:flex; align-items:center; justify-content:center;">
                 <div style="width:100%; height:100%; border-radius:999px; background:${state.cameraMode==='video'?'#EF4444':'#FFFFFF'};"></div>
@@ -1763,7 +1799,7 @@
             <span class="pro-tag" style="padding:4px 9px; font-size:10px; border-radius:999px;">PRO</span>
           </div>
 
-          <div style="margin:0 14px; height:310px; border-radius:22px; overflow:hidden; position:relative; border:1px solid ${c.border}; background:${dark?'#181A1E':'#DFE3E8'};">
+          <div style="margin:0 14px; height:310px; flex-shrink:0; border-radius:22px; overflow:hidden; position:relative; border:1px solid ${c.border}; background:${dark?'#181A1E':'#DFE3E8'};">
             <svg viewBox="0 0 360 320" style="width:100%;height:100%;display:block;">
               <path d="M0 110 Q140 90 360 120" stroke="${dark?'#262C34':'#CBD5DE'}" stroke-width="26" fill="none"/>
               <path d="M40 0 V320 M130 0 V320 M240 0 V320 M0 185 H360 M0 255 H360" stroke="${dark?'#24272C':'#F7F7F8'}" stroke-width="5"/>
@@ -1818,45 +1854,6 @@
       const dark = state.theme === 'dark';
       const glassSurface = dark ? 'rgba(30,32,36,0.74)' : 'rgba(255,255,255,0.74)';
       const glassBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.88)';
-      const visible = getVisiblePhotos();
-      const rootFolders = folders.filter(f => !f.parentId);
-      const q = state.searchQuery.trim().toLowerCase();
-
-      const folderHits = q ? folders.filter(f => {
-        if (f.locked && !state.unlockedFolders[f.id]) return false;
-        return (f.name + ' ' + f.nameEn).toLowerCase().includes(q);
-      }) : [];
-
-      const photoHits = q ? visible.filter(p => {
-        const basicMatch = (p.title + p.titleEn + p.memo + p.tags.join(' ') + p.locationName).toLowerCase().includes(q);
-        const ocrMatch = state.isPro && p.ocrText.toLowerCase().includes(q);
-        return basicMatch || ocrMatch;
-      }) : [];
-
-      const folderListRow = (f, idx) => {
-        const subFolders = folders.filter(sf => sf.parentId === f.id);
-        const ids = [f.id, ...subFolders.map(sf => sf.id)];
-        const count = photos.filter(p => ids.includes(p.folderId)).length;
-        const cover = photos.find(p => p.id === f.coverId) || photos.find(p => ids.includes(p.folderId));
-        const isLocked = f.locked && !state.unlockedFolders[f.id];
-        return `
-          <button onclick="openFolder('${f.id}')" style="width:100%; padding:10px 13px; display:flex; align-items:center; gap:11px; text-align:left; ${idx > 0 ? 'border-top:1px solid ' + c.border + ';' : ''}">
-            <div style="width:40px; height:40px; border-radius:9px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center; border:1px solid ${c.border};">
-              ${isLocked
-                ? `<span style="font-size:15px;">🔒</span>`
-                : (cover ? renderArtSVG(cover.art) : `<span style="font-size:11px; color:${c.muted};">空</span>`)}
-            </div>
-            <div style="flex:1; min-width:0;">
-              <div class="truncate" style="font-size:13.5px; font-weight:600; color:${c.text};">${state.lang === 'zh' ? f.name : f.nameEn}</div>
-              ${subFolders.length > 0 ? `<div style="font-size:11px; color:${c.muted}; margin-top:1px;">${subFolders.length} ${state.lang === 'zh' ? '個子資料夾' : 'subfolders'}</div>` : ''}
-            </div>
-            ${f.locked ? `<span style="font-size:11.5px; color:${c.gold}; opacity:0.9;">🔒</span>` : ''}
-            <span class="mono" style="font-size:12.5px; color:${c.muted};">${count}</span>
-            <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
-          </button>
-        `;
-      };
-
       return `
         <div class="header-row">
           <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
@@ -1876,127 +1873,187 @@
           <!-- Integrated Search Bar (Folders + Photos + OCR) -->
           <div style="display:flex; flex-direction:column; gap:8px;">
             <div style="position:relative;">
-              <input id="search-input" type="text" value="${state.searchQuery}" oninput="onSearchInput(this.value)"
+              <input id="search-input" type="text" value="${esc(state.searchQuery)}" oninput="onSearchInput(this.value)"
                 placeholder="${t('search_placeholder')}"
-                style="width:100%; padding:10.5px ${q ? '34px' : '12px'} 10.5px 36px; border-radius:14px; font-size:13px; border:1px solid ${c.border}; background:${c.surface}; color:${c.text}; outline:none;" />
+                style="width:100%; padding:10.5px 34px 10.5px 36px; border-radius:14px; font-size:13px; border:1px solid ${c.border}; background:${c.surface}; color:${c.text}; outline:none;" />
               <svg width="15" height="15" style="position:absolute; left:12px; top:12px; color:${c.muted};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              ${q ? `<button onclick="setSearchWord('')" aria-label="Clear" style="position:absolute; right:9px; top:9px; width:22px; height:22px; border-radius:999px; background:${c.surface2}; color:${c.muted}; font-size:11px; display:flex; align-items:center; justify-content:center;">✕</button>` : ''}
+              <button id="search-clear" onclick="setSearchWord('')" aria-label="Clear" style="position:absolute; right:9px; top:9px; width:22px; height:22px; border-radius:999px; background:${c.surface2}; color:${c.muted}; font-size:11px; display:${state.searchQuery ? 'flex' : 'none'}; align-items:center; justify-content:center;">✕</button>
             </div>
 
-            <div class="no-scrollbar" style="display:flex; gap:6px; align-items:center; font-size:11.5px; overflow-x:auto;">
-              <span style="color:${c.muted}; flex-shrink:0;">${state.lang === 'zh' ? '試搜：' : 'Try:'}</span>
-              ${['明德', 'Planmeca', '280cm', 'TW884920', '220V'].map(w => `
-                <button onclick="setSearchWord('${w}')" class="pill-btn" style="background:${state.searchQuery===w?c.accentBg:c.surface}; border-color:${state.searchQuery===w?'transparent':c.border}; color:${state.searchQuery===w?c.accentText:c.text}; padding:3.5px 10px; font-size:11.5px;">${w}</button>
-              `).join('')}
+            <div id="search-chips" class="no-scrollbar" style="display:flex; gap:6px; align-items:center; font-size:11.5px; overflow-x:auto;">
+              ${renderSearchChips()}
             </div>
           </div>
 
-          ${q ? `
-            <!-- Search Results: Folders + Photos / OCR -->
-            <div style="display:flex; flex-direction:column; gap:12px;">
-              ${folderHits.length > 0 ? `
-                <div>
-                  <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; margin-bottom:6px; letter-spacing:0.05em;">資料夾 · ${folderHits.length}</div>
-                  <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:16px; overflow:hidden;">
-                    ${folderHits.map((f, idx) => folderListRow(f, idx)).join('')}
-                  </div>
-                </div>
-              ` : ''}
+          <div id="search-results" style="display:flex; flex-direction:column; gap:14px;">${renderSearchResults()}</div>
+        </div>
+      `;
+    }
 
-              <div style="display:flex; flex-direction:column; gap:8px;">
-                <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.05em;">照片與影像文字 · ${photoHits.length}</div>
-                ${photoHits.length === 0 && folderHits.length === 0 ? `
-                  <div style="padding:20px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px; text-align:center;">
-                    ${!state.isPro ? '此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。' : '找不到符合的資料夾或照片（已上鎖資料夾內容不會出現於搜尋）'}
-                    ${!state.isPro ? `<div style="margin-top:10px;"><button onclick="openPaywall()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">升級 Pro</button></div>` : ''}
-                  </div>
-                ` : photoHits.map(p => {
-                  const isOcrHit = p.ocrText.toLowerCase().includes(q);
-                  return `
-                    <div onclick="openPhotoDetail('${p.id}')" style="padding:9px 10px; border-radius:15px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:center; gap:11px; cursor:pointer;">
-                      <div style="width:50px; height:50px; border-radius:11px; overflow:hidden; flex-shrink:0;">${renderArtSVG(p.art)}</div>
-                      <div style="min-width:0; flex:1;">
-                        <div class="truncate" style="font-size:13px; font-weight:600;">${state.lang === 'zh' ? p.title : p.titleEn}</div>
-                        <div class="truncate" style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${p.memo || p.locationName}</div>
-                        ${isOcrHit ? `<span style="display:inline-block; margin-top:4px; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:600; background:${c.accentSoft}; color:${c.accentSoftText};">影像文字 · ${p.ocrText.slice(0,22)}</span>` : ''}
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
+    function renderSearchChips() {
+      const c = ph();
+      return `
+          <span style="color:${c.muted}; flex-shrink:0;">${state.lang === 'zh' ? '試搜：' : 'Try:'}</span>
+          ${['明德', 'Planmeca', '280cm', 'TW884920', '220V'].map(w => `
+            <button onclick="setSearchWord('${w}')" class="pill-btn" style="background:${state.searchQuery===w?c.accentBg:c.surface}; border-color:${state.searchQuery===w?'transparent':c.border}; color:${state.searchQuery===w?c.accentText:c.text}; padding:3.5px 10px; font-size:11.5px;">${w}</button>
+          `).join('')}
+      `;
+    }
+
+    function getBigVideo() {
+      return getVisiblePhotos().filter(p => p.type === 'video' && p.sizeMB >= 100).sort((a, b) => b.sizeMB - a.sizeMB)[0] || null;
+    }
+
+    function renderSearchResults() {
+      const c = ph();
+      const visible = getVisiblePhotos();
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const folderListRow = (f, idx) => {
+        const subFolders = folders.filter(sf => sf.parentId === f.id);
+        const ids = getFolderTreeIds(f.id);
+        const isLocked = f.locked && !state.unlockedFolders[f.id];
+        const count = photos.filter(p => ids.includes(p.folderId) && (isLocked || !isPhotoHiddenByLock(p))).length;
+        const cover = photos.find(p => p.id === f.coverId) || photos.find(p => ids.includes(p.folderId));
+        return `
+          <button onclick="openFolder('${f.id}')" style="width:100%; padding:10px 13px; display:flex; align-items:center; gap:11px; text-align:left; ${idx > 0 ? 'border-top:1px solid ' + c.border + ';' : ''}">
+            <div style="width:40px; height:40px; border-radius:9px; overflow:hidden; flex-shrink:0; background:${c.surface2}; display:flex; align-items:center; justify-content:center; border:1px solid ${c.border};">
+              ${isLocked
+                ? `<span style="font-size:15px;">🔒</span>`
+                : (cover ? renderArtSVG(cover.art) : `<span style="font-size:11px; color:${c.muted};">空</span>`)}
             </div>
-          ` : `
-            <!-- Style 06 Precision Single-Line Folder List (Unlimited folders without squashing Photo Wall!) -->
+            <div style="flex:1; min-width:0;">
+              <div class="truncate" style="font-size:13.5px; font-weight:600; color:${c.text};">${folderName(f)}</div>
+              ${subFolders.length > 0 ? `<div style="font-size:11px; color:${c.muted}; margin-top:1px;">${subFolders.length} ${state.lang === 'zh' ? '個子資料夾' : 'subfolders'}</div>` : ''}
+            </div>
+            ${f.locked ? `<span style="font-size:11.5px; color:${c.gold}; opacity:0.9;">🔒</span>` : ''}
+            <span class="mono" style="font-size:12.5px; color:${c.muted};">${count}</span>
+            <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
+          </button>
+        `;
+      };
+
+      if (q) {
+        const tagText = (id) => { const tg = allTags.find(x => x.id === id); return tg ? tg.zh + ' ' + tg.en : id; };
+        const matchesOcr = (p) => p.ocrText.toLowerCase().includes(q);
+        const folderHits = folders.filter(f => !isPhotoHiddenByLock({ folderId: f.id }) && (f.name + ' ' + f.nameEn).toLowerCase().includes(q));
+        const photoHits = visible.filter(p => {
+          const basicMatch = [p.title, p.titleEn, p.memo, ...p.tags.map(tagText), p.locationName].join(' ').toLowerCase().includes(q);
+          return basicMatch || (state.isPro && matchesOcr(p));
+        });
+        const needsProForOcr = !state.isPro && photoHits.length === 0 && visible.some(matchesOcr);
+
+        return `
+        <!-- Search Results: Folders + Photos / OCR -->
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          ${folderHits.length > 0 ? `
             <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; padding:0 2px;">
-                <span class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.06em;">${t('folders')} · ${rootFolders.length}</span>
-              </div>
+              <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; margin-bottom:6px; letter-spacing:0.05em;">資料夾 · ${folderHits.length}</div>
               <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:16px; overflow:hidden;">
-                ${rootFolders.map((f, idx) => folderListRow(f, idx)).join('')}
+                ${folderHits.map((f, idx) => folderListRow(f, idx)).join('')}
               </div>
             </div>
+          ` : ''}
 
-            <!-- Quick Views -->
-            <div class="grid-2">
-              <button onclick="quickFilter('uncategorized')" style="padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; justify-content:space-between;">
-                <div>
-                  <div style="font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px;">
-                    <span style="width:7px; height:7px; border-radius:999px; background:#B5785A;"></span>
-                    <span>未分類</span>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.05em;">照片與影像文字 · ${photoHits.length}</div>
+            ${photoHits.length === 0 && folderHits.length === 0 ? `
+              <div style="padding:20px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px; text-align:center;">
+                ${needsProForOcr ? '此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。' : '找不到符合的資料夾或照片（已上鎖資料夾內容不會出現於搜尋）'}
+                ${needsProForOcr ? `<div style="margin-top:10px;"><button onclick="openPaywall()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">升級 Pro</button></div>` : ''}
+              </div>
+            ` : photoHits.map(p => {
+              const isOcrHit = state.isPro && matchesOcr(p);
+              return `
+                <div onclick="openPhotoDetail('${p.id}')" style="padding:9px 10px; border-radius:15px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:center; gap:11px; cursor:pointer;">
+                  <div style="width:50px; height:50px; border-radius:11px; overflow:hidden; flex-shrink:0;">${renderArtSVG(p.art)}</div>
+                  <div style="min-width:0; flex:1;">
+                    <div class="truncate" style="font-size:13px; font-weight:600;">${state.lang === 'zh' ? p.title : p.titleEn}</div>
+                    <div class="truncate" style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${esc(p.memo || p.locationName)}</div>
+                    ${isOcrHit ? `<span style="display:inline-block; margin-top:4px; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:600; background:${c.accentSoft}; color:${c.accentSoftText};">影像文字 · ${p.ocrText.slice(0,22)}</span>` : ''}
                   </div>
-                  <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => !p.folderId).length} 張</div>
                 </div>
-                <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
-              </button>
-              <button onclick="quickFilter('video')" style="padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; justify-content:space-between;">
-                <div>
-                  <div style="font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px;">
-                    <span style="width:7px; height:7px; border-radius:999px; background:#8B6B8A;"></span>
-                    <span>影片</span>
-                  </div>
-                  <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => p.type === 'video').length} 支</div>
-                </div>
-                <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
-              </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+        `;
+      }
+
+      const rootFolders = folders.filter(f => !f.parentId);
+      const bigVideo = getBigVideo();
+      return `
+        <!-- Style 06 Precision Single-Line Folder List (Unlimited folders without squashing Photo Wall!) -->
+        <div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; padding:0 2px;">
+            <span class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.06em;">${t('folders')} · ${rootFolders.length}</span>
+          </div>
+          <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:16px; overflow:hidden;">
+            ${rootFolders.map((f, idx) => folderListRow(f, idx)).join('')}
+          </div>
+        </div>
+
+        <!-- Quick Views -->
+        <div class="grid-2">
+          <button onclick="quickFilter('uncategorized')" style="padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <div style="font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px;">
+                <span style="width:7px; height:7px; border-radius:999px; background:#B5785A;"></span>
+                <span>未分類</span>
+              </div>
+              <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => !p.folderId).length} 張</div>
             </div>
-
-            <!-- Smart Storage Cleanup -->
-            <div style="border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; padding:14px; display:flex; flex-direction:column; gap:10px;">
-              <div style="display:flex; align-items:center; justify-content:space-between;">
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <span style="font-size:13.5px; font-weight:700;">${t('smart_clean')}</span>
-                  <span class="pro-tag">PRO</span>
-                </div>
-                <span style="font-size:11px; color:${c.muted};">App 內工作相簿</span>
+            <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
+          </button>
+          <button onclick="quickFilter('video')" style="padding:13px 14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left; display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <div style="font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px;">
+                <span style="width:7px; height:7px; border-radius:999px; background:#8B6B8A;"></span>
+                <span>影片</span>
               </div>
-
-              <div style="padding:11px 12px; border-radius:13px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                <div>
-                  <div style="font-size:12.5px; font-weight:600;">${state.dupCleaned ? '相似照片已整理完成 ✓' : '相似照片（3 張）'}</div>
-                  <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${state.dupCleaned ? '已釋放 6.8 MB 空間' : '檢視並選擇保留項目'}</div>
-                </div>
-                ${!state.dupCleaned ? `<button onclick="openDupCleanupPreview()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">檢視</button>` : ''}
-              </div>
-
-              <div style="padding:11px 12px; border-radius:13px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                <div>
-                  <div style="font-size:12.5px; font-weight:600;">${state.bigVideoCleaned ? '大型影片已處理 ✓' : '大型影片（412 MB）'}</div>
-                  <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${state.bigVideoCleaned ? '已移至最近刪除' : '檢視並決定是否保留'}</div>
-                </div>
-                ${!state.bigVideoCleaned ? `<button onclick="openBigVideoPreview()" class="pill-btn" style="background:${c.surface}; border-color:${c.border}; color:${c.text}; font-weight:600;">檢視</button>` : ''}
-              </div>
+              <div class="mono" style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => p.type === 'video').length} 支</div>
             </div>
-          `}
+            <span style="color:${c.muted}; opacity:0.55; font-size:16px;">›</span>
+          </button>
+        </div>
+
+        <!-- Smart Storage Cleanup -->
+        <div style="border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; padding:14px; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:13.5px; font-weight:700;">${t('smart_clean')}</span>
+              <span class="pro-tag">PRO</span>
+            </div>
+            <span style="font-size:11px; color:${c.muted};">App 內工作相簿</span>
+          </div>
+
+          <div style="padding:11px 12px; border-radius:13px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div>
+              <div style="font-size:12.5px; font-weight:600;">${state.dupCleaned ? '相似照片已整理完成 ✓' : '相似照片（3 張）'}</div>
+              <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${state.dupCleaned ? `已釋放 ${state.dupFreedMB.toFixed(1)} MB 空間` : '檢視並選擇保留項目'}</div>
+            </div>
+            ${!state.dupCleaned ? `<button onclick="openDupCleanupPreview()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">檢視</button>` : ''}
+          </div>
+
+          <div style="padding:11px 12px; border-radius:13px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div>
+              <div style="font-size:12.5px; font-weight:600;">${bigVideo ? `大型影片（${Math.round(bigVideo.sizeMB)} MB）` : (state.bigVideoCleaned ? '大型影片已處理 ✓' : '沒有大型影片')}</div>
+              <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${bigVideo ? '檢視並決定是否保留' : (state.bigVideoCleaned ? '已移至最近刪除' : '目前沒有需要處理的項目')}</div>
+            </div>
+            ${bigVideo ? `<button onclick="openBigVideoPreview()" class="pill-btn" style="background:${c.surface}; border-color:${c.border}; color:${c.text}; font-weight:600;">檢視</button>` : ''}
+          </div>
         </div>
       `;
     }
     function onSearchInput(v) {
-      state.searchQuery = v; render();
-      const inp = document.getElementById('search-input');
-      if (inp) { inp.focus(); inp.setSelectionRange(v.length, v.length); }
+      // Do not re-render the <input> itself: replacing it breaks IME composition (注音 / 拼音)
+      state.searchQuery = v;
+      document.getElementById('search-clear').style.display = v ? 'flex' : 'none';
+      document.getElementById('search-chips').innerHTML = renderSearchChips();
+      document.getElementById('search-results').innerHTML = renderSearchResults();
     }
     function setSearchWord(w) { state.searchQuery = w; render(); }
-    function quickFilter(f) { state.mediaFilter = f; state.tab = 'library'; state.activeFolderId = null; render(); }
+    function quickFilter(f) { state.mediaFilter = f; state.selectedTags = []; state.tab = 'library'; state.activeFolderId = null; render(); }
 
     // ====== 5. SETTINGS ======
     function renderSettings() {
@@ -2520,8 +2577,8 @@
     }
 
     function bulkDeleteSelected() {
-      photos = photos.filter(p => !state.selectedPhotoIds.includes(p.id));
-      state.selectedPhotoIds = []; state.selectMode = false; render();
+      removePhotos(state.selectedPhotoIds);
+      state.selectMode = false; render();
     }
 
     // ====== Modals ======
@@ -2534,6 +2591,8 @@
       const layer = document.getElementById('modal-layer');
       layer.classList.add('hidden');
       layer.innerHTML = '';
+      state.shareIds = null;
+      render(); // edits made inside a modal (star, folder, tags, memo…) must show on the screen below
     }
 
     function openNewFolderModal(fromCamera = false) {
@@ -2598,7 +2657,7 @@
       const items = photos.filter(p => state.tempPhotoIds.includes(p.id));
       openModal(`
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
-          <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
+          <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="display:flex; align-items:center; justify-content:space-between;">
               <span style="font-size:15px; font-weight:700;">移除暫存照片</span>
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
@@ -2657,13 +2716,15 @@
       openDupCleanupPreview();
     }
     function confirmDupDelete() {
-      state.dupCleaned = true; closeModal(); showToast('已釋放 6.8 MB'); render();
+      state.dupFreedMB = state.dupGroup.filter(d => d.checkedDelete).reduce((sum, d) => sum + d.sizeMB, 0);
+      state.dupCleaned = true; closeModal(); showToast(`已釋放 ${state.dupFreedMB.toFixed(1)} MB`);
     }
 
     function openBigVideoPreview() {
       if (!state.isPro) { openPaywall(); return; }
       const c = ph();
-      const vid = photos.find(p => p.type === 'video') || photos[0];
+      const vid = getBigVideo();
+      if (!vid) return;
       openModal(`
         <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
@@ -2676,28 +2737,35 @@
               <div style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
                 <div style="font-size:14px; font-weight:700;">${vid.title}</div>
                 <div style="color:${c.muted};">${vid.date} · ${vid.duration || '0:42'}</div>
-                <div style="font-weight:600; color:#EF4444;">412 MB</div>
+                <div style="font-weight:600; color:#EF4444;">${Math.round(vid.sizeMB)} MB</div>
               </div>
             </div>
             <div style="display:flex; gap:8px;">
               <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:14px; background:${c.surface2}; font-size:13px; font-weight:500;">保留</button>
-              <button onclick="state.bigVideoCleaned=true; closeModal(); showToast('已移至最近刪除'); render();" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">移至最近刪除</button>
+              <button onclick="removePhotos(['${vid.id}']); state.bigVideoCleaned=true; closeModal(); showToast('已移至最近刪除');" style="flex:1; padding:12px; border-radius:14px; background:#EF4444; color:#fff; font-size:13px; font-weight:600;">移至最近刪除</button>
             </div>
           </div>
         </div>
       `);
     }
 
+    // Photos you can swipe through: same order as the grid, never those in locked folders
+    function getDetailPhotos(id, fromCamera) {
+      const list = (!fromCamera && state.tab === 'library') ? getFilteredPhotos() : getVisiblePhotos();
+      return list.some(x => x.id === id) ? list : getVisiblePhotos();
+    }
+
     function openPhotoDetail(id, fromCamera = false) {
-      const idx = photos.findIndex(x => x.id === id);
-      const p = photos[idx];
+      const p = photos.find(x => x.id === id);
       if (!p) return;
+      const siblings = getDetailPhotos(id, fromCamera);
+      const idx = siblings.findIndex(x => x.id === id);
       const hasBox = !!state.markupBoxes[id];
       const hasMosaic = !!state.markupMosaic[id];
-      const prevId = idx > 0 ? photos[idx - 1].id : null;
-      const nextId = idx < photos.length - 1 ? photos[idx + 1].id : null;
+      const prevId = idx > 0 ? siblings[idx - 1].id : null;
+      const nextId = idx !== -1 && idx < siblings.length - 1 ? siblings[idx + 1].id : null;
       const folderObj = folders.find(f => f.id === p.folderId);
-      const folderLabel = folderObj ? (state.lang === 'zh' ? folderObj.name : folderObj.nameEn) : t('uncategorized');
+      const folderLabel = folderObj ? folderName(folderObj) : t('uncategorized');
       const parts = p.date.split(' ');
       const dateStr = parts[0] ? parts[0].replace(/^2026\//, '').replace('/', '月') + '日' : p.date;
       const timeStr = parts[1] || '';
@@ -2746,15 +2814,17 @@
           </div>
 
           <!-- Native-style Mini Filmstrip Scrubber -->
-          <div class="no-scrollbar" style="padding:10px 16px 12px; display:flex; align-items:center; justify-content:center; gap:5px; overflow-x:auto;">
-            ${getVisiblePhotos().map(item => {
+          <div id="filmstrip" class="no-scrollbar" style="padding:10px 16px 12px; display:flex; overflow-x:auto; flex-shrink:0;">
+            <div style="display:flex; align-items:center; gap:5px; margin:0 auto;">
+            ${siblings.map(item => {
               const active = item.id === id;
               return `
-                <button onclick="openPhotoDetail('${item.id}', ${fromCamera})" style="width:${active ? '36px' : '24px'}; height:36px; border-radius:6px; overflow:hidden; flex-shrink:0; margin:${active ? '0 5px' : '0'}; border:${active ? '2px solid #fff' : '1px solid rgba(255,255,255,0.18)'}; opacity:${active ? 1 : 0.72}; transition:all .15s;">
+                <button ${active ? 'data-active' : ''} onclick="openPhotoDetail('${item.id}', ${fromCamera})" style="width:${active ? '36px' : '24px'}; height:36px; border-radius:6px; overflow:hidden; flex-shrink:0; margin:${active ? '0 5px' : '0'}; border:${active ? '2px solid #fff' : '1px solid rgba(255,255,255,0.18)'}; opacity:${active ? 1 : 0.72}; transition:all .15s;">
                   ${renderArtSVG(item.art)}
                 </button>
               `;
             }).join('')}
+            </div>
           </div>
 
           <!-- iOS 26 3-Island Liquid Glass Bottom Bar (Work-Tailored) -->
@@ -2784,6 +2854,9 @@
           </div>
         </div>
       `);
+      const strip = document.getElementById('filmstrip');
+      const cur = strip.querySelector('[data-active]');
+      if (cur) strip.scrollLeft += cur.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - cur.offsetWidth) / 2;
     }
 
     function openQuickFolderPicker(id, fromCam = false) {
@@ -2791,7 +2864,7 @@
       const c = ph();
       openModal(`
         <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
-          <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:10px; font-size:13px;">
+          <div onclick="event.stopPropagation()" class="sheet-scroll" style="width:100%; border-radius:26px 26px 0 0; padding:18px 20px 32px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:10px; font-size:13px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:15px; font-weight:700;">移至資料夾</span>
               <button onclick="openPhotoDetail('${id}', ${fromCam})" style="color:${c.muted};">✕</button>
@@ -2801,7 +2874,7 @@
             </button>
             ${folders.map(f => `
               <button onclick="assignPhotoFolder('${id}', '${f.id}', ${fromCam})" style="width:100%; padding:12px 14px; border-radius:14px; background:${c.surface2}; display:flex; justify-content:space-between; font-weight:${p.folderId===f.id?600:400};">
-                <span>${f.parentId ? '↳ ' : '📁 '}${state.lang==='zh'?f.name:f.nameEn}</span><span>${p.folderId===f.id ? '✓' : ''}</span>
+                <span>${f.parentId ? '↳ ' : '📁 '}${folderName(f)}</span><span>${p.folderId===f.id ? '✓' : ''}</span>
               </button>
             `).join('')}
           </div>
@@ -2814,7 +2887,7 @@
       openPhotoDetail(id, fromCam);
     }
     function toggleStar(id, fromCam) { const p = photos.find(x => x.id === id); if (p) p.starred = !p.starred; openPhotoDetail(id, fromCam); }
-    function deleteSinglePhoto(id) { photos = photos.filter(x => x.id !== id); closeModal(); render(); }
+    function deleteSinglePhoto(id) { removePhotos([id]); closeModal(); }
 
     function openPhotoMoreMenu(id, fromCam = false) {
       const c = ph();
@@ -2837,17 +2910,27 @@
       `);
     }
 
-    function openMarkupEditor(id, fromCam = false) {
+    function toggleMarkupDraft(key, id, fromCam) {
+      state.markupDraft[key] = !state.markupDraft[key];
+      openMarkupEditor(id, fromCam, true);
+    }
+    function saveMarkup(id, fromCam) {
+      state.markupBoxes[id] = state.markupDraft.box;
+      state.markupMosaic[id] = state.markupDraft.mosaic;
+      openPhotoDetail(id, fromCam);
+    }
+    function openMarkupEditor(id, fromCam = false, keepDraft = false) {
       if (!state.isPro) { closeModal(); openPaywall(); return; }
       const p = photos.find(x => x.id === id);
-      const hasBox = !!state.markupBoxes[id];
-      const hasMosaic = !!state.markupMosaic[id];
+      if (!keepDraft) state.markupDraft = { box: !!state.markupBoxes[id], mosaic: !!state.markupMosaic[id] };
+      const hasBox = state.markupDraft.box;
+      const hasMosaic = state.markupDraft.mosaic;
       openModal(`
         <div style="flex:1; display:flex; flex-direction:column; background:#0c0c0e; color:#fff;">
           <div style="padding:48px 16px 12px; display:flex; align-items:center; justify-content:space-between; font-size:13px;">
             <button onclick="openPhotoDetail('${id}', ${fromCam})" style="opacity:0.75;">取消</button>
             <span style="font-weight:600;">標示與馬賽克</span>
-            <button onclick="openPhotoDetail('${id}', ${fromCam})" style="font-weight:600; color:#FCD34D;">完成</button>
+            <button onclick="saveMarkup('${id}', ${fromCam})" style="font-weight:600; color:#FCD34D;">完成</button>
           </div>
           <div style="flex:1; padding:0 16px; display:flex; align-items:center; justify-content:center;">
             <div class="square" style="width:100%; border-radius:16px;">
@@ -2857,8 +2940,8 @@
             </div>
           </div>
           <div style="padding:14px 20px 34px; display:flex; justify-content:center; gap:12px; font-size:13px;">
-            <button onclick="state.markupBoxes['${id}']=!state.markupBoxes['${id}']; openMarkupEditor('${id}', ${fromCam});" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasBox ? '#EF4444' : 'rgba(255,255,255,0.14)'}; color:#fff;">紅框標示</button>
-            <button onclick="state.markupMosaic['${id}']=!state.markupMosaic['${id}']; openMarkupEditor('${id}', ${fromCam});" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasMosaic ? '#FBBF24' : 'rgba(255,255,255,0.14)'}; color:${hasMosaic ? '#000' : '#fff'};">馬賽克</button>
+            <button onclick="toggleMarkupDraft('box', '${id}', ${fromCam})" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasBox ? '#EF4444' : 'rgba(255,255,255,0.14)'}; color:#fff;">紅框標示</button>
+            <button onclick="toggleMarkupDraft('mosaic', '${id}', ${fromCam})" style="padding:10px 18px; border-radius:14px; font-weight:500; background:${hasMosaic ? '#FBBF24' : 'rgba(255,255,255,0.14)'}; color:${hasMosaic ? '#000' : '#fff'};">馬賽克</button>
           </div>
         </div>
       `);
@@ -2877,7 +2960,7 @@
             </div>
             <div>
               <div style="font-weight:600; color:${c.muted}; margin-bottom:5px;">備註</div>
-              <textarea onchange="updateMemo('${id}', this.value)" rows="2" placeholder="輸入備註…" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:12.5px; outline:none;">${p.memo}</textarea>
+              <textarea oninput="updateMemo('${id}', this.value)" rows="2" placeholder="輸入備註…" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:12.5px; outline:none;">${esc(p.memo)}</textarea>
             </div>
             <div>
               <div style="font-weight:600; color:${c.muted}; margin-bottom:6px;">標籤</div>
@@ -2905,10 +2988,11 @@
       openPhotoInfoSheet(id, fromCam);
     }
 
+    const getShareIds = () => state.shareIds || state.selectedPhotoIds;
     function openShareSheet() {
       const c = ph();
       const dark = state.theme === 'dark';
-      const selected = state.selectedPhotoIds.map(id => photos.find(x => x.id === id)).filter(Boolean);
+      const selected = getShareIds().map(id => photos.find(x => x.id === id)).filter(Boolean);
       const count = selected.length;
       const first = selected[0] || photos[0];
       const second = selected[1];
@@ -2984,9 +3068,9 @@
         </div>
       `);
     }
-    function openSingleShare(id) { state.selectedPhotoIds = [id]; openShareSheet(); }
+    function openSingleShare(id) { state.shareIds = [id]; openShareSheet(); }
     function tempBridgeSelected() {
-      state.selectedPhotoIds.forEach(id => { if (!state.tempPhotoIds.includes(id)) state.tempPhotoIds.push(id); });
+      getShareIds().forEach(id => { if (!state.tempPhotoIds.includes(id)) state.tempPhotoIds.push(id); });
       closeModal(); showToast('已暫存至系統「照片」'); render();
     }
     function finishShare(ch) {
@@ -3160,13 +3244,14 @@
     function demoPinchZoom() {
       state.tab = 'library'; state.activeFolderId = null;
       state.selectedTags = []; state.mediaFilter = 'all';
-      state.selectMode = false;
+      state.selectMode = false; state.selectedPhotoIds = [];
       closeModal(); render();
       cycleGridCols();
     }
     function demoMultiTag() {
       state.tab = 'library'; state.activeFolderId = null;
       state.selectedTags = ['場勘', 'CBCT']; state.tagMode = 'AND';
+      state.mediaFilter = 'all'; state.selectMode = false; state.selectedPhotoIds = [];
       closeModal(); render();
     }
     function demoMap() { state.isPro = true; state.tab = 'map'; closeModal(); render(); }
