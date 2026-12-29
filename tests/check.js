@@ -92,7 +92,7 @@ const results = [];
     const n = await p.locator('.photo-tile').count(); return { ok: n === 28, info: `tiles=${n} expected 28` };
   });
   T('single share leaves no phantom selection', async p => {
-    await p.tap(tile('p1')); await p.tap('#modal-layer [aria-label="Share"]'); await p.locator('#modal-layer button', { hasText: 'AirDrop' }).tap();
+    await p.tap(tile('p1')); await p.tap('#modal-layer [aria-label="Share"]'); await p.locator('#modal-layer button', { hasText: 'AirDrop' }).tap(); await p.tap('#modal-layer [aria-label="Back"]');
     await p.evaluate(() => render()); const n = await p.locator('.photo-tile.is-selected').count();
     await p.locator('.header-row .pill-btn').tap(); const m = await p.evaluate(() => state.selectedPhotoIds.length); return { ok: n === 0 && m === 0, info: `rings=${n}, preselected on 選取=${m}` };
   });
@@ -310,7 +310,7 @@ const results = [];
       const look = (name, want) => { const b = strip.getBoundingClientRect(), s = getComputedStyle(strip); if (document.elementFromPoint(195, 2) !== strip || s.position !== 'fixed' || b.width < innerWidth || b.top !== 0 || b.height !== 47 || s.backgroundColor !== want) bad.push(`${name}: ${s.position} ${b.width}x${b.height} ${s.backgroundColor}, want ${want}`); };
       for (const th of ['light', 'dark']) { setThemePref(th); const bg = rgb(ph().bg);
         for (const x of ['library', 'folders', 'map', 'settings', 'deleted']) { switchTab(x); look(th + ' ' + x, bg); }
-        switchTab('camera'); look('camera', 'rgb(0, 0, 0)'); switchTab('library'); openPhotoDetail('p1'); look('viewer', 'rgb(0, 0, 0)'); openPaywall(); look('paywall', bg);
+        switchTab('camera'); look('camera', 'rgb(0, 0, 0)'); switchTab('library'); openPhotoDetail('p1'); look('viewer', 'rgb(0, 0, 0)'); openQuickFolderPicker('p1'); look('sheet on photo', 'rgb(0, 0, 0)'); openPaywall(); look('paywall', bg); closeModal();
         openQuickFolderPicker('p1'); look('sheet', `rgb(${bg.match(/\d+/g).map(v => Math.round(v * 0.45)).join(', ')})`); closeModal(); look('closed', bg); }
       return bad; });
     return { ok: !r.length, info: r.slice(0, 3).join(' | ') || 'ok' };
@@ -382,11 +382,76 @@ const results = [];
     await p.evaluate(() => demoSwipeSelect()); const a = await p.locator('.photo-tile').nth(0).boundingBox(), z = await p.locator('.photo-tile').nth(2).boundingBox();
     await p.mouse.move(a.x + 20, a.y + 20); await p.mouse.down(); await p.mouse.move(z.x + 20, z.y + 20, { steps: 6 }); await p.mouse.up(); const n = await p.evaluate(() => state.selectedPhotoIds.length); return { ok: n === 3, info: 'selected=' + n };
   }, { hasTouch: false, isMobile: false, viewport: { width: 1200, height: 950 } });
+  // Fingers on the screen: points are [x, y] pairs, one message per frame like a real touch screen
+  const touch = async p => { const cdp = await p.context().newCDPSession(p); return async (type, ...pts) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }); await p.waitForTimeout(16); }; };
+  const drag = async (p, from, to, { steps = 8, lift = true, hold = 0 } = {}) => { const send = await touch(p); await send('touchStart', from); for (let i = 1; i <= steps; i++) await send('touchMove', [from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]); if (hold) await p.waitForTimeout(hold); if (lift) { await send('touchEnd'); await p.waitForTimeout(420); } return send; };
+  const pinch = async (p, y, dists, hold = 120) => { const send = await touch(p), at = d => [[195 - d, y], [195 + d, y]]; await send('touchStart', ...at(dists[0])); for (const d of dists.slice(1)) await send('touchMove', ...at(d)); await p.waitForTimeout(hold); await send('touchEnd'); };
   T('pinch changes columns', async p => {
-    const g = await p.locator('#photo-grid').boundingBox(); const cdp = await p.context().newCDPSession(p); const y = Math.round(g.y + 60);
-    const pt = d => [{ x: 195 - d, y, id: 0 }, { x: 195 + d, y, id: 1 }];
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(40) }); for (const d of [45, 52, 58]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(d) });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); const n = await p.evaluate(() => state.gridCols); return { ok: n === 3, info: 'cols=' + n };
+    const cols = () => p.evaluate(() => state.gridCols); await pinch(p, 400, [40, 45, 52, 58]); const bigger = await cols(); await p.waitForTimeout(800);
+    await pinch(p, 400, [100, 90, 80, 74]); const back = await cols(); await p.waitForTimeout(800); await pinch(p, 400, [60, 61, 62]); const same = await cols(); await p.waitForTimeout(800);
+    const left = await p.evaluate(() => document.querySelectorAll('.grid-layer, .is-zooming').length); return { ok: bigger === 3 && back === 4 && same === 4 && left === 0, info: JSON.stringify({ bigger, back, same, left }) };
+  });
+  T('pinch is smooth: follows the fingers, no relayout on the way, no jump at the end', async p => {
+    await p.evaluate(() => { document.getElementById('screen-content').scrollTop = 90; });
+    const start = await p.evaluate(() => [...document.querySelectorAll('.photo-tile')].find(e => { const b = e.getBoundingClientRect(); return b.left < 180 && b.right > 180 && b.bottom + 3 > 430; }).dataset.photoId);
+    await p.evaluate(() => {
+      const stack = document.querySelector('.grid-stack'); window.__log = []; window.__cols = new Set();
+      const tick = () => {
+        const top = [...stack.children].sort((a, b) => b.style.opacity - a.style.opacity || (b.style.zIndex || 0) - (a.style.zIndex || 0))[0], r = top.firstElementChild?.getBoundingClientRect();
+        window.__cols.add(getComputedStyle(document.getElementById('photo-grid')).getPropertyValue('--grid-cols'));
+        if (r) window.__log.push({ w: r.width, y: r.top, clone: top.className === 'grid-layer' }); window.__raf = requestAnimationFrame(tick); }; tick(); });
+    const dists = Array.from({ length: 16 }, (_, i) => 60 + i * 1.6); const send = await touch(p); await send('touchStart', [195 - 60, 430], [195 + 60, 430]); for (const d of dists) await send('touchMove', [195 - d, 430], [195 + d, 430]);
+    const during = await p.evaluate(() => ({ cols: [...window.__cols].join(), widths: new Set(window.__log.map(x => Math.round(x.w * 2))).size }));
+    await p.waitForTimeout(120); await send('touchEnd'); await p.waitForTimeout(900);
+    const r = await p.evaluate(id => { cancelAnimationFrame(window.__raf); const steps = window.__log.map((x, i, a) => i && x.clone === a[i - 1].clone ? Math.abs(x.y - a[i - 1].y) : 0), f = document.querySelector(`[data-photo-id="${id}"]`).getBoundingClientRect(); const last = window.__log.map(x => x.clone).lastIndexOf(true);
+      return { endJump: +Math.max(...steps.slice(last - 4, last + 1)).toFixed(1), handover: +Math.abs(window.__log[last].y - document.querySelector('.photo-tile').getBoundingClientRect().top).toFixed(1), top: Math.round(f.top), bottom: Math.round(f.bottom), cols: state.gridCols }; }, start);
+    return { ok: during.cols === '4' && during.widths >= 10 && r.cols === 3 && r.endJump < 2.5 && r.handover < 1.5 && r.top <= 430 && r.bottom >= 430, info: JSON.stringify({ during, ...r }) };
+  });
+  T('swipe back: every page with a back button', async p => {
+    const at = () => p.evaluate(() => [state.tab, state.activeFolderId || state.mediaFilter, document.getElementById('modal-layer').classList.contains('hidden') ? '' : 'modal', document.querySelectorAll('.back-page, .back-dim').length || ''].filter(Boolean).join(':'));
+    const from = async (go, x = 6) => { await p.evaluate(go); await drag(p, [x, 420], [x + 260, 430]); return at(); };
+    const r = {
+      folder: await from(() => { switchTab('folders'); openFolder('f_xinyi'); }), subfolder: await from(() => { openFolder('f_daan'); openFolder('f_daan_sub1'); }), anywhere: await from(() => { switchTab('folders'); openFolder('f_xinyi'); }, 90),
+      settings: await from(() => switchTab('settings')), settingsFromFolder: await from(() => { openFolder('f_expo'); switchTab('settings'); }), filter: await from(() => { switchTab('folders'); quickFilter('video'); }),
+      deleted: await from(() => { switchTab('folders'); switchTab('deleted'); }), viewer: await from(() => { switchTab('library'); openPhotoDetail('p1'); }), camera: await from(() => switchTab('camera'))
+    };
+    const want = { folder: 'folders:all', subfolder: 'library:f_daan', anywhere: 'folders:all', settings: 'folders:all', settingsFromFolder: 'library:f_expo', filter: 'folders:all', deleted: 'folders:all', viewer: 'library:all', camera: 'library:all' };
+    const bad = Object.keys(want).filter(k => r[k] !== want[k]).map(k => `${k}: ${r[k]}, want ${want[k]}`); return { ok: !bad.length, info: bad.join(' | ') || 'ok' };
+  });
+  T('swipe back: a short, vertical or first-page swipe stays put', async p => {
+    const at = () => p.evaluate(() => `${state.tab}:${state.activeFolderId}:${document.getElementById('screen-content').scrollTop}:${document.querySelectorAll('.back-page').length}:${document.querySelectorAll('.photo-tile').length}:${document.getElementById('screen-content').style.transform}`);
+    await p.evaluate(() => { applyGridColsDOM(2); switchTab('folders'); openFolder('f_xinyi'); document.getElementById('screen-content').scrollTop = 120; }); const before = await at();
+    const send = await drag(p, [6, 420], [90, 424], { steps: 10, lift: false }); const half = await p.evaluate(() => ({ page: Math.round(document.querySelector('.back-page').getBoundingClientRect().left), under: document.getElementById('screen-content').innerText.includes('資料夾') }));
+    await p.waitForTimeout(150); await send('touchMove', [88, 424]); await send('touchEnd'); await p.waitForTimeout(450); const short = await at();
+    await drag(p, [200, 300], [215, 420]); const vertical = await p.evaluate(() => state.activeFolderId); await p.evaluate(() => switchTab('library')); await drag(p, [6, 420], [260, 420]); const root = await p.evaluate(() => state.tab + document.querySelectorAll('.back-page').length);
+    await p.evaluate(() => { switchTab('library'); openPhotoDetail('p1'); }); await drag(p, [6, 420], [60, 420], { hold: 150 }); const photo = await p.evaluate(() => document.querySelector('#modal-layer > [data-viewer]')?.dataset.viewer);
+    return { ok: short === before && half.page > 40 && half.under && vertical === 'f_xinyi' && root === 'library0' && photo === 'p1', info: JSON.stringify({ before, short, half, vertical, root, photo }) };
+  });
+  T('photo stays behind its sheets and after using them', async p => {
+    const viewer = () => p.evaluate(() => { const v = document.querySelector('#modal-layer > [data-viewer]'), r = v?.getBoundingClientRect(); return !!v && r.height === innerHeight && !document.getElementById('sheet-layer')?.contains(v); });
+    const sheet = () => p.locator('#sheet-layer').count(), bad = []; const b = text => p.locator('#sheet-layer button', { hasText: text });
+    const check = async (name, open, close) => { await open(); if (!await viewer() || !await sheet()) bad.push(name + ' hides the photo'); if (await p.evaluate(() => { const s = document.getElementById('sheet-layer'); return !s || [...document.querySelectorAll('[data-viewer] *')].some(e => +getComputedStyle(e).zIndex >= +getComputedStyle(s).zIndex); })) bad.push(name + ' has photo buttons on top'); await close(); if (!await viewer() || await sheet()) bad.push(name + ' does not return to the photo'); };
+    await p.tap(tile('p1')); const more = () => p.tap('#modal-layer [aria-label="More"]');
+    await check('more', more, () => b('取消').tap()); await check('more backdrop', more, () => p.touchscreen.tap(195, 120)); await check('export', more, () => b('匯出至系統').tap()); await check('stash', more, () => b('暫存至系統').tap());
+    await check('move', async () => { await more(); await b('移至資料夾').tap(); }, () => b('信義美學牙醫').tap()); await check('info', () => p.tap('#modal-layer [aria-label="Info"]'), () => p.touchscreen.tap(195, 60)); await check('delete', () => p.tap('#modal-layer [aria-label="Delete"]'), () => b('取消').tap());
+    await check('share', () => p.tap('#modal-layer [aria-label="Share"]'), () => b('AirDrop').tap()); await p.evaluate(() => { state.isPro = false; }); await check('paywall', async () => { await more(); await b('標示與馬賽克').tap(); }, () => b('✕').tap());
+    const s = await p.evaluate(() => ({ stash: state.tempPhotoIds.includes('p1'), folder: photos.find(x => x.id === 'p1').folderId, share: state.shareIds })); return { ok: !bad.length && s.stash && s.folder === 'f_xinyi' && s.share === null, info: bad.join(' | ') || JSON.stringify(s) };
+  });
+  T('new folder: choose where it goes', async p => {
+    const make = async (name, place) => { await p.fill('#new-folder-name', name); if (place) await p.locator('.place-row', { hasText: place }).tap(); await p.locator('#modal-layer button', { hasText: /^建立$/ }).tap(); return p.evaluate(n => folders.find(f => f.name === n)?.parentId, name); };
+    const picked = () => p.locator('.place-row:has(input:checked) .place-name').innerText();
+    await p.tap('#tab-folders'); await p.locator('.header-row button', { hasText: '新增' }).tap(); const top = await picked(), a = await make('A1'); await p.locator('.header-row button', { hasText: '新增' }).tap(); const b = await make('B1', '大安微笑牙醫'); const said = await p.locator('#toast-bar').innerText();
+    await p.evaluate(() => openFolder('f_xinyi')); await p.locator('button', { hasText: '新增子資料夾' }).tap(); const inside = await picked(), c = await make('C1');
+    await p.evaluate(() => openPhotoDetail('p1')); await p.tap('#modal-layer [aria-label="Move to Folder"]'); const order = (await p.locator('#sheet-layer .sheet-scroll').innerText()).replace(/\s+/g, ' ');
+    await p.locator('#sheet-layer button', { hasText: '新增資料夾' }).tap(); await p.locator('#sheet-layer button', { hasText: /^取消$/ }).tap(); await p.locator('#sheet-layer button', { hasText: '新增資料夾' }).tap(); const d = await make('D1', 'B1'); const moved = await p.evaluate(() => folders.find(f => f.id === photos.find(x => x.id === 'p1').folderId).name + (document.querySelector('#modal-layer > [data-viewer="p1"]') ? '' : ' (photo closed)'));
+    const r = { top, a, b: b === 'f_daan', said, inside, c, order: /大安微笑牙醫.*12 月場勘.*B1.*信義美學牙醫.*C1.*CBCT/.test(order), d: d && d !== 'f_daan', moved }; return { ok: top === '最上層' && a === null && r.b && said.includes('大安微笑牙醫') && inside === '信義美學牙醫' && c === 'f_xinyi' && r.order && r.d && moved === 'D1', info: JSON.stringify(r) };
+  });
+  T('new folder: free plan keeps subfolders for Pro', async p => {
+    await p.evaluate(() => { setTier(false); switchTab('folders'); openNewFolderModal(); }); await p.locator('.place-row', { hasText: '大安微笑牙醫' }).tap(); const s = await p.locator('#modal-layer').innerText(); return { ok: s.includes('拍檔 Pro'), info: s.slice(0, 30).replace(/\s+/g, ' ') };
+  });
+  T('app name: 拍檔 / Shotfile!', async p => {
+    const r = await p.evaluate(() => { const seen = [document.title, document.querySelector('meta[name="apple-mobile-web-app-title"]').content, document.querySelector('.h1-title').innerText]; setLang('en'); seen.push(document.querySelector('.h1-title').innerText); let old = document.documentElement.innerHTML.includes('PhotoFolio'); for (const go of [openPaywall, openOnboarding, () => { closeModal(); switchTab('settings'); }]) { go(); old ||= document.getElementById('phone-screen').innerText.toLowerCase().includes('photofolio'); } return { seen, old }; });
+    return { ok: !r.old && r.seen.join() === '拍檔 Shotfile! — 工作相簿互動試用版,拍檔,拍檔,Shotfile!', info: JSON.stringify(r) };
   });
   T('share from select mode', async p => {
     await p.evaluate(() => demoSwipeSelect()); await p.tap(tile('p1')); await p.tap(tile('p2')); await p.locator('#floating-select-bar button', { hasText: '分享' }).tap(); const s = await p.locator('#modal-layer').innerText(); return { ok: s.includes('已選取 2 張照片'), info: 'ok' };
