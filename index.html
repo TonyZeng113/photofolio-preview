@@ -291,6 +291,14 @@
       pointer-events: none;
     }
     .header-row > * { pointer-events: auto; }
+    /* The app name is plain text. Photos scrolling underneath fade out towards the top, so it stays readable */
+    .h1-title.app-logo { padding: 0 2px; font-size: 21px; overflow: visible; }
+    .header-row.has-logo::before {
+      content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: var(--app-bg);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.94) 55%, rgba(0,0,0,0.6) 80%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.94) 55%, rgba(0,0,0,0.6) 80%, transparent 100%);
+    }
     .glass-title-pill {
       display: inline-flex; align-items: center; gap: 7px;
       padding: 5px 12px 5px 10px;
@@ -2031,7 +2039,7 @@
 
       return `
         <!-- Transparent iPhone-style Pinned Header (No solid background strip!) -->
-        <div class="header-row">
+        <div class="header-row ${showBackBtn ? '' : 'has-logo'}">
           <div style="display:flex; align-items:center; gap:7px; min-width:0;">
             ${showBackBtn ? `
               <button onclick="${activeFolder ? 'goBackFolder()' : 'clearMediaFilter()'}" aria-label="Back" class="icon-btn glass-btn" style="background:${glassSurface}; border-color:${glassBorder};">
@@ -2040,11 +2048,7 @@
               <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
                 <h1 class="h1-title">${displayTitle}</h1>
               </div>
-            ` : `
-              <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
-                <h1 class="h1-title">${displayTitle}</h1>
-              </div>
-            `}
+            ` : `<h1 class="h1-title app-logo">${displayTitle}</h1>`}
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
             ${activeFolder && activeFolder.locked ? `
