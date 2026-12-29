@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shotfile Pro — 6 種精品付費頁版面提案</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: #E4E6EA;
+      color: #111113;
+      overflow-x: hidden;
+      transition: background .2s, color .2s;
+    }
+    body.dark-page { background: #07080A; color: #F4F5F7; }
+    button { font-family: inherit; cursor: pointer; border: none; background: transparent; color: inherit; padding: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+    .page { max-width: 1220px; margin: 0 auto; padding: 26px 18px 92px; }
+    .hero { max-width: 800px; margin-bottom: 20px; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #B5785A; margin-bottom: 8px; }
+    body.dark-page .eyebrow { color: #D49473; }
+    .hero h1 { font-size: clamp(22px, 4vw, 32px); font-weight: 800; letter-spacing: -0.03em; margin: 0 0 10px; line-height: 1.2; }
+    .hero p { font-size: 14px; color: #5B5D63; margin: 0; line-height: 1.65; }
+    body.dark-page .hero p { color: #9EA2AC; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 24px; padding: 13px 16px; border-radius: 18px;
+      background: #F7F7F8; border: 1px solid rgba(17,17,19,0.08);
+    }
+    body.dark-page .toolbar { background: #16181E; border-color: rgba(255,255,255,0.10); }
+    .seg { display: inline-flex; padding: 3px; border-radius: 11px; background: #DFE1E5; }
+    body.dark-page .seg { background: #262A34; }
+    .seg button { padding: 6px 13px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #5C5F66; transition: all .15s; }
+    body.dark-page .seg button { color: #9EA2AC; }
+    .seg button.active { background: #111113; color: #FFFFFF; }
+    body.dark-page .seg button.active { background: #F4F5F7; color: #111113; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(336px, 1fr)); gap: 22px; }
+    @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #F7F7F8; border: 1px solid rgba(17,17,19,0.08); border-radius: 24px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 10px 28px rgba(17,17,19,0.05); transition: transform .2s;
+    }
+    body.dark-page .card { background: #16181E; border-color: rgba(255,255,255,0.10); box-shadow: 0 14px 36px rgba(0,0,0,0.42); }
+    .card:hover { transform: translateY(-2px); }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .num { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #B5785A; }
+    body.dark-page .num { color: #D49473; }
+    .rec { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(181,120,90,0.14); color: #9A5D3E; }
+    body.dark-page .rec { background: rgba(212,148,115,0.18); color: #E8A988; }
+    .title { font-size: 16.5px; font-weight: 700; margin-top: 3px; letter-spacing: -0.02em; }
+    .en { font-size: 11.5px; color: #6E7075; }
+    body.dark-page .en { color: #9EA2AC; }
+    .desc { font-size: 12.5px; color: #5B5D63; line-height: 1.55; margin: 0; }
+    body.dark-page .desc { color: #9EA2AC; }
+
+    .fav-btn {
+      width: 34px; height: 34px; border-radius: 999px; border: 1px solid rgba(17,17,19,0.12);
+      display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;
+    }
+    body.dark-page .fav-btn { border-color: rgba(255,255,255,0.16); }
+    .fav-btn.liked { background: #B5785A; color: #fff; border-color: #B5785A; }
+
+    .phone-frame {
+      width: 100%; aspect-ratio: 9 / 18.2; max-height: 600px;
+      border-radius: 36px; padding: 7px; background: #1B1D22;
+      box-shadow: 0 20px 42px rgba(0,0,0,0.28), inset 0 0 0 1px rgba(255,255,255,0.12);
+      cursor: zoom-in; position: relative;
+    }
+    .phone-inner {
+      width: 100%; height: 100%; border-radius: 29px; overflow: hidden;
+      display: flex; flex-direction: column; position: relative;
+    }
+    .p-status {
+      height: 30px; padding: 7px 16px 0; display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px; font-weight: 700; flex-shrink: 0; z-index: 10;
+    }
+    .p-island { width: 62px; height: 17px; border-radius: 999px; background: #000; }
+    .p-home { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 92px; height: 3.5px; border-radius: 999px; opacity: 0.28; pointer-events: none; z-index: 20; }
+
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(7,8,10,0.84); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .lightbox.open { display: flex; }
+    .lb-panel { width: 100%; max-width: 390px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .lb-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; color: #fff; }
+    .lb-close { padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,0.16); color: #fff; }
+
+    .fav-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      padding: 10px 18px; border-radius: 999px; background: rgba(17,17,19,0.94); color: #F7F7F8;
+      border: 1px solid rgba(255,255,255,0.14); font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35); display: none; align-items: center; gap: 10px; z-index: 60;
+    }
+    .fav-bar.show { display: flex; }
+  </style>
+</head>
+<body class="dark-page">
+  <div class="page">
+    <div class="hero">
+      <div class="eyebrow">Shotfile Pro · Paywall Redesign · 6 Clean Proposals</div>
+      <h1>Shotfile Pro 付費頁 — 6 種極簡高質感提案</h1>
+      <p>
+        修正上一版「太多重複方塊、視覺打架」的問題。以下 6 款全部大幅減法，每款都只保留<strong>一個清楚的視覺主角</strong>＋<strong>俐落的方案選擇</strong>，把高級感與付費慾望拉到最高。點擊手機可放大看細節，按右上角 ☆ 告訴我您想套用哪一版！
+      </p>
+    </div>
+
+    <div class="toolbar">
+      <div style="font-size:12.5px; font-weight:600; opacity:0.85;">點選切換預覽主題（預設對照您截圖的深色模式）</div>
+      <div class="seg">
+        <button id="btn-dark" class="active" onclick="setMode('dark')">深鈦黑曜</button>
+        <button id="btn-light" onclick="setMode('light')">鈦銀淺色</button>
+      </div>
+    </div>
+
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <div id="lightbox" class="lightbox" onclick="closeLB()">
+    <div class="lb-panel" onclick="event.stopPropagation()">
+      <div class="lb-bar">
+        <div id="lb-title" style="font-size:15px; font-weight:700;"></div>
+        <button class="lb-close" onclick="closeLB()">關閉</button>
+      </div>
+      <div id="lb-phone" style="width:100%; max-width:348px;"></div>
+    </div>
+  </div>
+
+  <div id="fav-bar" class="fav-bar">
+    <span id="fav-text"></span>
+    <button onclick="clearFavs()" style="color:#E8A988; font-weight:700; font-size:12px;">清除</button>
+  </div>
+
+  <script>
+    let mode = 'dark';
+    const favs = new Set();
+
+    function T() {
+      if (mode === 'dark') {
+        return {
+          bg: '#07080A', surface: '#1A1D24', surface2: '#262A34', text: '#F4F5F7',
+          muted: '#9EA2AC', border: 'rgba(255,255,255,0.13)', copper: '#C98C6D',
+          copperBright: '#E4A07C', copperSoft: 'rgba(201,140,109,0.16)', ink: '#F4F5F7', inkText: '#111113'
+        };
+      }
+      return {
+        bg: '#EAEBED', surface: '#F7F7F8', surface2: '#DFE1E5', text: '#111113',
+        muted: '#6E7075', border: 'rgba(17,17,19,0.09)', copper: '#B5785A',
+        copperBright: '#B5785A', copperSoft: 'rgba(181,120,90,0.12)', ink: '#111113', inkText: '#FFFFFF'
+      };
+    }
+
+    const closeBtn = (t) => `<span style="width:24px; height:24px; border-radius:999px; background:${t.surface}; border:1px solid ${t.border}; display:inline-flex; align-items:center; justify-content:center; font-size:11px; color:${t.muted};">✕</span>`;
+
+    const ctaBtn = (t, label = '以 NT$490 永久解鎖') => `
+      <div style="width:100%; padding:11px; border-radius:13px; text-align:center; font-size:11.5px; font-weight:700; background:linear-gradient(135deg,#D29474,#A96B4D); color:#fff; box-shadow:0 6px 18px rgba(181,120,90,0.34);">${label}</div>
+      <div style="text-align:center; font-size:8.5px; color:${t.muted}; margin-top:5px;">恢復購買 · 隱私權政策</div>
+    `;
+
+    const sideBySidePlans = (t) => `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div style="padding:10px; border-radius:14px; background:${t.copperSoft}; border:1.8px solid ${t.copper}; position:relative;">
+          <span style="position:absolute; top:-8px; left:10px; padding:1.5px 6px; border-radius:999px; font-size:8px; font-weight:700; background:${t.copper}; color:#fff;">早鳥省 $200</span>
+          <div style="font-size:11px; font-weight:700; margin-top:2px;">終身買斷</div>
+          <div class="mono" style="font-size:16px; font-weight:800; color:${t.copperBright}; margin-top:4px;">NT$490</div>
+          <div class="mono" style="font-size:8.5px; color:${t.muted}; text-decoration:line-through;">原價 NT$690</div>
+        </div>
+        <div style="padding:10px; border-radius:14px; background:${t.surface}; border:1px solid ${t.border};">
+          <div style="font-size:11px; font-weight:700; margin-top:2px;">年度方案</div>
+          <div class="mono" style="font-size:15px; font-weight:700; margin-top:4px;">NT$290<span style="font-size:8.5px; font-weight:400; color:${t.muted};">/年</span></div>
+          <div style="font-size:8.5px; color:${t.muted}; margin-top:1px;">含 7 天免費試用</div>
+        </div>
+      </div>
+    `;
+
+    const proposals = [
+      {
+        id: '01',
+        rec: '★ 首推・最乾淨',
+        title: '單一焦點主圖輪播（Apple One 風格）',
+        en: 'Single Hero Visual Carousel + Side-by-Side Plans',
+        desc: '徹底拿掉重複的 6 個小方塊！畫面上半只放「1 張大焦點實境展示圖」（下方小圓點可左右滑切換 OCR／地圖／標示／清理），下半兩張方案左右並排，一眼乾淨俐落。',
+        render(t) {
+          return `
+            <div style="flex:1; padding:8px 14px 18px; display:flex; flex-direction:column; justify-content:space-between; background:${t.bg};">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="mono" style="font-size:9.5px; font-weight:700; color:${t.copperBright}; letter-spacing:0.1em;">SHOTFILE PRO</span>
+                ${closeBtn(t)}
+              </div>
+
+              <div style="text-align:center;">
+                <div style="font-size:19px; font-weight:800; letter-spacing:-0.03em;">三秒找到任何工作照</div>
+                <div style="font-size:10px; color:${t.muted}; margin-top:3px;">離線文字搜尋 · 地圖 · 標示 · 空間清理</div>
+              </div>
+
+              <!-- ONE big hero visual (no clutter!) -->
+              <div style="border-radius:18px; background:${t.surface}; border:1px solid ${t.border}; padding:12px; display:flex; flex-direction:column; gap:10px;">
+                <div style="height:126px; border-radius:12px; background:${mode==='dark'?'linear-gradient(145deg,#13161D,#222733)':'linear-gradient(145deg,#E2E5EC,#F4F5F8)'}; border:1px solid ${t.border}; position:relative; overflow:hidden; padding:10px; display:flex; flex-direction:column; justify-content:space-between;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; padding:5px 9px; border-radius:9px; background:${mode==='dark'?'rgba(14,16,20,0.88)':'rgba(255,255,255,0.92)'}; border:1px solid ${t.copper}; font-size:9.5px; font-weight:700;">
+                    <span>🔍 Planmeca</span>
+                    <span class="mono" style="color:${t.copperBright};">3 張符合</span>
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <div style="width:58px; height:58px; border-radius:10px; background:${mode==='dark'?'#2D3240':'#D6DAE2'}; position:relative; border:1px solid ${t.border}; flex-shrink:0;">
+                      <div style="position:absolute; inset:16px 8px 18px; border:1.8px solid ${t.copperBright}; border-radius:4px; background:rgba(201,140,109,0.22);"></div>
+                    </div>
+                    <div>
+                      <div style="font-size:11px; font-weight:700;">拍下銘牌就能直接搜</div>
+                      <div class="mono" style="font-size:9px; color:${t.muted}; margin-top:3px;">SN: TW884920 · 220V</div>
+                      <div style="font-size:9px; color:${t.copperBright}; margin-top:4px; font-weight:600;">100% 離線辨識，不上傳雲端</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:center; gap:5px;">
+                  <span style="width:16px; height:4px; border-radius:999px; background:${t.copper};"></span>
+                  <span style="width:4px; height:4px; border-radius:999px; background:${t.muted}; opacity:0.4;"></span>
+                  <span style="width:4px; height:4px; border-radius:999px; background:${t.muted}; opacity:0.4;"></span>
+                  <span style="width:4px; height:4px; border-radius:999px; background:${t.muted}; opacity:0.4;"></span>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${sideBySidePlans(t)}
+                ${ctaBtn(t)}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: '02',
+        rec: '最理性透明',
+        title: 'Free vs Pro 極簡對照表（Notion 風格）',
+        en: 'Clean Feature Comparison Matrix',
+        desc: '不做花俏視覺干擾，用一張超級清爽的「免費版 vs Pro」比較表，3 秒看懂多買了什麼（免費功能大方保留、Pro 專攻進階效率），理性客群轉化率極高。',
+        render(t) {
+          const rows = [
+            ['獨立工作相機・無限相片', '✓', '✓'],
+            ['第一層資料夾・Face ID 上鎖', '✓', '✓'],
+            ['多層子資料夾・自訂封面', '—', '✓'],
+            ['影像文字離線搜尋（OCR）', '—', '✓'],
+            ['拍攝地點地圖檢視', '—', '✓'],
+            ['標示馬賽克・智慧空間清理', '—', '✓']
+          ];
+          return `
+            <div style="flex:1; padding:8px 14px 18px; display:flex; flex-direction:column; justify-content:space-between; background:${t.bg};">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:15px; font-weight:800; letter-spacing:-0.02em;">Shotfile <span style="color:${t.copperBright};">Pro</span></span>
+                ${closeBtn(t)}
+              </div>
+
+              <div style="border-radius:16px; background:${t.surface}; border:1px solid ${t.border}; overflow:hidden;">
+                <div style="display:grid; grid-template-columns:1fr 38px 42px; padding:8px 11px; background:${t.surface2}; font-size:9px; font-weight:700; color:${t.muted};">
+                  <span>功能項目</span><span style="text-align:center;">免費</span><span style="text-align:center; color:${t.copperBright};">PRO</span>
+                </div>
+                ${rows.map(([name, f, p], i) => `
+                  <div style="display:grid; grid-template-columns:1fr 38px 42px; padding:8px 11px; border-top:1px solid ${t.border}; font-size:9.5px; align-items:center;">
+                    <span style="font-weight:${f==='—'?600:400}; color:${f==='—'?t.text:t.muted};">${name}</span>
+                    <span style="text-align:center; color:${t.muted};">${f}</span>
+                    <span style="text-align:center; font-weight:800; color:${f==='—'?t.copperBright:t.muted};">${p}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${sideBySidePlans(t)}
+                ${ctaBtn(t)}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: '03',
+        rec: '最精品高級',
+        title: '實體黑鈦會員卡（Apple Card 風格）',
+        en: 'Brushed Titanium Membership Card + 3 Key Benefits',
+        desc: '把 Shotfile Pro 做成一張拉絲黑鈦實體卡片視覺，下面只精選 3 條最打動人的無框賣點（不塞 6 個方塊），氣場跟精品手錶或 Apple Card 一樣高級。',
+        render(t) {
+          return `
+            <div style="flex:1; padding:8px 14px 18px; display:flex; flex-direction:column; justify-content:space-between; background:${t.bg};">
+              <div style="display:flex; justify-content:flex-end;">${closeBtn(t)}</div>
+
+              <!-- Brushed Titanium Physical Card -->
+              <div style="height:122px; border-radius:18px; padding:14px 16px; background:linear-gradient(135deg,#2E323D 0%,#15171C 58%,#2B221D 100%); border:1px solid rgba(255,255,255,0.18); box-shadow:0 16px 34px rgba(0,0,0,0.42); color:#F5F6F8; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:15px; font-weight:800; letter-spacing:-0.03em;">Shotfile <span style="color:#E4A07C;">Pro</span></span>
+                  <span class="mono" style="font-size:8.5px; padding:2px 7px; border-radius:999px; border:1px solid rgba(228,160,124,0.45); color:#E4A07C;">LIFETIME</span>
+                </div>
+                <div>
+                  <div style="font-size:12px; font-weight:600; opacity:0.92;">工作歸檔，生活留白。</div>
+                  <div class="mono" style="font-size:8.5px; opacity:0.55; margin-top:2px;">OFFLINE · ZERO ADS · UNLIMITED</div>
+                </div>
+              </div>
+
+              <!-- Only 3 crisp borderless highlights -->
+              <div style="display:flex; flex-direction:column; gap:10px; padding:2px 4px;">
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <span style="width:26px; height:26px; border-radius:8px; background:${t.copperSoft}; color:${t.copperBright}; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0;">🔍</span>
+                  <div><div style="font-size:11px; font-weight:700;">拍字秒搜 ＋ 地圖找案場</div><div style="font-size:9.5px; color:${t.muted};">型號銘牌與拍攝地點三秒定位</div></div>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <span style="width:26px; height:26px; border-radius:8px; background:rgba(92,125,153,0.18); color:#7EA3C2; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0;">✏️</span>
+                  <div><div style="font-size:11px; font-weight:700;">紅框標示 ＋ 隱私馬賽克</div><div style="font-size:9.5px; color:${t.muted};">現場直接標重點、遮個資，保留原圖</div></div>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <span style="width:26px; height:26px; border-radius:8px; background:rgba(95,116,100,0.18); color:#8BB194; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0;">✨</span>
+                  <div><div style="font-size:11px; font-weight:700;">多層資料夾 ＋ 智慧空間整理</div><div style="font-size:9.5px; color:${t.muted};">清理連拍相似照與大型影片、ZIP 匯出</div></div>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${sideBySidePlans(t)}
+                ${ctaBtn(t)}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: '04',
+        rec: '一屏零捲動',
+        title: '三合一實景拼貼 ＋ 無框精簡列',
+        en: 'Visual Collage Header + Borderless Perks',
+        desc: '把最吸睛的 3 個畫面（地圖針、OCR 搜字、紅框馬賽克）組合成一組重疊視覺卡片，下方完全不畫方框線、直接純文字配小色點，視覺輕盈度最高。',
+        render(t) {
+          return `
+            <div style="flex:1; padding:8px 14px 18px; display:flex; flex-direction:column; justify-content:space-between; background:${t.bg};">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:14px; font-weight:800;">Shotfile <span style="color:${t.copperBright};">Pro</span></span>
+                ${closeBtn(t)}
+              </div>
+
+              <!-- Overlapping 3-in-1 Visual Collage -->
+              <div style="height:112px; position:relative; display:flex; align-items:center; justify-content:center;">
+                <div style="position:absolute; left:6px; top:14px; width:108px; height:76px; border-radius:13px; background:${t.surface}; border:1px solid ${t.border}; transform:rotate(-6deg); padding:8px; box-shadow:0 8px 20px rgba(0,0,0,0.22);">
+                  <div style="font-size:8.5px; font-weight:700; color:#7EA3C2;">📍 台北地圖</div>
+                  <div style="margin-top:8px; height:36px; border-radius:7px; background:${t.surface2}; position:relative;">
+                    <span style="position:absolute; left:14px; top:10px; padding:1px 5px; border-radius:99px; font-size:7.5px; background:${t.copper}; color:#fff; font-weight:700;">大安 8</span>
+                  </div>
+                </div>
+                <div style="position:absolute; right:6px; top:14px; width:108px; height:76px; border-radius:13px; background:${t.surface}; border:1px solid ${t.border}; transform:rotate(6deg); padding:8px; box-shadow:0 8px 20px rgba(0,0,0,0.22);">
+                  <div style="font-size:8.5px; font-weight:700; color:#B38FB2;">✏️ 標示遮蔽</div>
+                  <div style="margin-top:8px; height:36px; border-radius:7px; background:${t.surface2}; border:1.5px solid #EF4444; display:flex; align-items:flex-end; padding:3px;">
+                    <span style="width:100%; height:9px; border-radius:3px; background:rgba(255,255,255,0.25);"></span>
+                  </div>
+                </div>
+                <div style="position:relative; z-index:4; width:126px; height:88px; border-radius:14px; background:${t.surface}; border:1.5px solid ${t.copper}; padding:9px; box-shadow:0 14px 30px rgba(0,0,0,0.34); display:flex; flex-direction:column; justify-content:space-between;">
+                  <div style="font-size:9px; font-weight:700; color:${t.copperBright};">🔍 OCR 秒搜</div>
+                  <div class="mono" style="padding:4px 6px; border-radius:6px; background:${t.surface2}; font-size:9px; font-weight:700;">Planmeca ✓</div>
+                  <div style="font-size:8px; color:${t.muted};">離線辨識銘牌與單據</div>
+                </div>
+              </div>
+
+              <!-- Borderless crisp checklist -->
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px 10px; padding:4px 4px; font-size:10px; font-weight:500;">
+                <div><span style="color:${t.copperBright};">●</span> 無限多層資料夾</div>
+                <div><span style="color:#7EA3C2;">●</span> 離線文字搜尋</div>
+                <div><span style="color:#8BB194;">●</span> 地圖依點找照</div>
+                <div><span style="color:#B38FB2;">●</span> 紅框與馬賽克</div>
+                <div><span style="color:${t.copperBright};">●</span> 相似照空間清理</div>
+                <div><span style="color:#7EA3C2;">●</span> 壓縮與 ZIP 封存</div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${sideBySidePlans(t)}
+                ${ctaBtn(t)}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: '05',
+        rec: '降低猶豫感',
+        title: '試用安心時間軸（Flighty / Blinkist 風格）',
+        en: 'Transparent Trial Timeline + Lifetime Upgrade',
+        desc: 'App Store 轉化率公認最穩的「安心時間軸」寫法：清楚列出今天解鎖、第 5 天提醒、隨時可取消，或直接早鳥 NT$490 一次買斷終身用，完全沒有被推銷的壓迫感。',
+        render(t) {
+          const steps = [
+            { dot: t.copper, t: '今天・立刻解鎖全功能', s: 'OCR 搜字、地圖、標示馬賽克、無限子資料夾與清理' },
+            { dot: '#7EA3C2', t: '第 5 天・到期前貼心提醒', s: '不偷偷扣款，不適合隨時一鍵取消' },
+            { dot: '#8BB194', t: '或直接 NT$490 終身買斷', s: '早鳥省 NT$200，一次付費永久使用免月費' }
+          ];
+          return `
+            <div style="flex:1; padding:8px 14px 18px; display:flex; flex-direction:column; justify-content:space-between; background:${t.bg};">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="mono" style="font-size:9px; font-weight:700; padding:3px 8px; border-radius:999px; background:${t.copperSoft}; color:${t.copperBright};">7 天免費試用 · 或終身買斷</span>
+                ${closeBtn(t)}
+              </div>
+
+              <div>
+                <div style="font-size:19px; font-weight:800; letter-spacing:-0.03em; line-height:1.2;">先試用再決定，<br>喜歡就一次買斷。</div>
+              </div>
+
+              <!-- Vertical Timeline -->
+              <div style="position:relative; padding-left:18px; display:flex; flex-direction:column; gap:14px;">
+                <div style="position:absolute; left:6px; top:8px; bottom:10px; width:2px; background:linear-gradient(to bottom,${t.copper},#7EA3C2,#8BB194); opacity:0.6;"></div>
+                ${steps.map(st => `
+                  <div style="position:relative;">
+                    <span style="position:absolute; left:-16px; top:3px; width:10px; height:10px; border-radius:999px; background:${st.dot}; box-shadow:0 0 0 3px ${t.bg};"></span>
+                    <div style="font-size:11px; font-weight:700;">${st.t}</div>
+                    <div style="font-size:9.5px; color:${t.muted}; margin-top:2px; line-height:1.4;">${st.s}</div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${sideBySidePlans(t)}
+                ${ctaBtn(t)}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: '06',
+        rec: '最雜誌電影感',
+        title: '滿版實境漸層封底（Leica / Darkroom 風格）',
+        en: 'Editorial Full-Bleed Visual Fade',
+        desc: '上半部直接做滿版低飽和實景與懸浮焦點框，向下自然漸層融入深黑底，底下只留精簡膠囊標籤與大按鈕——完全看不到任何雜亂框線，最有精品相機氣質。',
+        render(t) {
+          return `
+            <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; background:#090A0D; color:#F4F5F7; position:relative;">
+              <!-- Full-bleed editorial top visual -->
+              <div style="height:200px; position:relative; background:linear-gradient(160deg,#252A34 0%,#191C24 60%,#090A0D 100%); overflow:hidden; padding:8px 14px;">
+                <div style="display:flex; justify-content:flex-end; position:relative; z-index:4;">
+                  <span style="width:24px; height:24px; border-radius:999px; background:rgba(255,255,255,0.14); display:inline-flex; align-items:center; justify-content:center; font-size:11px;">✕</span>
+                </div>
+                <!-- Stylized Architectural Clinic & Red Focus Frame -->
+                <svg viewBox="0 0 260 150" style="position:absolute; inset:0; width:100%; height:100%; opacity:0.55;">
+                  <rect x="26" y="34" width="84" height="90" rx="8" fill="#323846"/>
+                  <rect x="124" y="22" width="110" height="104" rx="8" fill="#2A2F3B"/>
+                  <circle cx="178" cy="70" r="24" fill="#3E4556"/>
+                  <rect x="38" y="54" width="60" height="34" rx="5" fill="none" stroke="#E4A07C" stroke-width="2.2"/>
+                </svg>
+                <div style="position:absolute; left:14px; right:14px; bottom:10px; z-index:3;">
+                  <span class="mono" style="font-size:9px; font-weight:700; color:#E4A07C; letter-spacing:0.12em;">SHOTFILE PRO</span>
+                  <div style="font-size:21px; font-weight:800; letter-spacing:-0.03em; margin-top:2px;">為專業工作而生。</div>
+                </div>
+                <div style="position:absolute; inset:auto 0 0 0; height:84px; background:linear-gradient(to bottom,transparent,#090A0D);"></div>
+              </div>
+
+              <div style="padding:0 14px 18px; display:flex; flex-direction:column; gap:12px;">
+                <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                  ${['🔍 離線 OCR 搜字', '📍 地圖找案場', '✏️ 標示馬賽克', '📁 無限子資料夾', '✨ 智慧空間整理', '📦 ZIP 封存'].map(x => `
+                    <span style="padding:4.5px 9px; border-radius:999px; font-size:9.5px; font-weight:600; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); color:#E4E6EC;">${x}</span>
+                  `).join('')}
+                </div>
+
+                <!-- Compact stacked choice -->
+                <div style="display:flex; flex-direction:column; gap:7px;">
+                  <div style="padding:10px 12px; border-radius:14px; background:rgba(201,140,109,0.16); border:1.8px solid #C98C6D; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                      <div style="font-size:11.5px; font-weight:700;">終身版 <span style="font-size:8.5px; padding:1.5px 6px; border-radius:99px; background:#C98C6D; color:#fff; margin-left:4px;">早鳥省 $200</span></div>
+                      <div style="font-size:9px; color:#A2A6B0; margin-top:1px;">一次買斷，永久擁有</div>
+                    </div>
+                    <div style="text-align:right;"><div class="mono" style="font-size:15px; font-weight:800; color:#E4A07C;">NT$490</div><div class="mono" style="font-size:8.5px; color:#8E9096; text-decoration:line-through;">NT$690</div></div>
+                  </div>
+                  <div style="padding:9px 12px; border-radius:14px; background:#181B22; border:1px solid rgba(255,255,255,0.12); display:flex; justify-content:space-between; align-items:center;">
+                    <div><div style="font-size:11px; font-weight:600;">年度方案</div><div style="font-size:9px; color:#8E9096;">含 7 天免費試用</div></div>
+                    <div class="mono" style="font-size:13px; font-weight:700;">NT$290 <span style="font-size:8.5px; font-weight:400; color:#8E9096;">/ 年</span></div>
+                  </div>
+                </div>
+
+                ${ctaBtn(t)}
+              </div>
+            </div>
+          `;
+        }
+      }
+    ];
+
+    function buildPhone(p) {
+      const t = T();
+      const darkStatus = mode === 'dark' || p.id === '06';
+      return `
+        <div class="phone-frame" onclick="openLB('${p.id}')">
+          <div class="phone-inner" style="background:${p.id==='06'?'#090A0D':t.bg}; color:${p.id==='06'?'#F4F5F7':t.text};">
+            <div class="p-status" style="color:${darkStatus?'#F4F5F7':'#111113'};">
+              <span>9:41</span>
+              <div class="p-island"></div>
+              <span style="font-size:9px;">5G ▮</span>
+            </div>
+            ${p.render(t)}
+            <div class="p-home" style="background:${darkStatus?'#fff':'#111'};"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGrid() {
+      document.getElementById('grid').innerHTML = proposals.map(p => {
+        const liked = favs.has(p.id);
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="num">PW ${p.id}</span>
+                  <span class="rec">${p.rec}</span>
+                </div>
+                <div class="title">${p.title}</div>
+                <div class="en">${p.en}</div>
+              </div>
+              <button class="fav-btn ${liked?'liked':''}" onclick="toggleFav('${p.id}')" title="標記喜歡">${liked?'★':'☆'}</button>
+            </div>
+            <p class="desc">${p.desc}</p>
+            ${buildPhone(p)}
+          </div>
+        `;
+      }).join('');
+      const bar = document.getElementById('fav-bar');
+      if (favs.size === 0) { bar.classList.remove('show'); return; }
+      document.getElementById('fav-text').textContent = '已標記喜歡：PW ' + Array.from(favs).sort().join('、PW ');
+      bar.classList.add('show');
+    }
+
+    function setMode(m) {
+      mode = m;
+      document.body.classList.toggle('dark-page', m === 'dark');
+      document.getElementById('btn-dark').classList.toggle('active', m === 'dark');
+      document.getElementById('btn-light').classList.toggle('active', m === 'light');
+      renderGrid();
+    }
+    function toggleFav(id) { if (favs.has(id)) favs.delete(id); else favs.add(id); renderGrid(); }
+    function clearFavs() { favs.clear(); renderGrid(); }
+    function openLB(id) {
+      const p = proposals.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('lb-title').textContent = `PW ${p.id} · ${p.title}`;
+      document.getElementById('lb-phone').innerHTML = buildPhone(p);
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLB() { document.getElementById('lightbox').classList.remove('open'); }
+
+    renderGrid();
+  </script>
+</body>
+</html>
