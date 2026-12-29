@@ -49,7 +49,7 @@ const results = [];
     return { ok: !seen.includes('p3'), info: 'visited ' + seen.join(',') };
   });
   T('prev/next follows grid order in a folder', async p => {
-    await p.evaluate(() => openFolder('f_xinyi'));
+    await p.evaluate(() => openFolder('f_cafe'));
     const grid = await p.$$eval('.photo-tile', e => e.map(x => x.dataset.photoId));
     await p.tap(tile(grid[0])); const seen = [];
     for (let i = 0; i < 20; i++) {
@@ -62,13 +62,13 @@ const results = [];
     await p.tap('#tab-folders'); await p.tap('#search-input');
     const cdp = await p.context().newCDPSession(p);
     await p.evaluate(() => { window.__el = document.getElementById('search-input'); });
-    await cdp.send('Input.imeSetComposition', { text: 'ㄓ', selectionStart: 1, selectionEnd: 1 });
-    await cdp.send('Input.imeSetComposition', { text: 'ㄓㄣ', selectionStart: 2, selectionEnd: 2 });
-    await cdp.send('Input.imeSetComposition', { text: '診', selectionStart: 1, selectionEnd: 1 });
-    await cdp.send('Input.insertText', { text: '診' });
+    await cdp.send('Input.imeSetComposition', { text: 'ㄕ', selectionStart: 1, selectionEnd: 1 });
+    await cdp.send('Input.imeSetComposition', { text: 'ㄕㄚ', selectionStart: 2, selectionEnd: 2 });
+    await cdp.send('Input.imeSetComposition', { text: '沙', selectionStart: 1, selectionEnd: 1 });
+    await cdp.send('Input.insertText', { text: '沙' });
     await p.waitForTimeout(80);
     const r = await p.evaluate(() => ({ same: window.__el === document.getElementById('search-input'), v: document.getElementById('search-input').value, n: document.getElementById('screen-content').innerText.match(/影像文字 · (\d+)/)?.[1] }));
-    return { ok: r.same && r.v === '診' && +r.n > 0, info: JSON.stringify(r) };
+    return { ok: r.same && r.v === '沙' && +r.n > 0, info: JSON.stringify(r) };
   });
   T('search accepts a double quote / HTML', async p => {
     await p.tap('#tab-folders'); await p.tap('#search-input'); await p.keyboard.type('a"b<i>');
@@ -114,7 +114,7 @@ const results = [];
   });
   T('bulk delete never removes filtered-out photos', async p => {
     await p.locator('.header-row .pill-btn').tap(); await p.tap(tile('p5'));
-    await p.evaluate(() => toggleTag('完工照')); await p.tap(tile('p4')); // the tags are put away while selecting
+    await p.evaluate(() => toggleTag('完工')); await p.tap(tile('p4')); // the tags are put away while selecting
     await p.locator('#floating-select-bar button', { hasText: '刪除' }).tap(); await p.waitForTimeout(50);
     await p.locator('#modal-layer button', { hasText: /^刪除$/ }).tap();
     const r = await p.evaluate(() => ({ p5: photos.some(x => x.id === 'p5'), p4: photos.some(x => x.id === 'p4') })); return { ok: r.p5 && !r.p4, info: JSON.stringify(r) + ' (p5 was hidden by the filter)' };
@@ -137,16 +137,16 @@ const results = [];
     const s = await p.locator('#toast-bar').innerText(); return { ok: s.includes('3.4'), info: 'removed 1 photo of 3.4 MB, toast=' + s };
   });
   T('tag dimming counts subfolders', async p => {
-    await p.evaluate(() => { openFolder('f_daan'); toggleTag('場勘'); openTagDrawer(); });
-    const o = await p.locator('#tag-drawer-list button', { hasText: '#管線' }).evaluate(e => e.style.opacity); await p.evaluate(() => toggleTag('管線'));
+    await p.evaluate(() => { openFolder('f_home'); toggleTag('現場'); openTagDrawer(); });
+    const o = await p.locator('#tag-drawer-list button', { hasText: '#水電' }).evaluate(e => e.style.opacity); await p.evaluate(() => toggleTag('水電'));
     const n = await p.locator('.photo-tile').count(); return { ok: !(o !== '1' && n > 0), info: `opacity=${o} but ${n} match` };
   });
   T('nested (3-level) subfolder photos counted in ancestor', async p => {
-    const r = await p.evaluate(() => { folders.push({ id: 'z', parentId: 'f_daan_sub1', name: 'z', nameEn: 'z', locked: false, coverId: null }); photos.find(x => x.id === 'p5').folderId = 'z'; openFolder('f_daan'); return getFilteredPhotos().some(x => x.id === 'p5'); });
+    const r = await p.evaluate(() => { folders.push({ id: 'z', parentId: 'f_home_dec', name: 'z', nameEn: 'z', locked: false, coverId: null }); photos.find(x => x.id === 'p5').folderId = 'z'; openFolder('f_home'); return getFilteredPhotos().some(x => x.id === 'p5'); });
     return { ok: r, info: 'visible from top folder=' + r };
   });
   T('quick filter count == result count', async p => {
-    await p.tap('#open-tag-drawer'); await p.locator('#tag-drawer-list button', { hasText: '#CBCT' }).first().tap(); await p.evaluate(() => closeTagDrawer()); await p.tap('#tab-folders');
+    await p.tap('#open-tag-drawer'); await p.locator('#tag-drawer-list button', { hasText: '#家具' }).first().tap(); await p.evaluate(() => closeTagDrawer()); await p.tap('#tab-folders');
     const want = +(await p.evaluate(() => document.querySelector('#open-uncategorized .mono').innerText));
     await p.evaluate(() => quickFilter('uncategorized')); const got = await p.locator('.photo-tile').count(); return { ok: want === got, info: `card says ${want}, list shows ${got}` };
   });
@@ -204,7 +204,7 @@ const results = [];
     await p.evaluate(() => { setTier(false); switchTab('folders'); setSearchWord('zzzqqq'); }); const s = (await p.locator('#screen-content').innerText()); return { ok: !s.includes('的文字符合'), info: s.includes('的文字符合') ? 'claims text is inside a photo' : 'ok' };
   });
   T('Free: OCR upsell still shown on a true OCR hit, no OCR text leaked', async p => {
-    const r = await p.evaluate(() => { setTier(false); switchTab('folders'); setSearchWord('TW884920'); const a = /有 \d+ 張照片的文字符合/.test(document.getElementById('screen-content').innerText); setSearchWord('220V'); return { upsell: a, leak: document.getElementById('screen-content').innerText.replace(/照片與影像文字/g, '').includes('影像文字 ·') }; });
+    const r = await p.evaluate(() => { setTier(false); switchTab('folders'); setSearchWord('B2 117'); const a = /有 \d+ 張照片的文字符合/.test(document.getElementById('screen-content').innerText); setSearchWord('220V'); return { upsell: a, leak: document.getElementById('screen-content').innerText.replace(/照片與影像文字/g, '').includes('影像文字 ·') }; });
     return { ok: r.upsell && !r.leak, info: JSON.stringify(r) };
   });
   T('size sort label', async p => {
@@ -223,7 +223,7 @@ const results = [];
     const r = await reach(p); return { ok: r.sheetTop >= 0 && r.lastBtnBottom <= r.screen, info: JSON.stringify(r) };
   });
   T('memo kept when a tag is tapped without blur', async p => {
-    const v = await p.evaluate(() => { openPhotoInfoSheet('p5'); const a = document.querySelector('#modal-layer textarea'); a.focus(); document.execCommand('insertText', false, 'hello'); [...document.querySelectorAll('#modal-layer button')].find(x => x.textContent === '#CBCT').click(); return document.querySelector('#modal-layer textarea').value; });
+    const v = await p.evaluate(() => { openPhotoInfoSheet('p5'); const a = document.querySelector('#modal-layer textarea'); a.focus(); document.execCommand('insertText', false, 'hello'); [...document.querySelectorAll('#modal-layer button')].find(x => x.textContent === '#家具').click(); return document.querySelector('#modal-layer textarea').value; });
     return { ok: v === 'hello', info: 'memo=' + JSON.stringify(v) };
   });
   T('editing in the middle of the query keeps the caret', async p => {
@@ -231,23 +231,23 @@ const results = [];
     const v = await p.inputValue('#search-input'); return { ok: v === 'AC220', info: 'typed AC at start of 220 → ' + v };
   });
   T('English tag name is searchable', async p => {
-    const n = await p.evaluate(() => { setLang('en'); switchTab('folders'); setSearchWord('Pipes'); return document.querySelectorAll('#screen-content [onclick^="openPhotoDetail"]').length; }); return { ok: n > 0, info: 'hits for Pipes=' + n };
+    const n = await p.evaluate(() => { setLang('en'); switchTab('folders'); setSearchWord('Utilities'); return document.querySelectorAll('#screen-content [onclick^="openPhotoDetail"]').length; }); return { ok: n > 0, info: 'hits for Utilities=' + n };
   });
   T('single share shows the opened photo; GPS toggle keeps it', async p => {
     await p.tap(tile('p4')); await p.tap('#modal-layer [aria-label="Share"]'); const a = await p.locator('#modal-layer').innerText(); await p.locator('#modal-layer button', { hasText: '選項' }).tap(); const z = await p.locator('#modal-layer').innerText();
-    return { ok: a.includes('信義診所完工') && z.includes('信義診所完工') && z.includes('已隱藏拍攝位置'), info: 'ok' };
+    return { ok: a.includes('咖啡吧檯完工') && z.includes('咖啡吧檯完工') && z.includes('已隱藏拍攝位置'), info: 'ok' };
   });
   T('locked folder: unlock shows p3, relock hides it', async p => {
-    const r = await p.evaluate(() => { openFolder('f_cbct'); const a = !!document.querySelector('.photo-tile[data-photo-id="p3"]'); relockFolder('f_cbct'); return [a, !!document.querySelector('.photo-tile[data-photo-id="p3"]')]; }); return { ok: r[0] && !r[1], info: r.join() };
+    const r = await p.evaluate(() => { openFolder('f_papers'); const a = !!document.querySelector('.photo-tile[data-photo-id="p3"]'); relockFolder('f_papers'); return [a, !!document.querySelector('.photo-tile[data-photo-id="p3"]')]; }); return { ok: r[0] && !r[1], info: r.join() };
   });
   T('last photo in filmstrip is centred/visible when active', async p => {
     await p.evaluate(() => openPhotoDetail(getFilteredPhotos().slice(-1)[0].id)); const r = await p.evaluate(() => { const e = [...document.querySelectorAll('#modal-layer .no-scrollbar button')].find(x => x.style.width === '36px').getBoundingClientRect(); return [e.left, e.right]; }); return { ok: r[0] >= 0 && r[1] <= 390, info: r.map(Math.round).join('-') };
   });
   T('demo multi-tag resets leftover filters', async p => {
-    await p.evaluate(() => { setMediaFilter('video'); demoMultiTag(); }); const n = await p.locator('.photo-tile').count(); const want = await p.evaluate(() => getVisiblePhotos().filter(x => x.tags.includes('場勘') && x.tags.includes('CBCT')).length); return { ok: n === want && n > 0, info: `tiles=${n}, expected ${want}` };
+    await p.evaluate(() => { setMediaFilter('video'); demoMultiTag(); }); const n = await p.locator('.photo-tile').count(); const want = await p.evaluate(() => getVisiblePhotos().filter(x => x.tags.includes('現場') && x.tags.includes('家具')).length); return { ok: n === want && n > 0, info: `tiles=${n}, expected ${want}` };
   });
   T('subfolder of a locked folder does not leak via search', async p => {
-    const t = await p.evaluate(() => { folders.push({ id: 'sx', parentId: 'f_cbct', name: '機密子夾', nameEn: 'secret', locked: false, coverId: null }); switchTab('folders'); setSearchWord('機密'); return document.getElementById('search-results')?.innerText ?? document.getElementById('screen-content').innerText; });
+    const t = await p.evaluate(() => { folders.push({ id: 'sx', parentId: 'f_papers', name: '機密子夾', nameEn: 'secret', locked: false, coverId: null }); switchTab('folders'); setSearchWord('機密'); return document.getElementById('search-results')?.innerText ?? document.getElementById('screen-content').innerText; });
     return { ok: !t.includes('機密子夾'), info: 'listed=' + t.includes('機密子夾') };
   });
   T('search: clear button and chip highlight follow typing', async p => {
@@ -262,7 +262,7 @@ const results = [];
     const r = await p.evaluate(() => ({ top: Math.round(document.getElementById('screen-content').scrollTop), date: document.getElementById('scrub-date').textContent })); return { ok: r.top > 100, info: JSON.stringify(r) };
   });
   T('folder opened from Folders tab returns there', async p => {
-    await p.tap('#tab-folders'); await p.locator('#screen-content button', { hasText: '大安微笑牙醫' }).tap(); const a = await p.evaluate(() => state.tab); await p.tap('.header-row [aria-label="Back"]'); const z = await p.evaluate(() => state.tab); return { ok: a === 'library' && z === 'folders', info: a + '→' + z };
+    await p.tap('#tab-folders'); await p.locator('#screen-content button', { hasText: '新家裝潢' }).tap(); const a = await p.evaluate(() => state.tab); await p.tap('.header-row [aria-label="Back"]'); const z = await p.evaluate(() => state.tab); return { ok: a === 'library' && z === 'folders', info: a + '→' + z };
   });
   T('folder row counts equal the opened folder', async p => {
     const bad = await p.evaluate(() => { const out = []; for (const f of folders.filter(x => !x.parentId && !x.locked)) { switchTab('folders'); const n = +[...document.querySelectorAll('#screen-content button')].find(b => b.getAttribute('onclick') === `openFolder('${f.id}')`).querySelector('.mono').textContent; openFolder(f.id); const g = document.querySelectorAll('.photo-tile').length; if (n !== g) out.push(f.id + ':' + n + '/' + g); } return out; }); return { ok: !bad.length, info: bad.join() || 'all equal' };
@@ -273,7 +273,7 @@ const results = [];
     return { ok: r.every(x => x > 2.5), info: 'contrast=' + r };
   });
   T('folder opened after a quick filter shows its photos', async p => {
-    await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '未分類' }).tap(); await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '大安微笑牙醫' }).tap();
+    await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '未分類' }).tap(); await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '新家裝潢' }).tap();
     const n = await p.locator('.photo-tile').count(); return { ok: n === 9, info: `tiles=${n}, expected 9` };
   });
   T('quick filter: Back returns to Folders', async p => {
@@ -285,24 +285,24 @@ const results = [];
     return { ok: r.n > 0 && r.blocked === 0, info: JSON.stringify(r) };
   });
   T('menu: last item reachable on a small phone', async p => {
-    const r = await p.evaluate(() => { openFolder('f_daan'); toggleAppleMenu(); const m = document.getElementById('apple-menu-popover'); m.scrollTop = 1e6; return { last: Math.round([...m.querySelectorAll('button')].pop().getBoundingClientRect().bottom), screen: innerHeight }; });
+    const r = await p.evaluate(() => { openFolder('f_home'); toggleAppleMenu(); const m = document.getElementById('apple-menu-popover'); m.scrollTop = 1e6; return { last: Math.round([...m.querySelectorAll('button')].pop().getBoundingClientRect().bottom), screen: innerHeight }; });
     return { ok: r.last <= r.screen, info: JSON.stringify(r) };
   }, { viewport: { width: 375, height: 553 } });
   T('every search suggestion finds something', async p => {
     const r = await p.evaluate(() => ['zh', 'en'].flatMap(l => { setLang(l); switchTab('folders'); return [...document.querySelectorAll('#search-chips button')].map(b => b.textContent).filter(w => { setSearchWord(w); return !document.querySelector('#search-results [onclick]'); }); })); return { ok: !r.length, info: r.length ? 'no results: ' + r : 'ok' };
   });
   T('scroll: folders open at the top, the photo wall keeps its place', async p => {
-    const r = await p.evaluate(() => { const s = document.getElementById('screen-content'); applyGridColsDOM(2); s.scrollTop = 900; switchTab('settings'); const settings = s.scrollTop; switchTab('folders'); openFolder('f_daan'); const folder = s.scrollTop; switchTab('folders'); switchTab('library'); return { settings, folder, wall: s.scrollTop }; });
+    const r = await p.evaluate(() => { const s = document.getElementById('screen-content'); applyGridColsDOM(2); s.scrollTop = 900; switchTab('settings'); const settings = s.scrollTop; switchTab('folders'); openFolder('f_home'); const folder = s.scrollTop; switchTab('folders'); switchTab('library'); return { settings, folder, wall: s.scrollTop }; });
     return { ok: r.settings === 0 && r.folder === 0 && r.wall === 900, info: JSON.stringify(r) };
   });
   T('import adds the photos to the open folder', async p => {
-    await p.evaluate(() => { openFolder('f_daan'); openImportModal(); }); await p.locator('#modal-layer button', { hasText: '僅匯入' }).tap(); const n = await p.locator('.photo-tile').count(); return { ok: n === 12, info: `tiles=${n}, expected 12` };
+    await p.evaluate(() => { openFolder('f_home'); openImportModal(); }); await p.locator('#modal-layer button', { hasText: '僅匯入' }).tap(); const n = await p.locator('.photo-tile').count(); return { ok: n === 12, info: `tiles=${n}, expected 12` };
   });
   T('Free after Pro: subfolders made before stay open and usable; making or moving one is Pro', async p => {
-    const r = await p.evaluate(() => { const out = {}, plans = () => /Shotfile Pro/.test(document.getElementById('modal-layer').innerText); state.spaceSaver = true; state.cameraTargetFolderId = 'f_daan_sub1'; setTier(false); switchTab('camera'); captureWorkPhoto(); out.smaller = photos[0].sizeMB; out.camera = photos[0].folderId;
-      toggleCameraFolderMenu(); out.cameraList = document.getElementById('screen-content').innerText.includes('12 月場勘'); toggleCameraFolderMenu(); openQuickFolderPicker('p1'); out.pick = document.getElementById('modal-layer').innerText.includes('12 月場勘'); closeModal();
-      switchTab('folders'); openFolder('f_daan'); openFolder('f_daan_sub1'); render(); out.open = state.activeFolderId === 'f_daan_sub1' && document.querySelectorAll('.photo-tile').length > 1 && !plans(); openNewFolderModal(); out.make = plans(); closeModal(); openFolderMove('f_daan_sub1'); out.move = plans(); closeModal(); moveFolder('f_daan_sub1', null); out.stays = folders.find(f => f.id === 'f_daan_sub1').parentId === 'f_daan'; return out; });
-    return { ok: r.smaller === 3.2 && r.camera === 'f_daan_sub1' && r.cameraList && r.pick && r.open && r.make && r.move && r.stays, info: JSON.stringify(r) };
+    const r = await p.evaluate(() => { const out = {}, plans = () => /Shotfile Pro/.test(document.getElementById('modal-layer').innerText); state.spaceSaver = true; state.cameraTargetFolderId = 'f_home_dec'; setTier(false); switchTab('camera'); captureWorkPhoto(); out.smaller = photos[0].sizeMB; out.camera = photos[0].folderId;
+      toggleCameraFolderMenu(); out.cameraList = document.getElementById('screen-content').innerText.includes('12 月進度'); toggleCameraFolderMenu(); openQuickFolderPicker('p1'); out.pick = document.getElementById('modal-layer').innerText.includes('12 月進度'); closeModal();
+      switchTab('folders'); openFolder('f_home'); openFolder('f_home_dec'); render(); out.open = state.activeFolderId === 'f_home_dec' && document.querySelectorAll('.photo-tile').length > 1 && !plans(); openNewFolderModal(); out.make = plans(); closeModal(); openFolderMove('f_home_dec'); out.move = plans(); closeModal(); moveFolder('f_home_dec', null); out.stays = folders.find(f => f.id === 'f_home_dec').parentId === 'f_home'; return out; });
+    return { ok: r.smaller === 3.2 && r.camera === 'f_home_dec' && r.cameraList && r.pick && r.open && r.make && r.move && r.stays, info: JSON.stringify(r) };
   });
   T('Free: pen, box and circle work; mosaic shows the plans without losing the drawing', async p => {
     await p.evaluate(() => { setTier(false); state.markupPrefs.tool = 'mosaic'; openPhotoDetail('p1'); openPhotoMoreMenu('p1'); }); const badge = await p.locator('#sheet-layer .pro-tag').count(); await button(p, '標示與馬賽克').tap(); const start = await p.evaluate(() => state.markupPrefs.tool), box = await p.locator('#markup-canvas').boundingBox();
@@ -311,9 +311,39 @@ const results = [];
     await button(p, '完成').tap(); const saved = await p.evaluate(() => state.markups.p1.length + ':' + !!document.querySelector('[data-viewer="p1"]')); return { ok: !badge && start === 'pen' && drawn > 0 && /Shotfile Pro/.test(plans) && inert && kept === drawn + ':rect:false:false' && after === drawn + ':mosaic' && saved === drawn + ':true', info: JSON.stringify({ badge, start, drawn, inert, kept, after, saved }) };
   });
   T('Free: covers can be chosen, and searching says how many photos hold the word', async p => {
-    const r = await p.evaluate(() => { const out = {}, plans = () => /Shotfile Pro/.test(document.getElementById('modal-layer').innerText), results = w => { setSearchWord(w); return document.getElementById('search-results').innerText.replace(/\s+/g, ' '); }; setTier(false); switchTab('folders'); openCoverPicker('f_daan'); out.picker = !plans() && document.querySelectorAll('#modal-layer button').length > 2; closeModal(); const q = photos.find(x => x.folderId === 'f_daan'); openPhotoDetail(q.id); openPhotoMoreMenu(q.id); [...document.querySelectorAll('#sheet-layer button')].find(b => b.innerText.includes('設為資料夾封面')).click(); out.cover = folders.find(f => f.id === 'f_daan').coverId === q.id && !plans(); closeModal();
-      switchTab('folders'); const only = visible => getVisiblePhotos().filter(x => matchesOcr(x, '220v') && !searchPhotos().includes(x)).length; out.mixed = results('220V'); out.more = only(); out.alone = results('TW884920'); document.getElementById('text-upgrade').click(); out.plans = plans(); closeModal(); setTier(true); out.pro = results('220V').includes('的文字符合'); setTier(false); photos.filter(x => matchesOcr(x, 'tw884920')).forEach(x => { x.folderId = 'f_cbct'; }); out.locked = isPhotoHiddenByLock(photos.find(x => x.folderId === 'f_cbct')) && !results('TW884920').includes('的文字符合'); return out; });
+    const r = await p.evaluate(() => { const out = {}, plans = () => /Shotfile Pro/.test(document.getElementById('modal-layer').innerText), results = w => { setSearchWord(w); return document.getElementById('search-results').innerText.replace(/\s+/g, ' '); }; setTier(false); switchTab('folders'); openCoverPicker('f_home'); out.picker = !plans() && document.querySelectorAll('#modal-layer button').length > 2; closeModal(); const q = photos.find(x => x.folderId === 'f_home'); openPhotoDetail(q.id); openPhotoMoreMenu(q.id); [...document.querySelectorAll('#sheet-layer button')].find(b => b.innerText.includes('設為資料夾封面')).click(); out.cover = folders.find(f => f.id === 'f_home').coverId === q.id && !plans(); closeModal();
+      switchTab('folders'); const only = visible => getVisiblePhotos().filter(x => matchesOcr(x, '220v') && !searchPhotos().includes(x)).length; out.mixed = results('220V'); out.more = only(); out.alone = results('B2 117'); document.getElementById('text-upgrade').click(); out.plans = plans(); closeModal(); setTier(true); out.pro = results('220V').includes('的文字符合'); setTier(false); photos.filter(x => matchesOcr(x, 'b2 117')).forEach(x => { x.folderId = 'f_papers'; }); out.locked = isPhotoHiddenByLock(photos.find(x => x.folderId === 'f_papers')) && !results('B2 117').includes('的文字符合'); return out; });
     return { ok: r.picker && r.cover && r.more > 0 && r.mixed.includes(`另有 ${r.more} 張照片的文字符合`) && /(^| )有 \d+ 張照片的文字符合/.test(r.alone) && !/照片 · 0/.test(r.alone) && r.plans && !r.pro && r.locked, info: JSON.stringify(r) };
+  });
+  T('sample photos: everyday things, no dentistry, and the text found in them can be read in them', async p => {
+    const r = await p.evaluate(() => { const plain = x => x.toLowerCase().replace(/[^a-z0-9³]/g, ''), read = art => { const e = document.createElement('div'); e.innerHTML = renderArtSVG(art); return plain([...e.querySelectorAll('text')].map(x => x.textContent).join('')); };
+      return { word: document.documentElement.innerHTML.match(/牙醫|牙材|診所|診間|看診|CBCT|Planmeca|\bdental|\bclinic/i)?.[0] || '', unread: photos.filter(x => x.ocrText.split(' ').some(w => !read(x.art).includes(plain(w)))).map(x => x.id), missing: photos.filter(x => !ART[x.art]).map(x => x.id), same: photos.length - new Set(photos.map(x => x.art)).size }; });
+    return { ok: !r.word && !r.unread.length && !r.missing.length && r.same === 0, info: JSON.stringify(r) };
+  });
+  T('plan page: one page for each Pro feature, whole on a small phone, dots follow the finger', async p => {
+    const r = await p.evaluate(async () => { const out = {}, two = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))); setTier(false); const want = { zh: ['搜尋照片裡的文字', '在地圖上看照片', '馬賽克', '多層資料夾', '移動資料夾', '清理相似照片', '清理大型影片', '輸出 ZIP', '壓縮照片'] };
+      for (const lang of ['zh', 'en']) { setLang(lang); _pwSlide = 0; openPaywall(); await two(); const track = document.getElementById('pw-hero-track'), pages = [...track.children], dots = [...document.querySelectorAll('.pw-dot')]; const on = () => dots.findIndex(d => d.style.width === '20px');
+        if (want[lang]) out.pages = pages.map(x => x.children[1].children[0].innerText).join() === want[lang].join(); out[lang + 'Dots'] = dots.length === pages.length;
+        out[lang + 'Cut'] = pages.flatMap((x, i) => { const s = x.children[0], b = s.getBoundingClientRect(); return [...s.querySelectorAll('div, span')].some(e => { const q = e.getBoundingClientRect(); return q.width && (q.left < b.left - 1 || q.right > b.right + 1 || q.top < b.top - 1 || q.bottom > b.bottom + 1); }) ? [i] : []; }).join();
+        track.scrollLeft = track.scrollWidth; await two(); await two(); out[lang + 'Last'] = on() === pages.length - 1; openPaywall(); await new Promise(f => setTimeout(f, 60)); const again = document.getElementById('pw-hero-track'); out[lang + 'Kept'] = Math.abs(again.scrollLeft - (again.scrollWidth - again.clientWidth)) < 2; }
+      return out; });
+    return { ok: Object.entries(r).every(([k, v]) => k.endsWith('Cut') ? v === '' : v === true), info: JSON.stringify(r) };
+  }, { viewport: { width: 320, height: 640 } });
+  T('plan page: restore finds only what was bought, privacy policy opens and comes back', async p => {
+    await p.evaluate(() => { setTier(false); openPaywall(); }); const b = (text, root = '#modal-layer') => p.locator(`${root} button`, { hasText: text });
+    await p.tap('#restore-btn'); await p.waitForTimeout(850); const none = await p.evaluate(() => ({ note: document.getElementById('restore-note').innerText, pro: state.isPro, again: !document.getElementById('restore-btn').disabled }));
+    await p.tap('#privacy-btn'); const text = await p.locator('#privacy-page').innerText(); await p.locator('#privacy-page [aria-label="返回"]').tap(); const back = await p.locator('#pw-hero-track').count();
+    await p.evaluate(() => { state.paywallPlan = 'yearly'; openPaywall(); }); await p.locator('#modal-layer button[onclick*="state.isPro=true"]').tap(); await p.evaluate(() => { state.paywallPlan = 'lifetime'; setTier(false); }); await p.reload(); await p.evaluate(() => { closeModal(); openPaywall(); }); await p.tap('#restore-btn'); await p.waitForTimeout(850);
+    const found = await p.evaluate(() => ({ pro: state.isPro, plan: state.proPlan, said: document.getElementById('toast-bar').innerText, closed: document.getElementById('modal-layer').classList.contains('hidden') }));
+    return { ok: /找不到購買紀錄/.test(none.note) && !none.pro && none.again && ['照片和影片', '拍攝地點', '付款', '草稿'].every(x => text.includes(x)) && back === 1 && found.pro && found.plan === 'yearly' && found.said === '已恢復購買：年度方案' && found.closed, info: JSON.stringify({ none, back, found }) };
+  });
+  T('Free: clean-up can be opened and tried; clearing shows the plans and keeps the choice', async p => {
+    const b = (text, root = '#modal-layer') => p.locator(`${root} button`, { hasText: text }), n = () => p.evaluate(() => photos.length + ':' + state.dupGroup.length + ':' + state.deletedPhotos.length);
+    await p.evaluate(() => { setTier(false); switchTab('folders'); }); const before = await n(); await p.locator('#screen-content button[onclick="openDupCleanupPreview()"]').tap(); await b('第 3 張').tap(); const label = (await b('移除 1 張').innerText()).replace(/\s+/g, ' ');
+    await b('移除 1 張').tap(); const plans = /Shotfile Pro/.test(await p.locator('#sheet-layer').innerText()), kept1 = await n(); await b('✕', '#sheet-layer').tap(); const still = await b('移除 1 張').count() + ':' + await p.evaluate(() => document.querySelector('[data-cleanup]').inert); await b(/^取消$/).tap();
+    await p.locator('#screen-content button[onclick="openBigVideoPreview()"]').tap(); const video = (await b('移至最近刪除').innerText()).replace(/\s+/g, ' '); await b('移至最近刪除').tap(); const plans2 = /Shotfile Pro/.test(await p.locator('#sheet-layer').innerText()), kept2 = await n();
+    await p.locator('#sheet-layer button[onclick*="state.isPro=true"]').tap(); await b('移至最近刪除').tap(); const after = await p.evaluate(() => state.bigVideoCleaned && state.deletedPhotos.length === 1);
+    return { ok: label === '移除 1 張 PRO' && plans && kept1 === before && still === '1:false' && video === '移至最近刪除 PRO' && plans2 && kept2 === before && after, info: JSON.stringify({ label, plans, before, kept1, still, video, plans2, kept2, after }) };
   });
   T('plan page: names everything in Pro, and shows no struck-out price', async p => {
     const r = await p.evaluate(() => { setTier(false); openPaywall(); const m = document.getElementById('modal-layer'); return { text: m.innerText, struck: [...m.querySelectorAll('*')].filter(e => getComputedStyle(e).textDecorationLine.includes('line-through')).length }; });
@@ -327,10 +357,10 @@ const results = [];
         while (w.nextNode()) { const s = w.currentNode.textContent.trim(); if (cjk.test(s) && ![...typed].some(m => s.includes(m.slice(0, 22))) && !w.currentNode.parentElement.closest('[data-own-name], textarea, svg')) left.add(name + ': ' + s.slice(0, 30)); }
         root.querySelectorAll('[placeholder], [title]').forEach(e => { const s = (e.placeholder || '') + (e.title || ''); if (cjk.test(s)) left.add(name + ': ' + s); });
       });
-      const steps = { library: () => switchTab('library'), menu: () => { openFolder('f_cbct'); toggleAppleMenu(); }, sorting: () => fillAppleMenu('sort'), filtering: () => fillAppleMenu('filter'), folders: () => switchTab('folders'), search: () => setSearchWord('220V'), 'no result': () => setSearchWord('zzz'), map: () => { setSearchWord(''); switchTab('map'); }, settings: () => switchTab('settings'),
-        camera: () => { switchTab('camera'); toggleCameraFolderMenu(); }, 'new folder': () => openNewFolderModal(true), viewer: () => { closeModal(); switchTab('library'); openPhotoDetail('p1'); }, video: () => openPhotoDetail('p6'), info: () => openPhotoInfoSheet('p1'), move: () => openQuickFolderPicker('p1'), delete: () => confirmSingleDelete('p1'), 'no deleted': () => { closeModal(); state.deletedPhotos = []; switchTab('deleted'); }, deleted: () => { removePhotos(['p9', 'p3']); state.unlockedFolders = {}; render(); }, 'delete forever': () => confirmDeleteForever(), restored: () => { closeModal(); state.unlockedFolders = { f_cbct: true }; restoreDeleted(); switchTab('library'); }, share: () => openSingleShare('p1'), shared: () => finishShare('訊息'),
-        tags: () => { closeModal(); openTagManager(); }, 'delete tag': () => confirmDeleteTag(allTags[0].id), 'tag toast': () => { openTagManager(); addManagedTag({ elements: [{ value: allTags[0].en }] }); }, 'selected tags': () => { closeModal(); state.tab = 'library'; state.selectMode = true; state.selectedPhotoIds = ['p1', 'p2']; render(); openSelectedTags(); }, 'move selected': () => openQuickFolderPicker(null), 'edit selected': () => { closeModal(); openSelectedEdit(); }, 'note selected': () => openSelectedMemo(), 'move folder': () => openFolderMove('f_daan'), 'more menu': () => { closeModal(); openPhotoDetail('p1'); openPhotoMoreMenu('p1'); },
-        'folder menu': () => { closeModal(); switchTab('folders'); openFolderMenu('f_daan'); }, 'rename folder': () => openRenameFolder('f_daan'), cover: () => { closeModal(); openCoverPicker('f_daan'); }, 'delete folder': () => { closeModal(); confirmDeleteFolder('f_daan'); }, pinned: () => { closeModal(); togglePin('f_daan'); }, unpinned: () => togglePin('f_daan'), 'empty folder': () => { folders.push({ id: 'ee', parentId: null, name: 'E', nameEn: 'E', locked: false, coverId: null }); openFolder('ee'); }, 'no tagged': () => { setMediaFilter('memo'); }, 'no places': () => { const keep = photos; photos = []; switchTab('map'); photos = keep; },
+      const steps = { library: () => switchTab('library'), menu: () => { openFolder('f_papers'); toggleAppleMenu(); }, sorting: () => fillAppleMenu('sort'), filtering: () => fillAppleMenu('filter'), folders: () => switchTab('folders'), search: () => setSearchWord('220V'), 'no result': () => setSearchWord('zzz'), map: () => { setSearchWord(''); switchTab('map'); }, settings: () => switchTab('settings'),
+        camera: () => { switchTab('camera'); toggleCameraFolderMenu(); }, 'new folder': () => openNewFolderModal(true), viewer: () => { closeModal(); switchTab('library'); openPhotoDetail('p1'); }, video: () => openPhotoDetail('p6'), info: () => openPhotoInfoSheet('p1'), move: () => openQuickFolderPicker('p1'), delete: () => confirmSingleDelete('p1'), 'no deleted': () => { closeModal(); state.deletedPhotos = []; switchTab('deleted'); }, deleted: () => { removePhotos(['p9', 'p3']); state.unlockedFolders = {}; render(); }, 'delete forever': () => confirmDeleteForever(), restored: () => { closeModal(); state.unlockedFolders = { f_papers: true }; restoreDeleted(); switchTab('library'); }, share: () => openSingleShare('p1'), shared: () => finishShare('訊息'),
+        tags: () => { closeModal(); openTagManager(); }, 'delete tag': () => confirmDeleteTag(allTags[0].id), 'tag toast': () => { openTagManager(); addManagedTag({ elements: [{ value: allTags[0].en }] }); }, 'selected tags': () => { closeModal(); state.tab = 'library'; state.selectMode = true; state.selectedPhotoIds = ['p1', 'p2']; render(); openSelectedTags(); }, 'move selected': () => openQuickFolderPicker(null), 'edit selected': () => { closeModal(); openSelectedEdit(); }, 'note selected': () => openSelectedMemo(), 'move folder': () => openFolderMove('f_home'), 'more menu': () => { closeModal(); openPhotoDetail('p1'); openPhotoMoreMenu('p1'); },
+        'folder menu': () => { closeModal(); switchTab('folders'); openFolderMenu('f_home'); }, 'rename folder': () => openRenameFolder('f_home'), cover: () => { closeModal(); openCoverPicker('f_home'); }, 'delete folder': () => { closeModal(); confirmDeleteFolder('f_home'); }, pinned: () => { closeModal(); togglePin('f_home'); }, unpinned: () => togglePin('f_home'), 'empty folder': () => { folders.push({ id: 'ee', parentId: null, name: 'E', nameEn: 'E', locked: false, coverId: null }); openFolder('ee'); }, 'no tagged': () => { setMediaFilter('memo'); }, 'no places': () => { const keep = photos; photos = []; switchTab('map'); photos = keep; },
         paywall: () => openPaywall(), onboarding: () => openOnboarding(), temp: () => openTempCleanupPreview(), import: () => openImportModal(), migrate: () => openMigrateModal(), backup: () => openBackupModal(), markup: () => { closeModal(); openMarkupEditor('p1'); }, 'big video': () => { closeModal(); openBigVideoPreview(); }, similar: () => openDupCleanupPreview(), cleaned: () => { closeModal(); confirmDupDelete(); switchTab('folders'); } };
       for (const pro of [true, false]) { state.isPro = pro; setLang('en'); for (const [name, go] of Object.entries(steps)) { go(); scan(name); } closeModal(); }
       const src = [...document.scripts].map(x => x.textContent).join('\n');
@@ -363,15 +393,15 @@ const results = [];
     const banner = () => p.evaluate(() => document.getElementById('screen-content').innerText.match(/暫存於.*項目/)?.[0] || '');
     const before = await banner(); await p.locator('button', { hasText: /^檢視$/ }).tap(); const sheet = await p.locator('#modal-layer').innerText();
     await p.locator('#modal-layer button', { hasText: /^移除/ }).tap(); const after = await banner(), left = await p.evaluate(() => state.tempPhotoIds.join());
-    await p.evaluate(() => { openFolder('f_cbct'); switchTab('library'); }); const unlocked = await banner();
-    return { ok: /1 個/.test(before) && !/CBCT/.test(sheet) && after === '' && left === 'p3' && /1 個/.test(unlocked), info: JSON.stringify({ before, cbct: /CBCT/.test(sheet), after, left, unlocked }) };
+    await p.evaluate(() => { openFolder('f_papers'); switchTab('library'); }); const unlocked = await banner();
+    return { ok: /1 個/.test(before) && !/家具/.test(sheet) && after === '' && left === 'p3' && /1 個/.test(unlocked), info: JSON.stringify({ before, cbct: /家具/.test(sheet), after, left, unlocked }) };
   });
   T('folder covers never show a locked photo', async p => {
     const r = await p.evaluate(() => {
-      const art = photos.find(x => x.id === 'p1').art, shown = []; photos.forEach(x => { if (x.id !== 'p1' && x.art === art) x.art = 'plumbing'; });
+      const art = photos.find(x => x.id === 'p1').art, shown = []; photos.forEach(x => { if (x.id !== 'p1' && x.art === art) x.art = 'pipes'; });
       const mark = renderArtSVG(art).replace(/\s+/g, ' ').slice(0, 400), look = () => { const d = document.createElement('div'); d.innerHTML = renderArtSVG(art); return document.getElementById('screen-content').innerHTML.includes(d.innerHTML.trim()); };
-      assignPhotoFolder('p1', 'f_cbct'); closeModal(); switchTab('folders'); shown.push(look());
-      photos.find(x => x.id === 'p1').folderId = 'f_daan_sub1'; const sub = folders.find(f => f.id === 'f_daan_sub1'); sub.locked = true; sub.coverId = 'p1'; render(); shown.push(look()); openFolder('f_daan'); shown.push(look());
+      assignPhotoFolder('p1', 'f_papers'); closeModal(); switchTab('folders'); shown.push(look());
+      photos.find(x => x.id === 'p1').folderId = 'f_home_dec'; const sub = folders.find(f => f.id === 'f_home_dec'); sub.locked = true; sub.coverId = 'p1'; render(); shown.push(look()); openFolder('f_home'); shown.push(look());
       sub.locked = false; render(); return { shown, control: look() };
     });
     return { ok: !r.shown.some(Boolean) && r.control, info: JSON.stringify(r) };
@@ -403,7 +433,7 @@ const results = [];
   T('home screen: nothing to tap sits under the status bar, app reaches the bottom', async p => {
     await home(p);
     const r = await p.evaluate(() => {
-      const bad = [], steps = { library: () => switchTab('library'), folder: () => openFolder('f_daan'), folders: () => switchTab('folders'), map: () => switchTab('map'), settings: () => switchTab('settings'), deleted: () => switchTab('deleted'), camera: () => switchTab('camera'), viewer: () => { switchTab('library'); openPhotoDetail('p1'); }, markup: () => openMarkupEditor('p1'), paywall: () => openPaywall(), onboarding: () => openOnboarding() };
+      const bad = [], steps = { library: () => switchTab('library'), folder: () => openFolder('f_home'), folders: () => switchTab('folders'), map: () => switchTab('map'), settings: () => switchTab('settings'), deleted: () => switchTab('deleted'), camera: () => switchTab('camera'), viewer: () => { switchTab('library'); openPhotoDetail('p1'); }, markup: () => openMarkupEditor('p1'), paywall: () => openPaywall(), onboarding: () => openOnboarding() };
       for (const [n, go] of Object.entries(steps)) { go(); for (const e of document.querySelectorAll('#phone-screen button, #phone-screen h1, #phone-screen h2')) { const b = e.getBoundingClientRect(); if (b.width && b.top < 47) bad.push(`${n}: ${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 12)}@${Math.round(b.top)}`); } }
       const h = getComputedStyle(document.documentElement);
       return { bad, bottom: document.getElementById('phone-screen').getBoundingClientRect().bottom, screen: innerHeight, html: [h.position, document.documentElement.getBoundingClientRect().height], scroll: document.scrollingElement.scrollHeight - innerHeight }; });
@@ -454,7 +484,7 @@ const results = [];
   });
   T('recently deleted: locked photos stay hidden, old ones expire', async p => {
     const r = await p.evaluate(() => { removePhotos(['p3', 'p4', 'p5']); switchTab('deleted'); const ids = () => [...document.querySelectorAll('[data-deleted-id]')].map(e => e.dataset.deletedId).sort().join(); const locked = ids(), note = /另有 1 個項目/.test(document.getElementById('screen-content').innerText);
-      toggleAllDeleted(); deleteForever(); const kept = state.deletedPhotos.map(d => d.photo.id).join(); state.unlockedFolders.f_cbct = true; render(); const open = ids();
+      toggleAllDeleted(); deleteForever(); const kept = state.deletedPhotos.map(d => d.photo.id).join(); state.unlockedFolders.f_papers = true; render(); const open = ids();
       state.deletedPhotos[0].deletedAt = Date.now() - 28.5 * 864e5; render(); const days = document.querySelector('[data-deleted-id]').innerText.match(/剩.*天/)[0]; state.deletedPhotos[0].deletedAt = Date.now() - 30 * 864e5; render(); return { locked, note, kept, open, days, expired: ids() }; });
     return { ok: r.locked === 'p4,p5' && r.note && r.kept === 'p3' && r.open === 'p3' && r.days === '剩 2 天' && r.expired === '', info: JSON.stringify(r) };
   });
@@ -537,21 +567,21 @@ const results = [];
     const at = () => p.evaluate(() => [state.tab, state.activeFolderId || state.mediaFilter, document.getElementById('modal-layer').classList.contains('hidden') ? '' : 'modal', document.querySelectorAll('.back-page, .back-dim').length || ''].filter(Boolean).join(':'));
     const from = async (go, x = 6) => { await p.evaluate(go); await drag(p, [x, 420], [x + 260, 430]); return at(); };
     const r = {
-      folder: await from(() => { switchTab('folders'); openFolder('f_xinyi'); }), subfolder: await from(() => { openFolder('f_daan'); openFolder('f_daan_sub1'); }), anywhere: await from(() => { switchTab('folders'); openFolder('f_xinyi'); }, 90),
-      settings: await from(() => switchTab('settings')), settingsFromFolder: await from(() => { openFolder('f_expo'); switchTab('settings'); }), filter: await from(() => { switchTab('folders'); quickFilter('video'); }),
+      folder: await from(() => { switchTab('folders'); openFolder('f_cafe'); }), subfolder: await from(() => { openFolder('f_home'); openFolder('f_home_dec'); }), anywhere: await from(() => { switchTab('folders'); openFolder('f_cafe'); }, 90),
+      settings: await from(() => switchTab('settings')), settingsFromFolder: await from(() => { openFolder('f_fair'); switchTab('settings'); }), filter: await from(() => { switchTab('folders'); quickFilter('video'); }),
       deleted: await from(() => { switchTab('folders'); switchTab('deleted'); }), viewer: await from(() => { switchTab('library'); openPhotoDetail('p1'); }), camera: await from(() => { closeModal(); switchTab('camera'); })
     };
-    const want = { folder: 'folders:all', subfolder: 'library:f_daan', anywhere: 'folders:all', settings: 'folders:all', settingsFromFolder: 'library:f_expo', filter: 'folders:all', deleted: 'folders:all', viewer: 'library:all:modal', camera: 'library:all' };
+    const want = { folder: 'folders:all', subfolder: 'library:f_home', anywhere: 'folders:all', settings: 'folders:all', settingsFromFolder: 'library:f_fair', filter: 'folders:all', deleted: 'folders:all', viewer: 'library:all:modal', camera: 'library:all' };
     const bad = Object.keys(want).filter(k => r[k] !== want[k]).map(k => `${k}: ${r[k]}, want ${want[k]}`); return { ok: !bad.length, info: bad.join(' | ') || 'ok' };
   });
   T('swipe back: a short, vertical or first-page swipe stays put', async p => {
     const at = () => p.evaluate(() => `${state.tab}:${state.activeFolderId}:${document.getElementById('screen-content').scrollTop}:${document.querySelectorAll('.back-page').length}:${document.querySelectorAll('.photo-tile').length}:${document.getElementById('screen-content').style.transform}`);
-    await p.evaluate(() => { applyGridColsDOM(2); switchTab('folders'); openFolder('f_xinyi'); document.getElementById('screen-content').scrollTop = 120; }); const before = await at();
+    await p.evaluate(() => { applyGridColsDOM(2); switchTab('folders'); openFolder('f_cafe'); document.getElementById('screen-content').scrollTop = 120; }); const before = await at();
     const send = await drag(p, [6, 420], [90, 424], { steps: 10, lift: false }); const half = await p.evaluate(() => ({ page: Math.round(document.querySelector('.back-page').getBoundingClientRect().left), under: document.getElementById('screen-content').innerText.includes('資料夾') }));
     await p.waitForTimeout(150); await send('touchMove', [88, 424]); await send('touchEnd'); await p.waitForTimeout(450); const short = await at();
     await drag(p, [200, 300], [215, 420]); const vertical = await p.evaluate(() => state.activeFolderId); await p.evaluate(() => switchTab('library')); await drag(p, [6, 420], [260, 420]); const root = await p.evaluate(() => state.tab + document.querySelectorAll('.back-page').length);
     await p.evaluate(() => { switchTab('library'); openPhotoDetail('p1'); }); await drag(p, [6, 420], [60, 420], { hold: 150 }); const photo = await p.evaluate(() => document.querySelector('#modal-layer > [data-viewer]')?.dataset.viewer);
-    return { ok: short === before && half.page > 40 && half.under && vertical === 'f_xinyi' && root === 'library0' && photo === 'p1', info: JSON.stringify({ before, short, half, vertical, root, photo }) };
+    return { ok: short === before && half.page > 40 && half.under && vertical === 'f_cafe' && root === 'library0' && photo === 'p1', info: JSON.stringify({ before, short, half, vertical, root, photo }) };
   });
   T('photo stays behind its sheets and after using them', async p => {
     const viewer = () => p.evaluate(() => { const v = document.querySelector('#modal-layer > [data-viewer]'), r = v?.getBoundingClientRect(); return !!v && r.height === innerHeight && !document.getElementById('sheet-layer')?.contains(v); });
@@ -559,18 +589,18 @@ const results = [];
     const check = async (name, open, close) => { await open(); if (!await viewer() || !await sheet()) bad.push(name + ' hides the photo'); if (await p.evaluate(() => { const s = document.getElementById('sheet-layer'); return !s || [...document.querySelectorAll('[data-viewer] *')].some(e => +getComputedStyle(e).zIndex >= +getComputedStyle(s).zIndex); })) bad.push(name + ' has photo buttons on top'); await close(); if (!await viewer() || await sheet()) bad.push(name + ' does not return to the photo'); };
     await p.tap(tile('p1')); const more = () => p.tap('#modal-layer [aria-label="More"]');
     await check('more', more, () => b('取消').tap()); await check('more backdrop', more, () => p.touchscreen.tap(195, 120)); await check('export', more, () => b('匯出至系統').tap()); await check('stash', () => p.tap('#modal-layer [aria-label="Share"]'), () => b('暫存至系統').tap());
-    await check('move', () => p.tap('#modal-layer [aria-label="Move to Folder"]'), () => b('信義美學牙醫').tap()); await check('info', () => p.tap('#modal-layer [aria-label="Info"]'), () => p.touchscreen.tap(195, 60)); await check('delete', () => p.tap('#modal-layer [aria-label="Delete"]'), () => b('取消').tap());
+    await check('move', () => p.tap('#modal-layer [aria-label="Move to Folder"]'), () => b('咖啡店開幕').tap()); await check('info', () => p.tap('#modal-layer [aria-label="Info"]'), () => p.touchscreen.tap(195, 60)); await check('delete', () => p.tap('#modal-layer [aria-label="Delete"]'), () => b('取消').tap());
     await check('share', () => p.tap('#modal-layer [aria-label="Share"]'), () => b('AirDrop').tap()); await p.evaluate(() => { state.isPro = false; }); await check('paywall', async () => { await p.tap('#modal-layer [aria-label="Share"]'); await b('輸出為 ZIP').tap(); }, () => b('✕').tap());
-    const s = await p.evaluate(() => ({ stash: state.tempPhotoIds.includes('p1'), folder: photos.find(x => x.id === 'p1').folderId, share: state.shareIds })); return { ok: !bad.length && s.stash && s.folder === 'f_xinyi' && s.share === null, info: bad.join(' | ') || JSON.stringify(s) };
+    const s = await p.evaluate(() => ({ stash: state.tempPhotoIds.includes('p1'), folder: photos.find(x => x.id === 'p1').folderId, share: state.shareIds })); return { ok: !bad.length && s.stash && s.folder === 'f_cafe' && s.share === null, info: bad.join(' | ') || JSON.stringify(s) };
   });
   T('new folder: choose where it goes', async p => {
     const make = async (name, place) => { await p.fill('#new-folder-name', name); if (place) await p.locator('.place-row', { hasText: place }).tap(); await p.locator('#modal-layer button', { hasText: /^建立$/ }).tap(); return p.evaluate(n => folders.find(f => f.name === n)?.parentId, name); };
     const picked = () => p.locator('.place-row:has(input:checked) .place-name').innerText();
-    await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '新增資料夾' }).tap(); const top = await picked(), a = await make('A1'); await p.locator('#search-results button', { hasText: '新增資料夾' }).tap(); const b = await make('B1', '大安微笑牙醫'); const said = await p.locator('#toast-bar').innerText();
-    await p.evaluate(() => openFolder('f_xinyi')); await p.locator('button', { hasText: '新增子資料夾' }).tap(); const inside = await picked(), c = await make('C1');
+    await p.tap('#tab-folders'); await p.locator('#search-results button', { hasText: '新增資料夾' }).tap(); const top = await picked(), a = await make('A1'); await p.locator('#search-results button', { hasText: '新增資料夾' }).tap(); const b = await make('B1', '新家裝潢'); const said = await p.locator('#toast-bar').innerText();
+    await p.evaluate(() => openFolder('f_cafe')); await p.locator('button', { hasText: '新增子資料夾' }).tap(); const inside = await picked(), c = await make('C1');
     await p.evaluate(() => openPhotoDetail('p1')); await p.tap('#modal-layer [aria-label="Move to Folder"]'); const order = (await p.locator('#sheet-layer .sheet-scroll').innerText()).replace(/\s+/g, ' ');
     await p.locator('#sheet-layer button', { hasText: '新增資料夾' }).tap(); await p.locator('#sheet-layer button', { hasText: /^取消$/ }).tap(); await p.locator('#sheet-layer button', { hasText: '新增資料夾' }).tap(); const d = await make('D1', 'B1'); const moved = await p.evaluate(() => folders.find(f => f.id === photos.find(x => x.id === 'p1').folderId).name + (document.querySelector('#modal-layer > [data-viewer="p1"]') ? '' : ' (photo closed)'));
-    const r = { top, a, b: b === 'f_daan', said, inside, c, order: /大安微笑牙醫.*12 月場勘.*B1.*信義美學牙醫.*C1.*CBCT/.test(order), d: d && d !== 'f_daan', moved }; return { ok: top === '最上層' && a === null && r.b && said.includes('大安微笑牙醫') && inside === '信義美學牙醫' && c === 'f_xinyi' && r.order && r.d && moved === 'D1', info: JSON.stringify(r) };
+    const r = { top, a, b: b === 'f_home', said, inside, c, order: /新家裝潢.*12 月進度.*B1.*咖啡店開幕.*C1.*設計展/.test(order), d: d && d !== 'f_home', moved }; return { ok: top === '最上層' && a === null && r.b && said.includes('新家裝潢') && inside === '咖啡店開幕' && c === 'f_cafe' && r.order && r.d && moved === 'D1', info: JSON.stringify(r) };
   });
   T('map: real streets in the colours of the app, no key, light and dark', async p => {
     // Share of the map's pixels in one of the app's map colours
@@ -598,11 +628,11 @@ const results = [];
   T('add buttons sit beside the title of the list they add to', async p => {
     const r = await p.evaluate(() => { const bad = [], mid = e => { const b = e.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
       const look = (title, label) => { const b = [...document.querySelectorAll('.list-add')].find(e => e.innerText.includes(label)), h = [...document.querySelectorAll('#screen-content span')].find(e => !e.children.length && e.textContent.trim().startsWith(title)); if (!b || !h || b.closest('.header-row') || Math.abs(mid(b) - mid(h)) > 6 || b.getBoundingClientRect().right < 360) bad.push(`${label}: ${b && Math.round(mid(b))} vs ${h && Math.round(mid(h))}`); };
-      switchTab('library'); look('全部照片', '匯入'); switchTab('folders'); look('資料夾 ·', '新增資料夾'); openFolder('f_daan'); look('子資料夾 ·', '新增子資料夾'); look('全部照片', '匯入'); switchTab('folders'); setSearchWord('大安'); return { bad, searching: document.querySelectorAll('.list-add').length }; });
+      switchTab('library'); look('全部照片', '匯入'); switchTab('folders'); look('資料夾 ·', '新增資料夾'); openFolder('f_home'); look('子資料夾 ·', '新增子資料夾'); look('全部照片', '匯入'); switchTab('folders'); setSearchWord('大安'); return { bad, searching: document.querySelectorAll('.list-add').length }; });
     return { ok: !r.bad.length && r.searching === 0, info: JSON.stringify(r) };
   });
   T('new folder: free plan keeps subfolders for Pro', async p => {
-    await p.evaluate(() => { setTier(false); switchTab('folders'); openNewFolderModal(); }); await p.locator('.place-row', { hasText: '大安微笑牙醫' }).tap(); const s = await p.locator('#modal-layer').innerText(); return { ok: s.includes('Shotfile Pro'), info: s.slice(0, 30).replace(/\s+/g, ' ') };
+    await p.evaluate(() => { setTier(false); switchTab('folders'); openNewFolderModal(); }); await p.locator('.place-row', { hasText: '新家裝潢' }).tap(); const s = await p.locator('#modal-layer').innerText(); return { ok: s.includes('Shotfile Pro'), info: s.slice(0, 30).replace(/\s+/g, ' ') };
   });
   T('app name: Shotfile! in both languages', async p => {
     const r = await p.evaluate(() => { const seen = [document.title, document.querySelector('meta[name="apple-mobile-web-app-title"]').content, document.querySelector('.h1-title').innerText]; setLang('en'); seen.push(document.querySelector('.h1-title').innerText); setLang('zh'); let old = /PhotoFolio|拍檔/.test(document.documentElement.innerHTML); for (const go of [openPaywall, openOnboarding, () => { closeModal(); switchTab('settings'); }]) { go(); old ||= document.getElementById('phone-screen').innerText.toLowerCase().includes('photofolio'); } return { seen, old }; });
@@ -615,54 +645,54 @@ const results = [];
   const button = (p, text, root = '#modal-layer') => p.locator(`${root} button`, { hasText: text });
   T('tags: add, rename and delete from the photo wall; photos and filters follow', async p => {
     const rail = () => p.locator('#tag-drawer-list').innerText().then(x => x.replace(/\s+/g, '')), row = id => p.locator(`#tag-manager [data-tag="${id}"]`);
-    await p.tap('#open-tag-drawer'); await p.locator('#tag-drawer-list button', { hasText: '#CBCT' }).tap(); await p.evaluate(() => { state.unlockedFolders.f_cbct = true; removePhotos(['p3']); }); await p.tap('#edit-tags');
+    await p.tap('#open-tag-drawer'); await p.locator('#tag-drawer-list button', { hasText: '#家具' }).tap(); await p.evaluate(() => { state.unlockedFolders.f_papers = true; removePhotos(['p3']); }); await p.tap('#edit-tags');
     await p.fill('#tag-manager form input', ' ＃急件<b> '); await button(p, /^新增$/).tap(); const id = await p.evaluate(() => allTags.at(-1).id), shown = await row(id).locator('input').inputValue();
-    await p.fill('#tag-manager form input', 'cbct'); await p.keyboard.press('Enter'); const twice = await p.locator('#toast-bar').innerText();
-    await row('場勘').locator('input').fill('現場'); await p.keyboard.press('Enter'); await row('管線').locator('input').fill('CBCT'); await p.keyboard.press('Enter'); await row('型錄').locator('input').fill('  '); await p.keyboard.press('Enter');
+    await p.evaluate(() => { allTags.at(-1).en = 'Sofa'; }); await p.fill('#tag-manager form input', 'sofa'); await p.keyboard.press('Enter'); const twice = await p.locator('#toast-bar').innerText();
+    await row('現場').locator('input').fill('工地'); await p.keyboard.press('Enter'); await row('水電').locator('input').fill('家具'); await p.keyboard.press('Enter'); await row('參考').locator('input').fill('  '); await p.keyboard.press('Enter');
     const names = await p.locator('#tag-manager [data-tag] input').evaluateAll(l => l.map(e => e.value).join()), behind = await rail();
-    await row('CBCT').locator('[aria-label="刪除標籤"]').tap(); const asked = await p.locator('#modal-layer').innerText(), notYet = await p.evaluate(() => allTags.some(x => x.id === 'CBCT')); await button(p, /^取消$/).tap(); const back = await row('CBCT').count(); await row('CBCT').locator('[aria-label="刪除標籤"]').tap(); await button(p, '刪除標籤').tap();
-    const gone = await p.evaluate(() => ({ photos: [...photos, ...state.deletedPhotos.map(d => d.photo)].filter(x => x.tags.includes('CBCT')).length, filter: state.selectedTags.length, survey: photos.filter(x => x.tags.includes('場勘')).length > 0, en: (setLang('en'), document.getElementById('tag-drawer-list').innerText) }));
-    return { ok: shown === '急件<b>' && /已經有/.test(twice) && names === '現場,CBCT,報價單,管線,完工照,型錄,急件<b>' && behind.includes('#現場') && behind.includes('#急件<b>') && /不會刪除/.test(asked) && notYet && back === 1 && gone.photos === 0 && gone.filter === 0 && gone.survey && gone.en.includes('#現場') && !gone.en.includes('CBCT'), info: JSON.stringify({ shown, twice, names, behind, gone }) };
+    await row('家具').locator('[aria-label="刪除標籤"]').tap(); const asked = await p.locator('#modal-layer').innerText(), notYet = await p.evaluate(() => allTags.some(x => x.id === '家具')); await button(p, /^取消$/).tap(); const back = await row('家具').count(); await row('家具').locator('[aria-label="刪除標籤"]').tap(); await button(p, '刪除標籤').tap();
+    const gone = await p.evaluate(() => ({ photos: [...photos, ...state.deletedPhotos.map(d => d.photo)].filter(x => x.tags.includes('家具')).length, filter: state.selectedTags.length, survey: photos.filter(x => x.tags.includes('現場')).length > 0, en: (setLang('en'), document.getElementById('tag-drawer-list').innerText) }));
+    return { ok: shown === '急件<b>' && /已經有/.test(twice) && names === '工地,家具,收據,水電,完工,參考,急件<b>' && behind.includes('#工地') && behind.includes('#急件<b>') && /不會刪除/.test(asked) && notYet && back === 1 && gone.photos === 0 && gone.filter === 0 && gone.survey && gone.en.includes('#工地') && !/家具|Furniture/.test(gone.en), info: JSON.stringify({ shown, twice, names, behind, gone }) };
   });
   T('tags: a new tag typed on a photo is put on it, and the editor leads back', async p => {
     const has = () => p.evaluate(() => photos.find(x => x.id === 'p1').tags.map(id => allTags.find(x => x.id === id)?.zh).join());
     await p.tap(tile('p1')); await p.tap('#modal-layer [aria-label="Info"]'); await p.fill('#tag-add', '保固'); await p.keyboard.press('Enter'); await p.waitForTimeout(120); const added = await has(), pressed = await p.locator('#tag-picker button[aria-pressed="true"]').count();
-    await p.fill('#tag-add', '#場勘'); await p.locator('#tag-picker button', { hasText: '管線' }).tap(); await p.waitForTimeout(120); const both = await has(); // the tap that ends the typing still counts
-    await button(p, '編輯標籤', '#sheet-layer').tap(); await p.locator('#tag-manager [data-tag="場勘"] [aria-label="刪除標籤"]').tap(); await button(p, '刪除標籤', '#sheet-layer').tap(); await button(p, '完成', '#sheet-layer').tap();
+    await p.fill('#tag-add', '#現場'); await p.locator('#tag-picker button', { hasText: '水電' }).tap(); await p.waitForTimeout(120); const both = await has(); // the tap that ends the typing still counts
+    await button(p, '編輯標籤', '#sheet-layer').tap(); await p.locator('#tag-manager [data-tag="現場"] [aria-label="刪除標籤"]').tap(); await button(p, '刪除標籤', '#sheet-layer').tap(); await button(p, '完成', '#sheet-layer').tap();
     const back = await p.locator('#sheet-layer #tag-picker').count(), viewer = await p.locator('#modal-layer > [data-viewer="p1"]').count(), after = await has();
-    return { ok: added === '場勘,CBCT,保固' && pressed === 3 && both === '場勘,CBCT,保固,管線' && back === 1 && viewer === 1 && after === 'CBCT,保固,管線', info: JSON.stringify({ added, both, after, back, viewer }) };
+    return { ok: added === '現場,家具,保固' && pressed === 3 && both === '現場,家具,保固,水電' && back === 1 && viewer === 1 && after === '家具,保固,水電', info: JSON.stringify({ added, both, after, back, viewer }) };
   });
   T('selected photos: tag them together, move them together, then selecting ends', async p => {
     const tags = () => p.evaluate(() => ['p1', 'p2'].map(id => photos.find(x => x.id === id).tags.join('+')).join()), bar = async label => { await button(p, '編輯', '#floating-select-bar').tap(); await button(p, label, '#select-menu').tap(); }, pick = async () => { await button(p, '選取', '#screen-content').tap(); await p.tap(tile('p1')); await p.tap(tile('p2')); };
-    await pick(); await bar('加標籤'); const mixed = await p.locator('#tag-picker button[aria-pressed="mixed"]').count(); await p.locator('#tag-picker button', { hasText: 'CBCT' }).tap(); const on = await tags(); await p.locator('#tag-picker button', { hasText: '場勘' }).tap(); const off = await tags(); await button(p, '完成').tap(); const ended = await p.evaluate(() => state.selectMode);
-    await pick(); await bar('移至資料夾'); await button(p, '信義美學牙醫').tap(); const moved = await p.evaluate(() => ['p1', 'p2'].map(id => photos.find(x => x.id === id).folderId).join() + state.selectMode), said = await p.locator('#toast-bar').innerText();
-    await pick(); await bar('移至資料夾'); const at = await button(p, '信義美學牙醫').innerText(); await button(p, '新增資料夾').tap(); await p.fill('#new-folder-name', '新案'); await p.keyboard.press('Enter'); const made = await p.evaluate(() => { const f = folders.find(x => x.name === '新案'); return !!f && photos.filter(x => x.folderId === f.id).length; });
-    return { ok: mixed === 2 && on === '場勘+CBCT,場勘+管線+CBCT' && off === 'CBCT,管線+CBCT' && !ended && moved === 'f_xinyi,f_xinyifalse' && said.includes('信義美學牙醫') && at.includes('✓') && made === 2, info: JSON.stringify({ mixed, on, off, ended, moved, said, at, made }) };
+    await pick(); await bar('加標籤'); const mixed = await p.locator('#tag-picker button[aria-pressed="mixed"]').count(); await p.locator('#tag-picker button', { hasText: '家具' }).tap(); const on = await tags(); await p.locator('#tag-picker button', { hasText: '現場' }).tap(); const off = await tags(); await button(p, '完成').tap(); const ended = await p.evaluate(() => state.selectMode);
+    await pick(); await bar('移至資料夾'); await button(p, '咖啡店開幕').tap(); const moved = await p.evaluate(() => ['p1', 'p2'].map(id => photos.find(x => x.id === id).folderId).join() + state.selectMode), said = await p.locator('#toast-bar').innerText();
+    await pick(); await bar('移至資料夾'); const at = await button(p, '咖啡店開幕').innerText(); await button(p, '新增資料夾').tap(); await p.fill('#new-folder-name', '新案'); await p.keyboard.press('Enter'); const made = await p.evaluate(() => { const f = folders.find(x => x.name === '新案'); return !!f && photos.filter(x => x.folderId === f.id).length; });
+    return { ok: mixed === 2 && on === '現場+家具,現場+水電+家具' && off === '家具,水電+家具' && !ended && moved === 'f_cafe,f_cafefalse' && said.includes('咖啡店開幕') && at.includes('✓') && made === 2, info: JSON.stringify({ mixed, on, off, ended, moved, said, at, made }) };
   });
   // folders
   const folderRow = id => `#search-results .folder-row[data-folder="${id}"]`, rowAt = async (p, id) => { const b = await p.locator(folderRow(id)).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   T('folder rows: swipe left to pin or delete, a tap elsewhere only closes the row', async p => {
     await p.tap('#tab-folders'); const order = () => p.locator('#search-results .folder-row').evaluateAll(l => l.map(e => e.dataset.folder).join()), open = () => p.locator('.folder-row.open').count(), swipe = async (id, dx, opt) => { const [x, y] = await rowAt(p, id); await drag(p, [x, y], [x + dx, y + 3], opt); await p.waitForTimeout(320); };
-    await swipe('f_expo', -140); const shown = await open(), left = await p.evaluate(() => document.querySelector('.folder-row.open > button').getBoundingClientRect().left - document.querySelector('.folder-row.open').getBoundingClientRect().left);
-    await p.tap(folderRow('f_xinyi') + ' > button'); const closed = await open(), stayed = await p.evaluate(() => state.activeFolderId); await swipe('f_expo', -30, { hold: 200 }); const little = await open(); await swipe('f_expo', 120); const right = await open() + await p.evaluate(() => state.tab);
-    await swipe('f_expo', -140); await p.locator('.folder-row.open button', { hasText: '釘選' }).tap(); const pinned = await order(), mark = await p.locator(folderRow('f_expo') + ' [data-pinned]').count(); await p.evaluate(() => switchTab('camera')); await p.evaluate(() => toggleCameraFolderMenu()); const camera = (await p.locator('#screen-content').innerText()).match(/2026 牙材展|大安微笑牙醫/)[0];
-    await p.evaluate(() => { state.cameraFolderMenuOpen = false; switchTab('folders'); }); await swipe('f_daan', -140); await p.locator('.folder-row.open button', { hasText: '刪除' }).tap(); const asked = await p.locator('#modal-layer').innerText(); await button(p, /^取消$/).tap(); const kept = await order();
-    await p.tap(folderRow('f_xinyi') + ' > button'); const opens = await p.evaluate(() => state.activeFolderId);
-    return { ok: shown === 1 && left === -148 && closed === 0 && stayed === null && little === 0 && right === '0folders' && pinned === 'f_expo,f_daan,f_xinyi,f_cbct' && mark === 1 && camera === '2026 牙材展' && /未分類/.test(asked) && /子資料夾/.test(asked) && kept === pinned && opens === 'f_xinyi', info: JSON.stringify({ shown, left, closed, stayed, little, right, pinned, camera, asked, opens }) };
+    await swipe('f_fair', -140); const shown = await open(), left = await p.evaluate(() => document.querySelector('.folder-row.open > button').getBoundingClientRect().left - document.querySelector('.folder-row.open').getBoundingClientRect().left);
+    await p.tap(folderRow('f_cafe') + ' > button'); const closed = await open(), stayed = await p.evaluate(() => state.activeFolderId); await swipe('f_fair', -30, { hold: 200 }); const little = await open(); await swipe('f_fair', 120); const right = await open() + await p.evaluate(() => state.tab);
+    await swipe('f_fair', -140); await p.locator('.folder-row.open button', { hasText: '釘選' }).tap(); const pinned = await order(), mark = await p.locator(folderRow('f_fair') + ' [data-pinned]').count(); await p.evaluate(() => switchTab('camera')); await p.evaluate(() => toggleCameraFolderMenu()); const camera = (await p.locator('#screen-content').innerText()).match(/2026 設計展|新家裝潢/)[0];
+    await p.evaluate(() => { state.cameraFolderMenuOpen = false; switchTab('folders'); }); await swipe('f_home', -140); await p.locator('.folder-row.open button', { hasText: '刪除' }).tap(); const asked = await p.locator('#modal-layer').innerText(); await button(p, /^取消$/).tap(); const kept = await order();
+    await p.tap(folderRow('f_cafe') + ' > button'); const opens = await p.evaluate(() => state.activeFolderId);
+    return { ok: shown === 1 && left === -148 && closed === 0 && stayed === null && little === 0 && right === '0folders' && pinned === 'f_fair,f_home,f_cafe,f_papers' && mark === 1 && camera === '2026 設計展' && /未分類/.test(asked) && /子資料夾/.test(asked) && kept === pinned && opens === 'f_cafe', info: JSON.stringify({ shown, left, closed, stayed, little, right, pinned, camera, asked, opens }) };
   });
   T('folder rows: hold for the menu; rename, cover, lock and delete reach everything linked', async p => {
     await p.tap('#tab-folders'); const hold = async id => { const send = await touch(p); await send('touchStart', await rowAt(p, id)); await p.waitForTimeout(560); await send('touchEnd'); await p.waitForTimeout(60); }, item = text => p.locator('#folder-menu button', { hasText: text }), stay = () => p.evaluate(() => state.tab + ':' + state.activeFolderId);
-    await hold('f_daan'); const items = (await p.locator('#folder-menu').innerText()).split(/\n+/).join('|'), notOpened = await stay(); await item('重新命名').tap(); await p.fill('#rename-folder', 'A<i>'); await p.keyboard.press('Enter'); const name = await p.locator(folderRow('f_daan')).innerText();
-    await hold('f_daan'); await item('自訂封面圖').tap(); const n = await p.locator('#cover-choices button').count(); await p.locator('#cover-choices button').last().tap(); const cover = await p.evaluate(() => { const f = folders.find(x => x.id === 'f_daan'); return f.coverId !== 'p1' && getFolderCover(f).id === f.coverId; });
-    await hold('f_cbct'); const shut = await item('自訂封面圖').count(); await p.touchscreen.tap(195, 30); await hold('f_xinyi'); await item('使用 Face ID 上鎖').tap(); const locked = await p.evaluate(() => isPhotoHiddenByLock(photos.find(x => x.folderId === 'f_xinyi'))) + ':' + await stay();
-    await p.evaluate(() => { state.cameraTargetFolderId = 'f_daan_sub1'; removePhotos(['p2']); switchTab('folders'); }); await hold('f_daan'); await item('刪除資料夾').tap(); const before = await p.evaluate(() => photos.length); await button(p, '刪除資料夾').tap();
+    await hold('f_home'); const items = (await p.locator('#folder-menu').innerText()).split(/\n+/).join('|'), notOpened = await stay(); await item('重新命名').tap(); await p.fill('#rename-folder', 'A<i>'); await p.keyboard.press('Enter'); const name = await p.locator(folderRow('f_home')).innerText();
+    await hold('f_home'); await item('自訂封面圖').tap(); const n = await p.locator('#cover-choices button').count(); await p.locator('#cover-choices button').last().tap(); const cover = await p.evaluate(() => { const f = folders.find(x => x.id === 'f_home'); return f.coverId !== 'p1' && getFolderCover(f).id === f.coverId; });
+    await hold('f_papers'); const shut = await item('自訂封面圖').count(); await p.touchscreen.tap(195, 30); await hold('f_cafe'); await item('使用 Face ID 上鎖').tap(); const locked = await p.evaluate(() => isPhotoHiddenByLock(photos.find(x => x.folderId === 'f_cafe'))) + ':' + await stay();
+    await p.evaluate(() => { state.cameraTargetFolderId = 'f_home_dec'; removePhotos(['p2']); switchTab('folders'); }); await hold('f_home'); await item('刪除資料夾').tap(); const before = await p.evaluate(() => photos.length); await button(p, '刪除資料夾').tap();
     const r = await p.evaluate(() => ({ left: folders.map(x => x.id).join(), n: photos.length, lost: photos.concat(state.deletedPhotos.map(d => d.photo)).filter(x => x.folderId && !folders.some(f => f.id === x.folderId)).length, p1: photos.find(x => x.id === 'p1').folderId, camera: state.cameraTargetFolderId }));
-    return { ok: items === '釘選在最上面|重新命名|移至其他資料夾|自訂封面圖|使用 Face ID 上鎖|刪除資料夾' && notOpened === 'folders:null' && name.includes('A<i>') && n > 3 && cover && shut === 0 && locked === 'true:folders:null' && r.left === 'f_xinyi,f_cbct,f_expo' && r.n === before && !r.lost && r.p1 === null && r.camera === null, info: JSON.stringify({ items, notOpened, name, n, cover, shut, locked, ...r }) };
+    return { ok: items === '釘選在最上面|重新命名|移至其他資料夾|自訂封面圖|使用 Face ID 上鎖|刪除資料夾' && notOpened === 'folders:null' && name.includes('A<i>') && n > 3 && cover && shut === 0 && locked === 'true:folders:null' && r.left === 'f_cafe,f_papers,f_fair' && r.n === before && !r.lost && r.p1 === null && r.camera === null, info: JSON.stringify({ items, notOpened, name, n, cover, shut, locked, ...r }) };
   });
   T('folders: deleting or locking the open one goes up; its photos go to the folder above', async p => {
-    const r = await p.evaluate(() => { const at = () => state.tab + ':' + state.activeFolderId; switchTab('folders'); openFolder('f_daan'); openFolder('f_daan_sub1'); const n = photos.filter(x => x.folderId === 'f_daan_sub1').length, up = photos.filter(x => x.folderId === 'f_daan').length; toggleFolderLock('f_daan_sub1'); const lock = at(); openFolder('f_daan_sub1'); relockFolder('f_daan_sub1'); const relock = at();
-      confirmDeleteFolder('f_daan_sub1'); const warn = document.getElementById('modal-layer').innerText; closeModal(); openFolder('f_daan_sub1'); deleteFolder('f_daan_sub1'); const del = at(), merged = photos.filter(x => x.folderId === 'f_daan').length === n + up; deleteFolder('f_daan'); return { lock, relock, warn, del, merged, last: at() }; });
-    return { ok: r.lock === 'library:f_daan' && r.relock === 'library:f_daan' && /大安微笑牙醫/.test(r.warn) && /不用解鎖/.test(r.warn) && r.del === 'library:f_daan' && r.merged && r.last === 'folders:null', info: JSON.stringify(r) };
+    const r = await p.evaluate(() => { const at = () => state.tab + ':' + state.activeFolderId; switchTab('folders'); openFolder('f_home'); openFolder('f_home_dec'); const n = photos.filter(x => x.folderId === 'f_home_dec').length, up = photos.filter(x => x.folderId === 'f_home').length; toggleFolderLock('f_home_dec'); const lock = at(); openFolder('f_home_dec'); relockFolder('f_home_dec'); const relock = at();
+      confirmDeleteFolder('f_home_dec'); const warn = document.getElementById('modal-layer').innerText; closeModal(); openFolder('f_home_dec'); deleteFolder('f_home_dec'); const del = at(), merged = photos.filter(x => x.folderId === 'f_home').length === n + up; deleteFolder('f_home'); return { lock, relock, warn, del, merged, last: at() }; });
+    return { ok: r.lock === 'library:f_home' && r.relock === 'library:f_home' && /新家裝潢/.test(r.warn) && /不用解鎖/.test(r.warn) && r.del === 'library:f_home' && r.merged && r.last === 'folders:null', info: JSON.stringify(r) };
   });
   T('folder page: starred, folders, clean-up, then uncategorized, videos and recently deleted', async p => {
     const r = await p.evaluate(() => { switchTab('folders'); const id = x => document.getElementById(x), others = ['open-uncategorized', 'open-video', 'open-deleted'].map(id), b = [id('open-starred'), ...others].map(e => e.getBoundingClientRect());
@@ -676,41 +706,42 @@ const results = [];
   }, { viewport: { width: 320, height: 540 } });
   T('moving a folder: from its menu, with everything in it, never into itself; Free sees the plans', async p => {
     await p.tap('#tab-folders'); const at = id => p.evaluate(id => folders.find(x => x.id === id).parentId, id), menu = async id => { await p.evaluate(id => openFolderMenu(id), id); await button(p, '移至其他資料夾', '#folder-menu').tap(); };
-    await menu('f_daan'); const places = (await p.locator('#folder-places').innerText()).replace(/\s+/g, ' '); await button(p, '信義美學牙醫').tap(); const into = await at('f_daan'), said = await p.locator('#toast-bar').innerText(), row = await p.locator(folderRow('f_xinyi')).innerText(), shown = await p.locator(folderRow('f_daan')).count();
-    const r = await p.evaluate(() => { const out = {}, here = () => state.tab + ':' + state.activeFolderId; out.kept = getFolderTreeIds('f_xinyi').join() === 'f_xinyi,f_daan,f_daan_sub1'; moveFolder('f_xinyi', 'f_daan_sub1'); out.loop = folders.find(x => x.id === 'f_xinyi').parentId === null;
-      openFolder('f_xinyi'); openFolder('f_daan'); moveFolder('f_daan', null); out.stays = here() === 'library:f_daan' && document.querySelectorAll('.photo-tile').length > 0; goBackFolder(); out.up = here() === 'folders:null';
-      openFolder('f_daan'); moveFolder('f_daan', 'f_cbct'); out.locked = here() === 'folders:null' && leaks() === '' && isPhotoHiddenByLock(photos.find(x => x.id === 'p1')); moveFolder('f_daan', null); out.back = !isPhotoHiddenByLock(photos.find(x => x.id === 'p1')); setTier(false); return out; });
-    await menu('f_daan'); const paywall = await p.locator('#modal-layer').innerText(), free = await at('f_daan');
-    return { ok: /最上層 ✓/.test(places) && !/大安微笑牙醫 (📁|↳|🔒)/.test(places) && !/↳/.test(places) && into === 'f_xinyi' && said === '已將「大安微笑牙醫」移至「信義美學牙醫」' && /1 個子資料夾/.test(row) && shown === 0 && Object.values(r).every(Boolean) && /Shotfile Pro/.test(paywall) && free === null, info: JSON.stringify({ places, into, said, row, shown, r, free }) };
+    await menu('f_home'); const places = (await p.locator('#folder-places').innerText()).replace(/\s+/g, ' '); await button(p, '咖啡店開幕').tap(); const into = await at('f_home'), said = await p.locator('#toast-bar').innerText(), row = await p.locator(folderRow('f_cafe')).innerText(), shown = await p.locator(folderRow('f_home')).count();
+    const r = await p.evaluate(() => { const out = {}, here = () => state.tab + ':' + state.activeFolderId; out.kept = getFolderTreeIds('f_cafe').join() === 'f_cafe,f_home,f_home_dec'; moveFolder('f_cafe', 'f_home_dec'); out.loop = folders.find(x => x.id === 'f_cafe').parentId === null;
+      openFolder('f_cafe'); openFolder('f_home'); moveFolder('f_home', null); out.stays = here() === 'library:f_home' && document.querySelectorAll('.photo-tile').length > 0; goBackFolder(); out.up = here() === 'folders:null';
+      openFolder('f_home'); moveFolder('f_home', 'f_papers'); out.locked = here() === 'folders:null' && leaks() === '' && isPhotoHiddenByLock(photos.find(x => x.id === 'p1')); moveFolder('f_home', null); out.back = !isPhotoHiddenByLock(photos.find(x => x.id === 'p1')); setTier(false); return out; });
+    await menu('f_home'); const paywall = await p.locator('#modal-layer').innerText(), free = await at('f_home');
+    return { ok: /最上層 ✓/.test(places) && !/新家裝潢 (📁|↳|🔒)/.test(places) && !/↳/.test(places) && into === 'f_cafe' && said === '已將「新家裝潢」移至「咖啡店開幕」' && /1 個子資料夾/.test(row) && shown === 0 && Object.values(r).every(Boolean) && /Shotfile Pro/.test(paywall) && free === null, info: JSON.stringify({ places, into, said, row, shown, r, free }) };
   });
   T('moving a folder: hold it, then drag it onto another one', async p => {
     await p.tap('#tab-folders'); const at = id => p.evaluate(id => folders.find(x => x.id === id).parentId, id), clean = () => p.evaluate(() => !document.querySelector('.folder-ghost, .drop-here, .lifted') && document.getElementById('modal-layer').classList.contains('hidden') && state.tab === 'folders');
     const carry = async (id, to, end = 'touchEnd') => { const send = await touch(p), a = await rowAt(p, id); await send('touchStart', a); await p.waitForTimeout(520); const menu = await p.locator('#folder-menu').count(); for (let i = 1; i <= 8; i++) await send('touchMove', [a[0] + (to[0] - a[0]) * i / 8, a[1] + (to[1] - a[1]) * i / 8]); const mid = await p.evaluate(() => ({ ghost: !!document.querySelector('.folder-ghost'), over: document.querySelector('.drop-here')?.dataset.folder, menu: !!document.getElementById('folder-menu') })); await send(end); await p.waitForTimeout(330); return { menu, mid }; };
-    const over = await carry('f_expo', await rowAt(p, 'f_daan')), into = await at('f_expo'), tidy = await clean(), said = await p.locator('#toast-bar').innerText();
-    const self = await carry('f_xinyi', [195, 60]), nowhere = await at('f_xinyi') === null && self.mid.over === undefined && await clean(); await carry('f_xinyi', await rowAt(p, 'f_daan'), 'touchCancel'); const cancelled = await at('f_xinyi') === null && await clean();
-    await p.evaluate(() => openFolder('f_daan')); const [x, y] = await p.locator('#screen-content .folder-row[data-folder="f_expo"]').boundingBox().then(b => [b.x + 40, b.y + b.height / 2]), send = await touch(p); await send('touchStart', [x, y]); await p.waitForTimeout(520); for (let i = 1; i <= 8; i++) await send('touchMove', [x + i * 25, y]); await send('touchEnd'); await p.waitForTimeout(450); const here = await p.evaluate(() => state.activeFolderId);
-    await p.evaluate(() => { moveFolder('f_expo', null); switchTab('folders'); setTier(false); }); await p.waitForTimeout(50); const f = await carry('f_expo', await rowAt(p, 'f_daan')).catch(e => e.message), free = await p.evaluate(() => /Shotfile Pro/.test(document.getElementById('modal-layer').innerText)) && await at('f_expo') === null;
-    return { ok: over.menu === 1 && over.mid.ghost && !over.mid.menu && over.mid.over === 'f_daan' && into === 'f_daan' && tidy && /大安微笑牙醫/.test(said) && nowhere && cancelled && here === 'f_daan' && free, info: JSON.stringify({ over, into, tidy, said, self, nowhere, cancelled, here, f, free }) };
+    const over = await carry('f_fair', await rowAt(p, 'f_home')), into = await at('f_fair'), tidy = await clean(), said = await p.locator('#toast-bar').innerText();
+    const self = await carry('f_cafe', [195, 60]), nowhere = await at('f_cafe') === null && self.mid.over === undefined && await clean(); await carry('f_cafe', await rowAt(p, 'f_home'), 'touchCancel'); const cancelled = await at('f_cafe') === null && await clean();
+    await p.evaluate(() => openFolder('f_home')); const [x, y] = await p.locator('#screen-content .folder-row[data-folder="f_fair"]').boundingBox().then(b => [b.x + 40, b.y + b.height / 2]), send = await touch(p); await send('touchStart', [x, y]); await p.waitForTimeout(520); for (let i = 1; i <= 8; i++) await send('touchMove', [x + i * 25, y]); await send('touchEnd'); await p.waitForTimeout(450); const here = await p.evaluate(() => state.activeFolderId);
+    await p.evaluate(() => { moveFolder('f_fair', null); switchTab('folders'); setTier(false); }); await p.waitForTimeout(50); const f = await carry('f_fair', await rowAt(p, 'f_home')).catch(e => e.message), free = await p.evaluate(() => /Shotfile Pro/.test(document.getElementById('modal-layer').innerText)) && await at('f_fair') === null;
+    return { ok: over.menu === 1 && over.mid.ghost && !over.mid.menu && over.mid.over === 'f_home' && into === 'f_home' && tidy && /新家裝潢/.test(said) && nowhere && cancelled && here === 'f_home' && free, info: JSON.stringify({ over, into, tidy, said, self, nowhere, cancelled, here, f, free }) };
   });
   T('tags: hold and drag to change the order; a tap still renames, a pull still closes', async p => {
     await p.tap('#open-tag-drawer'); await p.tap('#edit-tags'); const order = () => p.evaluate(() => [allTags.map(x => x.zh).join(), [...document.querySelectorAll('.tag-row input')].map(e => e.value).join(), [...document.querySelectorAll('#tag-drawer-list .tag-drawer-row > span:first-child')].map(e => e.innerText).join('')].join('|')), mid = async name => { const b = await p.locator(`.tag-row[data-tag="${name}"]`).boundingBox(); return [b.x + 60, b.y + b.height / 2]; };
     const move = async (from, to, wait = 420) => { const send = await touch(p); await send('touchStart', from); await p.waitForTimeout(wait); for (let i = 1; i <= 8; i++) await send('touchMove', [from[0], from[1] + (to[1] - from[1]) * i / 8]); await send('touchEnd'); await p.waitForTimeout(260); };
-    await p.fill('#tag-manager form input', '打到一半'); await move(await mid('型錄'), await mid('場勘')); const up = await order(), typed = await p.inputValue('#tag-manager form input'), focused = await p.evaluate(() => document.activeElement.tagName); await move(await mid('型錄'), [0, 2000]); const down = await order();
-    await p.locator('.tag-row[data-tag="CBCT"]').tap({ position: { x: 60, y: 15 } }); const editing = await p.evaluate(() => document.activeElement.value); await p.keyboard.type('X'); await p.keyboard.press('Enter'); const renamed = (await order()).includes('#CBCTX'); const same = await p.evaluate(() => { const t = allTags.find(x => x.id === 'CBCT'); return photos.some(x => x.tags.includes('CBCT')) && t.zh; });
-    await move(await mid('場勘'), [0, 800], 0); await p.waitForTimeout(250); const closed = await p.evaluate(() => document.getElementById('modal-layer').classList.contains('hidden'));
-    return { ok: up === '型錄,場勘,CBCT,報價單,管線,完工照|型錄,場勘,CBCT,報價單,管線,完工照|#型錄#場勘#CBCT#報價單#管線#完工照' && typed === '打到一半' && focused === 'BODY' && down.startsWith('場勘,CBCT,報價單,管線,完工照,型錄|場勘,CBCT,報價單,管線,完工照,型錄|') && editing === 'CBCT' && renamed && same === 'CBCTX' && closed, info: JSON.stringify({ up, typed, focused, down, editing, renamed, same, closed }) };
+    await p.fill('#tag-manager form input', '打到一半'); await move(await mid('參考'), await mid('現場')); const up = await order(), typed = await p.inputValue('#tag-manager form input'), focused = await p.evaluate(() => document.activeElement.tagName); await move(await mid('參考'), [0, 2000]); const down = await order();
+    await p.locator('.tag-row[data-tag="家具"]').tap({ position: { x: 60, y: 15 } }); const editing = await p.evaluate(() => document.activeElement.value); await p.keyboard.type('X'); await p.keyboard.press('Enter'); const renamed = (await order()).includes('#家具X'); const same = await p.evaluate(() => { const t = allTags.find(x => x.id === '家具'); return photos.some(x => x.tags.includes('家具')) && t.zh; });
+    await move(await mid('現場'), [0, 800], 0); await p.waitForTimeout(250); const closed = await p.evaluate(() => document.getElementById('modal-layer').classList.contains('hidden'));
+    return { ok: up === '參考,現場,家具,收據,水電,完工|參考,現場,家具,收據,水電,完工|#參考#現場#家具#收據#水電#完工' && typed === '打到一半' && focused === 'BODY' && down.startsWith('現場,家具,收據,水電,完工,參考|現場,家具,收據,水電,完工,參考|') && editing === '家具' && renamed && same === '家具X' && closed, info: JSON.stringify({ up, typed, focused, down, editing, renamed, same, closed }) };
   });
   T('tags: right drawer keeps original order and places AND/OR above the tag row', async p => {
     await p.tap('#open-tag-drawer');
     const before = await p.evaluate(() => [...document.querySelectorAll('#tag-drawer-list [data-drawer-tag]')].map(e => e.dataset.drawerTag).join());
-    await p.locator('#tag-drawer-list [data-drawer-tag="型錄"]').tap();
-    await p.locator('#tag-drawer-list [data-drawer-tag="場勘"]').tap();
+    await p.locator('#tag-drawer-list [data-drawer-tag="參考"]').tap();
+    await p.locator('#tag-drawer-list [data-drawer-tag="現場"]').tap();
     const inside = await p.evaluate(() => ({
       after: [...document.querySelectorAll('#tag-drawer-list [data-drawer-tag]')].map(e => e.dataset.drawerTag).join(),
       drawerLogic: document.getElementById('tag-drawer-logic').innerText.replace(/\s+/g, '|'),
       modeBefore: state.tagMode
     }));
     await p.locator('#tag-drawer-logic button', { hasText: '任一符合' }).tap();
+    const place = await p.evaluate(() => { const box = id => document.getElementById(id).getBoundingClientRect(), d = box('tag-drawer'); return { clearOnTop: box('clear-tags').bottom < box('tag-drawer-search').top + 1, doneBelow: box('close-tag-drawer').top >= box('tag-drawer-list').bottom && box('close-tag-drawer').bottom <= innerHeight && box('close-tag-drawer').width > d.width * 0.8 }; });
     await p.locator('#tag-drawer button', { hasText: '完成' }).tap();
     const outside = await p.evaluate(() => {
       const logic = document.getElementById('tag-logic-pill').getBoundingClientRect();
@@ -721,7 +752,7 @@ const results = [];
         railTags: [...document.querySelectorAll('#floating-tag-rail button[onclick^="toggleTag"]')].map(e => e.innerText.replace(/\s+/g, '')).join()
       };
     });
-    return { ok: before === inside.after && inside.drawerLogic === '同時符合|任一符合' && inside.modeBefore === 'AND' && outside.modeAfter === 'OR' && outside.above && outside.railTags === '#場勘×,#型錄×', info: JSON.stringify({ before, inside, outside }) };
+    return { ok: place.clearOnTop && place.doneBelow && before === inside.after && inside.drawerLogic === '同時符合|任一符合' && inside.modeBefore === 'AND' && outside.modeAfter === 'OR' && outside.above && outside.railTags === '#現場×,#參考×', info: JSON.stringify({ before, inside, outside }) };
   });
   T('selected photos: count on top, star and note together, nothing to press while none is selected', async p => {
     await button(p, '選取', '#screen-content').tap(); const none = await p.evaluate(() => [...document.querySelectorAll('#floating-select-bar button')].every(e => e.disabled)) && await p.locator('#select-count-label').innerText(); await p.tap(tile('p1')); await p.tap(tile('p2')); const two = await p.locator('#select-count-label').innerText(), edit = () => button(p, '編輯', '#floating-select-bar').tap(), pair = k => p.evaluate(k => ['p1', 'p2'].map(id => photos.find(x => x.id === id)[k]), k);
@@ -733,36 +764,36 @@ const results = [];
   T('the "…" menu: one colour, red only for delete, no scrolling; sorting and filtering open their own list', async p => {
     const pop = p.locator('#apple-menu-popover'), open = () => p.evaluate(() => { closeAppleMenu(); toggleAppleMenu(); }), text = async () => (await pop.innerText()).split(/\n+/).map(x => x.trim()).filter(x => x && x !== '›').join('|');
     const look = () => p.evaluate(() => { const m = document.getElementById('apple-menu-popover'); return { colours: [...new Set([...m.querySelectorAll('.menu-label')].map(e => getComputedStyle(e).color))].length, icons: [...m.querySelectorAll('.menu-item')].every(e => e.querySelector('.menu-icon svg') && getComputedStyle(e.querySelector('.menu-icon svg')).color === getComputedStyle(e.querySelector('.menu-label')).color), scrolls: m.scrollHeight > m.clientHeight + 1 }; });
-    await open(); const wall = await text(), one = await look(); await p.evaluate(() => { toggleSelectMode(); }); await open(); const selecting = await text(); await p.evaluate(() => { toggleSelectMode(); openFolder('f_xinyi'); }); await open(); const folder = await text(), two = await look();
+    await open(); const wall = await text(), one = await look(); await p.evaluate(() => { toggleSelectMode(); }); await open(); const selecting = await text(); await p.evaluate(() => { toggleSelectMode(); openFolder('f_cafe'); }); await open(); const folder = await text(), two = await look();
     await button(p, '篩選', '#apple-menu-popover').tap(); const list = await text(), on = await pop.locator('[aria-pressed="true"]').innerText(); await button(p, '篩選', '#apple-menu-popover').tap(); const back = await text() === folder; await button(p, '篩選', '#apple-menu-popover').tap(); await button(p, '已加備註', '#apple-menu-popover').tap(); const chosen = await p.evaluate(() => state.mediaFilter + document.getElementById('apple-menu-popover').classList.contains('hidden')); await open(); const shows = await text();
     return { ok: wall === '排序方式|拍攝時間|篩選項目|全部|設定' && selecting === '排序方式|拍攝時間|篩選項目|全部' && folder === '排序方式|拍攝時間|篩選項目|全部|釘選在最上面|重新命名|移至其他資料夾|自訂封面圖|使用 Face ID 上鎖|刪除資料夾' && one.colours === 1 && two.colours === 2 && one.icons && two.icons && !one.scrolls && !two.scrolls && list === '篩選項目|全部|已加星號|照片|影片|已加備註' && on.trim() === '全部' && back && chosen === 'memotrue' && shows.startsWith('排序方式|拍攝時間|篩選項目|已加備註'), info: JSON.stringify({ wall, selecting, folder, one, two, list, on, back, chosen, shows }) };
   }, { viewport: { width: 390, height: 640 } });
   T('one button for each thing', async p => {
     const r = await p.evaluate(() => { const same = root => { const seen = {}; [...document.querySelectorAll(root + ' button[onclick]')].filter(e => e.getClientRects().length && !e.closest('#filmstrip, .folder-actions')).forEach(e => { const k = e.getAttribute('onclick').replace(/event\.stopPropagation\(\);?/, '').trim(); (seen[k] = seen[k] || []).push(e.getAttribute('aria-label') || e.innerText.trim()); }); return Object.entries(seen).filter(x => x[1].length > 1).map(x => x[0] + ' ×' + x[1].length); }, out = {};
       const page = (name, go, root) => { go(); const d = same(root); if (d.length) out[name] = d; };
-      page('wall', () => { switchTab('library'); toggleTag('CBCT'); }, '#phone-screen'); page('select', () => { clearTags(); toggleSelectMode(); togglePhotoSelectionDOM('p1'); }, '#phone-screen'); page('folders', () => switchTab('folders'), '#phone-screen'); page('folder', () => openFolder('f_daan'), '#phone-screen'); page('map', () => switchTab('map'), '#phone-screen'); page('settings', () => switchTab('settings'), '#phone-screen');
+      page('wall', () => { switchTab('library'); toggleTag('家具'); }, '#phone-screen'); page('select', () => { clearTags(); toggleSelectMode(); togglePhotoSelectionDOM('p1'); }, '#phone-screen'); page('folders', () => switchTab('folders'), '#phone-screen'); page('folder', () => openFolder('f_home'), '#phone-screen'); page('map', () => switchTab('map'), '#phone-screen'); page('settings', () => switchTab('settings'), '#phone-screen');
       page('viewer', () => { switchTab('library'); openPhotoDetail('p1'); }, '#modal-layer'); page('more', () => openPhotoMoreMenu('p1'), '#modal-layer'); page('share', () => { closeSheet(); openSingleShare('p1'); }, '#modal-layer'); page('info', () => { closeSheet(); openPhotoInfoSheet('p1'); }, '#modal-layer'); page('tags', () => openTagManager(), '#modal-layer'); page('temp', () => { closeModal(); openTempCleanupPreview(); }, '#modal-layer'); page('similar', () => openDupCleanupPreview(), '#modal-layer'); page('video', () => openBigVideoPreview(), '#modal-layer'); return out; });
     return { ok: !Object.keys(r).length, info: JSON.stringify(r) };
   });
   T('viewer: the next photo comes from the screen it was opened on, and stays there while it is edited', async p => {
     const r = await p.evaluate(() => { const ids = () => [...document.querySelectorAll('#filmstrip button')].map(e => e.getAttribute('onclick').match(/'(.+?)'/)[1]), all = f => ids().every(id => f(photos.find(x => x.id === id))), out = {};
       switchTab('map'); selectMapPin('xinyi'); openPhotoDetail('p4'); out.map = ids().length > 1 && all(x => x.locationKey === 'xinyi'); closeModal();
-      switchTab('folders'); setSearchWord('#管線'); const hits = searchPhotos().map(x => x.id); openPhotoDetail('p2'); out.search = hits.length > 1 && ids().join() === hits.join(); closeModal(); setSearchWord('');
-      switchTab('library'); toggleTag('CBCT'); const tagged = getFilteredPhotos().map(x => x.id); openPhotoDetail('p1'); openPhotoInfoSheet('p1'); togglePickedTag('CBCT'); closeSheet(); out.tag = ids().join() === tagged.join(); closeModal(); out.gone = !document.querySelector('.photo-tile[data-photo-id="p1"]'); clearTags();
-      openFolder('f_xinyi'); const inside = getFilteredPhotos().map(x => x.id); openPhotoDetail('p4'); assignPhotoFolder('p4', 'f_expo'); out.move = ids().join() === inside.join(); assignPhotoFolder('p4', 'f_cbct'); out.locked = document.getElementById('modal-layer').classList.contains('hidden') && !document.querySelector('[data-photo-id="p4"]'); return out; });
+      switchTab('folders'); setSearchWord('#水電'); const hits = searchPhotos().map(x => x.id); openPhotoDetail('p2'); out.search = hits.length > 1 && ids().join() === hits.join(); closeModal(); setSearchWord('');
+      switchTab('library'); toggleTag('家具'); const tagged = getFilteredPhotos().map(x => x.id); openPhotoDetail('p1'); openPhotoInfoSheet('p1'); togglePickedTag('家具'); closeSheet(); out.tag = ids().join() === tagged.join(); closeModal(); out.gone = !document.querySelector('.photo-tile[data-photo-id="p1"]'); clearTags();
+      openFolder('f_cafe'); const inside = getFilteredPhotos().map(x => x.id); openPhotoDetail('p4'); assignPhotoFolder('p4', 'f_fair'); out.move = ids().join() === inside.join(); assignPhotoFolder('p4', 'f_papers'); out.locked = document.getElementById('modal-layer').classList.contains('hidden') && !document.querySelector('[data-photo-id="p4"]'); return out; });
     return { ok: Object.values(r).every(Boolean) && Object.keys(r).length === 6, info: JSON.stringify(r) };
   });
   T('leaving a page ends its filter and select mode; Free never lands in a subfolder', async p => {
     const r = await p.evaluate(() => { const at = () => [state.tab, state.activeFolderId, state.mediaFilter, state.selectedTags.length, state.selectMode].join(':'), out = [];
-      switchTab('folders'); quickFilter('starred'); switchTab('folders'); switchTab('library'); out.push(at()); switchTab('folders'); openFolder('f_daan'); setMediaFilter('memo'); toggleTag('CBCT'); goBackFolder(); switchTab('library'); out.push(at());
+      switchTab('folders'); quickFilter('starred'); switchTab('folders'); switchTab('library'); out.push(at()); switchTab('folders'); openFolder('f_home'); setMediaFilter('memo'); toggleTag('家具'); goBackFolder(); switchTab('library'); out.push(at());
       setMediaFilter('photo'); switchTab('map'); switchTab('library'); out.push(at()); setMediaFilter('all'); toggleSelectMode(); togglePhotoSelectionDOM('p1'); switchTab('map'); switchTab('library'); out.push(at() + state.selectedPhotoIds.length);
-      toggleSelectMode(); togglePhotoSelectionDOM('p1'); openShareSheet(); finishShare('AirDrop'); out.push(at()); openFolder('f_daan'); openFolder('f_daan_sub1'); toggleTag('管線'); switchTab('settings'); goBackPage(); out.push(at()); switchTab('settings'); setTier(false); goBackPage(); out.push(at()); return out; });
-    const want = ['library::all:0:false', 'library::all:0:false', 'library::photo:0:false', 'library::all:0:false0', 'library::all:0:false', 'library:f_daan_sub1:all:1:false', 'library:f_daan_sub1:all:1:false']; return { ok: r.join() === want.join(), info: JSON.stringify(r) };
+      toggleSelectMode(); togglePhotoSelectionDOM('p1'); openShareSheet(); finishShare('AirDrop'); out.push(at()); openFolder('f_home'); openFolder('f_home_dec'); toggleTag('水電'); switchTab('settings'); goBackPage(); out.push(at()); switchTab('settings'); setTier(false); goBackPage(); out.push(at()); return out; });
+    const want = ['library::all:0:false', 'library::all:0:false', 'library::photo:0:false', 'library::all:0:false0', 'library::all:0:false', 'library:f_home_dec:all:1:false', 'library:f_home_dec:all:1:false']; return { ok: r.join() === want.join(), info: JSON.stringify(r) };
   });
   T('new items: own ids, the real time, a video frame that looks like its video', async p => {
     const r = await p.evaluate(() => { switchTab('camera'); for (let i = 0; i < 20; i++) captureWorkPhoto(); importPhotos(false); importPhotos(false); const now = new Date(), day = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`, shot = photos.find(x => x.id.startsWith('p_new_')).date; captureVideoFrame('p6'); const frame = photos[0], video = photos.find(x => x.id === 'p6');
       const label = d => { photos[0].date = d; openPhotoDetail(photos[0].id); return document.querySelector('[data-viewer] button .truncate').previousElementSibling.innerText; }, y = now.getFullYear(); const zh = [label(`${y}/03/05 09:10`), label(`${y - 1}/12/28 09:10`)]; setLang('en'); const en = label(`${y - 1}/12/28 09:10`);
-      return { ids: new Set(photos.map(x => x.id)).size === photos.length, today: shot.startsWith(day) && /^\S+ \d\d:\d\d$/.test(shot), frame: frame.type === 'photo' && /DENTAL EXPO/.test(renderPhoto(frame)) && !/<polygon/.test(renderPhoto(frame)) && /<polygon/.test(renderPhoto(video)), zh: zh.join() === `3月5日 09:10,${y - 1}年12月28日 09:10`, en: en === `Dec 28, ${y - 1} 09:10` }; });
+      return { ids: new Set(photos.map(x => x.id)).size === photos.length, today: shot.startsWith(day) && /^\S+ \d\d:\d\d$/.test(shot), frame: frame.type === 'photo' && /DESIGN FAIR/.test(renderPhoto(frame)) && !/<polygon/.test(renderPhoto(frame)) && /<polygon/.test(renderPhoto(video)), zh: zh.join() === `3月5日 09:10,${y - 1}年12月28日 09:10`, en: en === `Dec 28, ${y - 1} 09:10` }; });
     return { ok: Object.values(r).every(Boolean), info: JSON.stringify(r) };
   });
   T('paywall: on a short screen it scrolls, nothing is squashed', async p => {
@@ -778,31 +809,31 @@ const results = [];
   T('leaving the app locks opened folders again, wherever the user was', async p => {
     const r = await p.evaluate(() => {
       const out = {}, at = () => state.tab + ':' + state.activeFolderId, box = document.getElementById('modal-layer'), toast = () => document.getElementById('toast-bar').innerText;
-      const open = () => { closeModal(); finishSelecting(); switchTab('folders'); openFolder('f_cbct'); }, away = () => { leaveApp(); const l = leaks(); returnToApp(); return l === ''; };
+      const open = () => { closeModal(); finishSelecting(); switchTab('folders'); openFolder('f_papers'); }, away = () => { leaveApp(); const l = leaks(); returnToApp(); return l === ''; };
       open(); const seen = leaks() === '' && document.querySelectorAll('.photo-tile').length === 1; out.folder = seen && away() && at() === 'folders:null' && toast() === '資料夾已自動上鎖';
-      openFolder('f_cbct'); out.again = document.querySelectorAll('.photo-tile').length === 1;
+      openFolder('f_papers'); out.again = document.querySelectorAll('.photo-tile').length === 1;
       open(); switchTab('library'); const n = getFilteredPhotos().length; toggleSelectMode(); state.selectedPhotoIds = ['p1', 'p3']; render(); out.wall = away() && getFilteredPhotos().length === n - 1 && state.selectMode && state.selectedPhotoIds.join() === 'p1' && at() === 'library:null';
       open(); switchTab('library'); toggleSelectMode(); state.selectedPhotoIds = ['p1', 'p3']; render(); openShareSheet(); out.share = away() && !box.children.length && state.shareIds === null;
       open(); openPhotoDetail('p3'); out.viewer = away() && !box.children.length && at() === 'folders:null';
       open(); openPhotoDetail('p3'); openPhotoInfoSheet('p3'); out.info = away() && !box.children.length;
-      open(); openCoverPicker('f_cbct'); out.cover = away() && !box.children.length;
+      open(); openCoverPicker('f_papers'); out.cover = away() && !box.children.length;
       open(); switchTab('library'); openTempCleanupPreview(); out.temp = away() && !box.children.length;
       open(); switchTab('settings'); out.settings = away() && state.tab === 'settings'; goBackPage(); out.back = at() === 'folders:null';
-      folders.push({ id: 'in', parentId: 'f_cbct', name: 'in', nameEn: 'in', locked: false, coverId: null }); photos.find(x => x.id === 'p5').folderId = 'in'; open(); openFolder('in'); out.inside = away() && at() === 'folders:null';
-      folders.push({ id: 'sub', parentId: 'f_daan', name: 'sub', nameEn: 'sub', locked: true, coverId: null }); photos.find(x => x.id === 'p7').folderId = 'sub'; closeModal(); switchTab('folders'); openFolder('f_daan'); openFolder('sub'); out.above = away() && at() === 'library:f_daan';
+      folders.push({ id: 'in', parentId: 'f_papers', name: 'in', nameEn: 'in', locked: false, coverId: null }); photos.find(x => x.id === 'p5').folderId = 'in'; open(); openFolder('in'); out.inside = away() && at() === 'folders:null';
+      folders.push({ id: 'sub', parentId: 'f_home', name: 'sub', nameEn: 'sub', locked: true, coverId: null }); photos.find(x => x.id === 'p7').folderId = 'sub'; closeModal(); switchTab('folders'); openFolder('f_home'); openFolder('sub'); out.above = away() && at() === 'library:f_home';
       open(); switchTab('map'); out.map = away() && state.tab === 'map'; return out;
     });
     return { ok: Object.values(r).every(Boolean), info: JSON.stringify(r) };
   });
   T('leaving the app loses no work', async p => {
     const r = await p.evaluate(() => {
-      const out = {}, box = document.getElementById('modal-layer'), toast = () => document.getElementById('toast-bar').innerText, unlock = () => { closeModal(); switchTab('folders'); openFolder('f_cbct'); }, away = () => { leaveApp(); const l = leaks(); returnToApp(); return l === ''; };
+      const out = {}, box = document.getElementById('modal-layer'), toast = () => document.getElementById('toast-bar').innerText, unlock = () => { closeModal(); switchTab('folders'); openFolder('f_papers'); }, away = () => { leaveApp(); const l = leaks(); returnToApp(); return l === ''; };
       const line = { type: 'pen', color: '#FF3B30', w: 4, pts: [[20, 20], [90, 90]] };
       unlock(); openMarkupEditor('p3'); state.markupDraft.items.push(line); out.drawn = away() && !box.children.length && !state.markupDraft && state.markups.p3?.length === 1 && toast() === '標示已儲存，資料夾已自動上鎖';
       unlock(); switchTab('library'); openMarkupEditor('p1'); state.markupDraft.items.push(line); out.drawing = away() && !!box.querySelector('[data-markup-editor]') && state.markupDraft.items.length === 1 && !state.markups.p1; saveMarkup(); out.saves = state.markups.p1.length === 1 && box.querySelector('[data-viewer]').dataset.viewer === 'p1';
       unlock(); switchTab('library'); openPhotoDetail('p1'); const strip = box.innerHTML.includes("'p3'"); out.photo = strip && away() && box.querySelector('[data-viewer]').dataset.viewer === 'p1' && !box.querySelector('[data-viewer]').inert;
-      state.unlockedFolders.f_cbct = true; openPhotoDetail('p1'); openPhotoInfoSheet('p1'); const memo = box.querySelector('textarea'); memo.value = '寫到一半'; memo.oninput(); out.memo = away() && box.querySelector('textarea')?.value === '寫到一半' && box.querySelector('[data-viewer]').inert; closeSheet(); out.closes = !document.getElementById('sheet-layer') && !box.querySelector('[data-viewer]').inert && photos.find(x => x.id === 'p1').memo === '寫到一半';
-      unlock(); switchTab('folders'); openNewFolderModal(); document.getElementById('new-folder-name').value = '新診所'; out.name = away() && document.getElementById('new-folder-name')?.value === '新診所'; createNewFolder(false, null); out.made = folders.some(f => f.name === '新診所');
+      state.unlockedFolders.f_papers = true; openPhotoDetail('p1'); openPhotoInfoSheet('p1'); const memo = box.querySelector('textarea'); memo.value = '寫到一半'; memo.oninput(); out.memo = away() && box.querySelector('textarea')?.value === '寫到一半' && box.querySelector('[data-viewer]').inert; closeSheet(); out.closes = !document.getElementById('sheet-layer') && !box.querySelector('[data-viewer]').inert && photos.find(x => x.id === 'p1').memo === '寫到一半';
+      unlock(); switchTab('folders'); openNewFolderModal(); document.getElementById('new-folder-name').value = '新店面'; out.name = away() && document.getElementById('new-folder-name')?.value === '新店面'; createNewFolder(false, null); out.made = folders.some(f => f.name === '新店面');
       closeModal(); document.getElementById('toast-bar').textContent = ''; switchTab('library'); openPhotoDetail('p1'); const same = box.firstElementChild; out.nothing = away() && box.firstElementChild === same && toast() === ''; return out;
     });
     return { ok: Object.values(r).every(Boolean), info: JSON.stringify(r) };
