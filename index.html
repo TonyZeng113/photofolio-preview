@@ -522,6 +522,10 @@
     .modal-layer > div { min-height: 0; }
     .sheet-layer { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; }
     .sheet-layer > div { min-height: 0; }
+    /* Plan page: --h is the height of the pictures. fitPaywall() makes them, and .tight the space around them,
+       smaller when the prices would not fit on the screen */
+    .pw { --h: 204px; --gap: 18px; --pad: 16px; --in: 13px; --title: 27px; --plan: 15px; }
+    .pw.tight { --gap: 11px; --pad: 12px; --in: 8px; --title: 23px; --plan: 11px; }
     /* Dark Mode Modal & Sheet Elevation: frosted scrim + luminous hairline rim */
     body.studio-dark .modal-layer > div[onclick],
     body.studio-dark .sheet-layer > div[onclick] {
@@ -1051,6 +1055,7 @@
       '匯出至系統「照片」': 'Export to Photos',
       '暫存至系統「照片」': 'Save Temporarily to Photos',
       '升級 Pro': 'Upgrade to Pro',
+      '搜尋照片文字、地圖看照片、馬賽克等功能': 'Photo text search, map, mosaic and more',
       '取消': 'Cancel',
       '完成': 'Done',
       '建立': 'Create',
@@ -1252,7 +1257,7 @@
       '這是原型的草稿，正式上架前會補上聯絡方式和生效日期。': 'This is a draft for the prototype. Contact details and a start date will be added before release.',
       '地圖': 'Map',
       '三秒找到任何照片': 'Find any photo in 3s',
-      '左右滑，看看 {n} 項 Pro 功能': 'Swipe to see all {n} Pro features',
+      '左右滑，看看更多 Pro 功能': 'Swipe to see more Pro features',
       '搜尋照片裡的文字': 'Search Text in Photos',
       '菜單、收據、文件都找得到，不上傳雲端': 'Menus, receipts, papers. Never uploaded',
       '1 張符合': '1 match',
@@ -3210,12 +3215,21 @@
           </div>
         </div>
         <div style="padding:4px 14px 152px; display:flex; flex-direction:column; gap:14px;">
-          <button onclick="openPaywall()" style="width:100%; text-align:left; padding:16px 18px; border-radius:18px; background:linear-gradient(135deg, #212226, #111113); color:#F5F5F7; border:1px solid rgba(181,120,90,0.42); display:flex; align-items:center; justify-content:space-between; gap:12px;">
-            <div style="min-width:0;">
-              <div style="font-size:16px; font-weight:800; letter-spacing:-0.025em; color:#FFFFFF;">Shotfile <span style="color:#EA9F78;">Pro</span></div>
-              <div style="font-size:12.5px; opacity:0.86; margin-top:3px;">${state.isPro ? proPlanName() : tr('早鳥終身版 NT$490')}</div>
-            </div>
-            <span style="opacity:0.75; font-size:15px;">→</span>
+          <button id="settings-pro" onclick="openPaywall()" style="width:100%; text-align:left; border:1px solid rgba(201,140,109,0.6); color:#F5F5F7; display:flex; ${state.isPro
+            ? 'align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border-radius:18px; background:linear-gradient(135deg, #212226, #111113);'
+            : 'flex-direction:column; padding:20px 18px 18px; border-radius:22px; background:radial-gradient(110% 130% at 100% 0%, rgba(210,148,116,0.42), transparent 62%), linear-gradient(135deg, #2A2421, #131214);'}">
+            ${state.isPro ? `
+            <span style="min-width:0;">
+              <span style="display:block; font-size:16px; font-weight:800; letter-spacing:-0.025em; color:#FFFFFF;">Shotfile <span style="color:#EA9F78;">Pro</span></span>
+              <span style="display:block; font-size:12.5px; opacity:0.86; margin-top:3px;">${proPlanName()}</span>
+            </span>
+            <span style="opacity:0.75; font-size:15px;">→</span>` : `
+            <span style="font-size:27px; font-weight:800; letter-spacing:-0.03em; line-height:1.15; color:#FFFFFF;">Shotfile <span style="color:#EA9F78;">Pro</span></span>
+            <span style="font-size:13.5px; line-height:1.45; color:rgba(245,245,247,0.8); margin-top:6px;">${tr('搜尋照片文字、地圖看照片、馬賽克等功能')}</span>
+            <span id="settings-upgrade" style="align-self:stretch; margin-top:16px; padding:11px 12px 12px; border-radius:16px; text-align:center; background:linear-gradient(135deg, #D29474 0%, #A96B4D 100%); color:#FFFFFF; box-shadow:0 8px 22px rgba(0,0,0,0.32);">
+              <span style="display:block; font-size:17px; font-weight:800; line-height:1.3;">${tr('升級 Pro')}</span>
+              <span style="display:block; font-size:12.5px; font-weight:600; line-height:1.4;">${tr('早鳥終身版 NT$490')}</span>
+            </span>`}
           </button>
 
           <div id="settings-display" style="border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; overflow:hidden;">
@@ -5336,9 +5350,13 @@
     const proPlanName = () => state.proPlan === 'yearly' ? tr('已啟用年度方案') : tr('已啟用終身版');
     let _pwSlide = 0;
     const PW_GAP = 12;
+    // Five dots at most, as iOS does with many pages: they move along, and a small one means there is more that way
     function markPaywallDot() {
-      document.querySelectorAll('.pw-dot').forEach((d, i) => {
-        const on = i === _pwSlide;
+      const dots = [...document.querySelectorAll('.pw-dot')], first = Math.max(0, Math.min(dots.length - 5, _pwSlide - 2));
+      dots.forEach((d, i) => {
+        const on = i === _pwSlide, more = (i === first && first > 0) || (i === first + 4 && i < dots.length - 1);
+        d.style.display = i < first || i > first + 4 ? 'none' : '';
+        d.style.transform = more ? 'scale(0.6)' : '';
         d.style.width = on ? '20px' : '6.5px';
         d.style.opacity = on ? '1' : '0.32';
         d.style.background = on ? ph().gold : ph().muted;
@@ -5411,6 +5429,18 @@
       `);
     }
 
+    // Both plans must be on the screen without scrolling: tighten the spacing first, then make the pictures smaller
+    function fitPaywall() {
+      const page = document.getElementById('pw-page'), box = document.getElementById('pw-scroll'), plans = document.getElementById('pw-plans');
+      if (!plans) return;
+      const over = () => plans.offsetTop + plans.offsetHeight + 8 - box.clientHeight;
+      page.classList.remove('tight'); page.style.setProperty('--h', '204px');
+      if (over() <= 0) return;
+      page.classList.add('tight');
+      page.style.setProperty('--h', Math.max(120, Math.min(204, 204 - over())) + 'px');
+    }
+    window.addEventListener('resize', fitPaywall);
+
     function openPaywall() {
       const c = ph();
       const dark = state.theme === 'dark';
@@ -5422,13 +5452,14 @@
         : 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(181,120,90,0.15) 0%, transparent 72%)';
       const stageBg = dark ? 'linear-gradient(145deg,#13161D,#222733)' : 'linear-gradient(145deg,#E2E5EC,#F4F5F8)';
       const green = dark ? '#9BC4A4' : '#47604D';
-      const stage = (body, more = '') => `<div style="height:204px; border-radius:16px; position:relative; overflow:hidden; background:${stageBg}; border:1px solid ${c.border}; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:12px; ${more}">${body}</div>`;
-      const pic = (art, size, more = '') => `<span style="width:min(${size}px, 100%); aspect-ratio:1; border-radius:${Math.round(size / 6)}px; overflow:hidden; flex-shrink:0; display:block; position:relative; border:1px solid ${c.border}; ${more}">${renderArtSVG(art)}</span>`;
-      const row = (body, more = '') => `<div style="display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:13px; background:${c.surface}; border:1px solid ${c.border}; font-size:13px; font-weight:600; ${more}">${body}</div>`;
-      const badge = (text, color = copperBright, bg = 'rgba(181,120,90,0.2)') => `<span class="mono" style="padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; background:${bg}; color:${color};">${text}</span>`;
+      const u = px => `calc(var(--h) * ${(px / 204).toFixed(4)})`, font = px => `font-size:max(11px, ${u(px)});`; // px as drawn in a 204px picture
+      const stage = (body) => `<div class="pw-stage" style="height:var(--h); border-radius:16px; position:relative; overflow:hidden; background:${stageBg}; border:1px solid ${c.border}; padding:${u(16)} 16px; display:flex; flex-direction:column; justify-content:center; gap:${u(12)};">${body}</div>`;
+      const pic = (art, size, more = '') => `<span style="width:min(${u(size)}, 100%); aspect-ratio:1; border-radius:${Math.round(size / 6)}px; overflow:hidden; flex-shrink:0; display:block; position:relative; border:1px solid ${c.border}; ${more}">${renderArtSVG(art)}</span>`;
+      const row = (body, more = '') => `<div style="display:flex; align-items:center; gap:10px; padding:calc(${u(16)} - 6px) 12px; border-radius:13px; background:${c.surface}; border:1px solid ${c.border}; ${font(13)} font-weight:600; ${more}">${body}</div>`;
+      const badge = (text, color = copperBright, bg = 'rgba(181,120,90,0.2)') => `<span class="mono" style="padding:${u(4)} 10px; border-radius:999px; ${font(12)} font-weight:700; white-space:nowrap; background:${bg}; color:${color};">${text}</span>`;
       const saved = (text) => badge(text, green, 'rgba(95,116,100,0.2)');
-      const pin = (text, at, bg) => `<span style="position:absolute; ${at} padding:5.5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; background:${bg}; color:#fff; box-shadow:0 6px 16px rgba(0,0,0,0.26);">📍 ${tr(text)}</span>`;
-      const muted = (text) => `<span style="color:${c.muted}; font-weight:500;">${text}</span>`;
+      const pin = (text, at, bg) => `<span style="position:absolute; ${at} padding:${u(5.5)} 12px; border-radius:999px; ${font(12.5)} font-weight:700; background:${bg}; color:#fff; box-shadow:0 6px 16px rgba(0,0,0,0.26);">📍 ${tr(text)}</span>`;
+      const muted = (text) => `<span style="color:${c.muted}; ${font(13)} font-weight:500; white-space:nowrap;">${text}</span>`;
 
       // One page for each Pro feature, no more and no fewer
       const slides = [
@@ -5436,18 +5467,18 @@
               ${row(`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${copperBright}" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span style="flex:1;">LATTE</span>${badge(tr('1 張符合'))}`, 'border-color:rgba(181,120,90,0.52);')}
               <div style="display:flex; align-items:center; gap:14px;">
                 ${pic('menu_board', 96)}
-                <div style="min-width:0;"><div style="font-size:14px; font-weight:700;">${tr('菜單黑板')}</div><div class="mono" style="font-size:12px; color:${c.muted}; margin-top:6px; line-height:1.6;">MENU<br><mark style="background:rgba(234,159,120,0.34); color:inherit; border-radius:3px; padding:0 3px;">LATTE</mark> 120</div></div>
+                <div style="min-width:0;"><div style="${font(14)} font-weight:700;">${tr('菜單黑板')}</div><div class="mono" style="${font(12)} color:${c.muted}; margin-top:${u(6)}; line-height:1.6;">MENU<br><mark style="background:rgba(234,159,120,0.34); color:inherit; border-radius:3px; padding:0 3px;">LATTE</mark> 120</div></div>
               </div>`)],
         [tr('在地圖上看照片'), tr('點開地點，直接看那裡的照片'), stage(`
               <svg viewBox="0 0 320 204" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; width:100%; height:100%; background:${dark ? '#151920' : '#DCE2E8'};">
                 <path d="M0 64 Q130 38 320 72" stroke="${dark ? '#242C36' : '#C6D2DC'}" stroke-width="18" fill="none"/>
                 <path d="M58 0 V204 M160 0 V204 M254 0 V204 M0 136 H320" stroke="${dark ? '#20242C' : '#F5F6F8'}" stroke-width="5"/>
               </svg>
-              ${pin('大安 8', 'left:22px; top:88px;', c.gold)}${pin('信義 5', 'left:128px; top:28px;', dark ? '#2B303A' : '#111113')}${pin('南港 4', 'right:18px; top:78px;', '#5C7D99')}
-              <div style="position:absolute; left:14px; right:14px; bottom:14px; display:flex; gap:8px; justify-content:center;">${['living_room', 'outlet', 'hallway', 'floor_plan'].map(a => pic(a, 52)).join('')}</div>`)],
+              ${pin('大安 8', `left:22px; top:${u(88)};`, c.gold)}${pin('信義 5', `left:128px; top:${u(28)};`, dark ? '#2B303A' : '#111113')}${pin('南港 4', `right:18px; top:${u(78)};`, '#5C7D99')}
+              <div style="position:absolute; left:14px; right:14px; bottom:${u(14)}; display:flex; gap:8px; justify-content:center;">${['living_room', 'outlet', 'hallway', 'floor_plan'].map(a => pic(a, 52)).join('')}</div>`)],
         [tr('馬賽克'), tr('蓋住車牌、地址、電話，隨時可以復原'), stage(`
-              <svg viewBox="0 0 320 204" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0; width:100%; height:100%;">${
-                artBox(0, 0, 320, 204, '#CFD6DC') + artBox(0, 158, 320, 46, '#8B9199')
+              <svg viewBox="0 0 320 204" style="position:absolute; inset:0; width:100%; height:100%;">${
+                artBox(-400, -200, 1120, 600, '#CFD6DC') + artBox(-400, 158, 1120, 300, '#8B9199')
                 + artBox(88, 150, 30, 32, '#23262B', 8) + artBox(202, 150, 30, 32, '#23262B', 8)
                 + '<path d="M92 84L114 34Q118 24 130 24H190Q202 24 206 34L228 84Z" fill="#B5785A"/><path d="M110 78L126 42Q128 38 133 38H187Q192 38 194 42L210 78Z" fill="#33404B"/>'
                 + artBox(72, 74, 176, 86, '#C98C6D', 18) + artBox(72, 136, 176, 26, '#9A6547', 10) + artBox(82, 88, 30, 16, '#D9534F', 6) + artBox(208, 88, 30, 16, '#D9534F', 6)
@@ -5458,91 +5489,91 @@
               ${row(`📁 <span style="flex:1;">${tr('12 月進度')}</span>${muted(4)}`, 'margin-left:24px;')}
               ${row(`📁 <span style="flex:1;">${tr('廚房')}</span>${muted(2)}`, 'margin-left:48px;')}`)],
         [tr('移動資料夾'), tr('長按拖進另一個資料夾，照片一起搬'), stage(`
-              ${row(`📁 <span style="flex:1;">${tr('新家裝潢')}</span>${muted('›')}`, `border:2px dashed ${c.gold}; padding:18px 14px 34px;`)}
-              ${row(`📁 <span style="flex:1;">${tr('收據與合約')}</span>${muted(3)}`, 'margin:-40px 10px 0 40px; transform:rotate(-2.5deg); box-shadow:0 14px 30px rgba(0,0,0,0.32);')}`)],
+              ${row(`📁 <span style="flex:1;">${tr('新家裝潢')}</span>${muted('›')}`, `border:2px dashed ${c.gold}; padding:${u(18)} 14px ${u(34)};`)}
+              ${row(`📁 <span style="flex:1;">${tr('收據與合約')}</span>${muted(3)}`, `margin:calc(-1 * ${u(40)}) 10px 0 40px; transform:rotate(-2.5deg); box-shadow:0 14px 30px rgba(0,0,0,0.32);`)}`)],
         [tr('清理相似照片'), tr('先選好最清楚的一張，其他由你決定'), stage(`
               <div style="display:flex; justify-content:center; gap:9px;">
-                ${[1, 0, 0].map(keep => `<div style="flex:0 1 84px; min-width:0; text-align:center;">${pic('window_seat', 84, `border:2.5px solid ${keep ? green : 'transparent'}; opacity:${keep ? 1 : 0.5};`)}<div style="margin-top:7px; font-size:12px; font-weight:600; color:${keep ? green : c.muted};">${keep ? tr('建議保留') : tr('移除')}</div></div>`).join('')}
+                ${[1, 0, 0].map(keep => `<div style="flex:0 1 max(${u(84)}, 62px); min-width:0; display:flex; flex-direction:column; align-items:center;">${pic('window_seat', 84, `border:2.5px solid ${keep ? green : 'transparent'}; opacity:${keep ? 1 : 0.5};`)}<div style="margin-top:${u(7)}; ${font(12)} font-weight:600; white-space:nowrap; color:${keep ? green : c.muted};">${keep ? tr('建議保留') : tr('移除')}</div></div>`).join('')}
               </div>
               <div style="text-align:center;">${saved(tr('釋放 {n}').replace('{n}', '6.8 MB'))}</div>`)],
         [tr('清理大型影片'), tr('馬上看到哪支影片最占空間'), stage(`
               <div style="display:flex; align-items:center; gap:14px;">
                 ${pic('video_fair', 96)}
-                <div style="min-width:0;"><div style="font-size:14px; font-weight:700;">${tr('設計展現場')}</div><div style="font-size:22px; font-weight:800; color:${c.danger}; margin:5px 0 8px;">412 MB</div>${saved(tr('可以釋放'))}</div>
+                <div style="min-width:0;"><div style="${font(14)} font-weight:700;">${tr('設計展現場')}</div><div style="font-size:${u(22)}; line-height:1.2; font-weight:800; color:${c.danger}; margin:${u(5)} 0 ${u(8)};">412 MB</div>${saved(tr('可以釋放'))}</div>
               </div>
               <div style="height:9px; border-radius:999px; background:${c.surface2}; overflow:hidden;"><div style="width:82%; height:100%; border-radius:999px; background:${c.danger};"></div></div>`)],
         [tr('輸出 ZIP'), tr('多張照片打包成一個檔案，方便寄出'), stage(`
               <div style="display:flex; align-items:center; justify-content:center; gap:12px;">
-                <div style="flex:0 1 123px; min-width:0; display:grid; grid-template-columns:1fr 1fr; gap:7px;">${['receipt', 'size_chart', 'floor_plan', 'warranty_card'].map(a => pic(a, 58)).join('')}</div>
+                <div style="flex:0 1 calc(${u(116)} + 7px); min-width:0; display:grid; grid-template-columns:1fr 1fr; gap:7px;">${['receipt', 'size_chart', 'floor_plan', 'warranty_card'].map(a => pic(a, 58)).join('')}</div>
                 <span style="font-size:22px; color:${copperBright};">→</span>
-                <div style="flex:0 0 84px; height:104px; border-radius:14px; background:${c.surface}; border:1px solid ${c.border}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;"><span style="font-size:22px; font-weight:800; color:${copperBright};">ZIP</span><span style="font-size:12px; color:${c.muted};">${tr('4 個項目')}</span></div>
+                <div style="flex:0 0 ${u(84)}; height:${u(104)}; border-radius:14px; background:${c.surface}; border:1px solid ${c.border}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:${u(8)};"><span style="font-size:${u(22)}; font-weight:800; color:${copperBright};">ZIP</span><span style="${font(12)} color:${c.muted}; white-space:nowrap;">${tr('4 個項目')}</span></div>
               </div>`)],
         [tr('壓縮照片'), tr('檔案變小，看起來一樣清楚'), stage(`
               <div style="display:flex; align-items:center; justify-content:center; gap:14px;">
-                <div style="flex:0 1 104px; min-width:0; text-align:center;">${pic('storefront', 104)}<div style="margin-top:9px;">${muted('3.2 MB')}</div></div>
-                <span style="font-size:22px; color:${copperBright}; padding-bottom:34px;">→</span>
-                <div style="flex:0 1 104px; min-width:0; text-align:center;">${pic('storefront', 104)}<div style="margin-top:7px;">${saved('0.8 MB')}</div></div>
+                <div style="flex:0 1 ${u(104)}; min-width:0; text-align:center;">${pic('storefront', 104)}<div style="margin-top:${u(9)};">${muted('3.2 MB')}</div></div>
+                <span style="font-size:22px; color:${copperBright}; padding-bottom:${u(34)};">→</span>
+                <div style="flex:0 1 ${u(104)}; min-width:0; text-align:center;">${pic('storefront', 104)}<div style="margin-top:${u(7)};">${saved('0.8 MB')}</div></div>
               </div>`)]
       ].map(([title, sub, visual]) => ({ title, sub, visual }));
 
       openSheet(`
-        <div style="flex:1; display:flex; flex-direction:column; background:${c.bg}; color:${c.text}; position:relative; min-height:0; overflow:hidden;">
+        <div id="pw-page" class="pw" style="flex:1; display:flex; flex-direction:column; background:${c.bg}; color:${c.text}; position:relative; min-height:0; overflow:hidden;">
           <div style="position:absolute; inset:0 0 auto 0; height:260px; background:${heroGlow}; pointer-events:none;"></div>
 
           <!-- PW 01: Spacious Single-Focus Hero Carousel + Side-by-Side Pricing (Wordmark Only) -->
-          <div class="no-scrollbar" style="flex:1; overflow-y:auto; padding:calc(var(--safe-top) + 14px) 18px 20px; display:flex; flex-direction:column; gap:18px; position:relative; z-index:2;">
+          <div id="pw-scroll" class="no-scrollbar" style="flex:1; min-height:0; overflow-y:auto; padding:calc(var(--safe-top) + 14px) 18px 20px; display:flex; flex-direction:column; gap:var(--gap); position:relative; z-index:2;">
             <div style="flex-shrink:0; display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:19px; font-weight:800; letter-spacing:-0.03em; color:${c.text};">Shotfile <span style="color:${copperBright};">Pro</span></span>
               <button onclick="closeSheet()" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">✕</button>
             </div>
 
-            <div style="flex-shrink:0; text-align:center; padding:4px 0 2px;">
-              <h2 style="font-size:27px; font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.2;">${tr('三秒找到任何照片')}</h2>
-              <p style="font-size:13.5px; color:${c.muted}; margin:7px 0 0; line-height:1.45;">${tr('左右滑，看看 {n} 項 Pro 功能').replace('{n}', slides.length)}</p>
+            <div style="flex-shrink:0; text-align:center;">
+              <h2 style="font-size:var(--title); font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.2;">${tr('三秒找到任何照片')}</h2>
+              <p style="font-size:13.5px; color:${c.muted}; margin:4px 0 0; line-height:1.45;">${tr('左右滑，看看更多 Pro 功能')}</p>
             </div>
 
             <!-- ONE Larger Focused Interactive Hero Carousel -->
-            <div style="flex-shrink:0; border-radius:22px; background:${c.surface}; border:1px solid ${c.border}; padding:16px 16px 14px; display:flex; flex-direction:column; gap:14px; box-shadow:0 12px 32px rgba(0,0,0,${dark?0.3:0.06});">
+            <div style="flex-shrink:0; border-radius:22px; background:${c.surface}; border:1px solid ${c.border}; padding:var(--pad); display:flex; flex-direction:column; gap:var(--in); box-shadow:0 12px 32px rgba(0,0,0,${dark?0.3:0.06});">
               <div id="pw-hero-track" class="no-scrollbar" onscroll="syncPaywallDot(this)" style="display:flex; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; gap:12px;">
                 ${slides.map((sl, i) => `
-                  <div onclick="setPaywallSlide(${(i + 1) % slides.length})" style="min-width:100%; scroll-snap-align:center; display:flex; flex-direction:column; gap:12px; cursor:pointer;">
+                  <div onclick="setPaywallSlide(${(i + 1) % slides.length})" style="min-width:100%; scroll-snap-align:center; display:flex; flex-direction:column; gap:var(--in); cursor:pointer;">
                     ${sl.visual}
-                    <div style="text-align:center; padding:2px 4px 0;">
+                    <div style="text-align:center;">
                       <div style="font-size:16px; font-weight:700; letter-spacing:-0.015em;">${sl.title}</div>
                       <div style="font-size:12.5px; color:${c.muted}; margin-top:3px;">${sl.sub}</div>
                     </div>
                   </div>
                 `).join('')}
               </div>
-              <div style="display:flex; justify-content:center; align-items:center; gap:7px; padding-top:2px;">
+              <div style="display:flex; justify-content:center; align-items:center; gap:7px;">
                 ${slides.map((_, i) => `
-                  <button class="pw-dot" onclick="setPaywallSlide(${i})" aria-label="Slide ${i + 1}" style="height:6.5px; width:${i === _pwSlide ? '22px' : '6.5px'}; border-radius:999px; background:${i === _pwSlide ? c.gold : c.muted}; opacity:${i === _pwSlide ? '1' : '0.32'}; transition:all .2s;"></button>
+                  <button class="pw-dot" onclick="setPaywallSlide(${i})" aria-label="Slide ${i + 1}" style="height:6.5px; border-radius:999px; transition:width .2s, opacity .2s, background .2s;"></button>
                 `).join('')}
               </div>
             </div>
 
             <!-- Side-by-Side Pricing Cards (PW 01 Clean Split) -->
             ${state.isPro ? '' : `
-            <div style="flex-shrink:0; display:grid; grid-template-columns:1fr 1fr; gap:11px; padding-top:6px;">
-              <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="text-align:left; padding:16px 14px 15px; border-radius:19px; background:${isLife ? cardGlow : c.surface}; border:2px solid ${isLife ? c.gold : c.border}; position:relative; display:flex; flex-direction:column; justify-content:space-between; transition:all .15s;">
+            <div id="pw-plans" style="flex-shrink:0; display:grid; grid-template-columns:1fr 1fr; gap:11px; padding-top:6px;">
+              <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="text-align:left; padding:var(--plan) 14px; border-radius:19px; background:${isLife ? cardGlow : c.surface}; border:2px solid ${isLife ? c.gold : c.border}; position:relative; display:flex; flex-direction:column; justify-content:space-between;">
                 <span style="position:absolute; top:-10px; left:12px; padding:2.5px 9px; border-radius:999px; font-size:10px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 3px 10px rgba(181,120,90,0.35);">${tr('早鳥價')}</span>
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
                   <span style="font-size:14.5px; font-weight:700;">${tr('終身買斷')}</span>
                   <span style="width:18px; height:18px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; background:${isLife ? c.gold : 'transparent'}; color:#fff; border:1.6px solid ${isLife ? c.gold : c.muted};">${isLife ? '✓' : ''}</span>
                 </div>
-                <div style="margin-top:12px;">
+                <div style="margin-top:calc(var(--plan) - 4px);">
                   <div class="mono" style="font-size:22px; font-weight:800; color:${isLife ? copperBright : c.text}; line-height:1.1;">NT$490</div>
                   <div class="mono" style="font-size:11px; color:${c.muted}; margin-top:4px;">${tr('之後調為 NT$690')}</div>
                   <div style="font-size:11px; color:${c.muted}; margin-top:4px;">${tr('一次付費永久使用')}</div>
                 </div>
               </button>
 
-              <button onclick="state.paywallPlan='yearly'; openPaywall();" style="text-align:left; padding:16px 14px 15px; border-radius:19px; background:${!isLife ? cardGlow : c.surface}; border:2px solid ${!isLife ? c.gold : c.border}; display:flex; flex-direction:column; justify-content:space-between; transition:all .15s;">
+              <button onclick="state.paywallPlan='yearly'; openPaywall();" style="text-align:left; padding:var(--plan) 14px; border-radius:19px; background:${!isLife ? cardGlow : c.surface}; border:2px solid ${!isLife ? c.gold : c.border}; display:flex; flex-direction:column; justify-content:space-between;">
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
                   <span style="font-size:14.5px; font-weight:700;">${tr('年度方案')}</span>
                   <span style="width:18px; height:18px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; background:${!isLife ? c.gold : 'transparent'}; color:#fff; border:1.6px solid ${!isLife ? c.gold : c.muted};">${!isLife ? '✓' : ''}</span>
                 </div>
-                <div style="margin-top:12px;">
+                <div style="margin-top:calc(var(--plan) - 4px);">
                   <div class="mono" style="font-size:21px; font-weight:800; color:${!isLife ? copperBright : c.text}; line-height:1.1;">NT$290<span style="font-size:11.5px; font-weight:500; color:${c.muted};">${tr('/年')}</span></div>
                   <div style="font-size:11px; color:${c.muted}; margin-top:6px;">${tr('含 7 天免費試用')}</div>
                   <div style="font-size:11px; color:${c.muted}; margin-top:3px;">${tr('含 7 天免費試用 · 月均 NT$24').split('·')[1]?.trim() || ''}</div>
@@ -5560,7 +5591,7 @@
           </div>
 
           <!-- Anchored Bottom CTA Dock -->
-          <div style="flex-shrink:0; padding:12px 18px 26px; background:${c.bg}; border-top:1px solid ${c.border}; display:flex; flex-direction:column; gap:8px; position:relative; z-index:3;">
+          <div style="flex-shrink:0; padding:12px 18px max(12px, calc(env(safe-area-inset-bottom, 0px) - 4px)); background:${c.bg}; border-top:1px solid ${c.border}; display:flex; flex-direction:column; gap:8px; position:relative; z-index:3;">
             ${state.isPro ? `<div style="padding:15px; border-radius:16px; text-align:center; font-size:14.5px; font-weight:700; border:1px solid ${c.border};">✓ ${proPlanName()}</div>` : `
             <button onclick="state.isPro=true; state.boughtPlan=state.proPlan=state.paywallPlan; closeSheet(); showToast('已解鎖 Shotfile Pro'); render();" style="width:100%; padding:15px; border-radius:16px; font-size:15px; font-weight:700; background:linear-gradient(135deg, #D29474 0%, #A96B4D 100%); color:#FFFFFF; box-shadow:0 8px 22px rgba(181,120,90,0.38);">
               ${isLife ? tr('以 NT$490 永久解鎖') : tr('開始 7 天免費試用')}
@@ -5573,6 +5604,8 @@
           </div>
         </div>
       `);
+      markPaywallDot();
+      fitPaywall();
       setTimeout(() => {
         const track = document.getElementById('pw-hero-track');
         if (track && _pwSlide > 0) track.scrollLeft = _pwSlide * (track.clientWidth + PW_GAP);

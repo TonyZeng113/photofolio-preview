@@ -332,6 +332,27 @@ const results = [];
       return out; });
     return { ok: Object.entries(r).every(([k, v]) => k.endsWith('Cut') ? v === '' : v === true), info: JSON.stringify(r) };
   }, { viewport: { width: 320, height: 640 } });
+  for (const [w, h, all] of [[390, 645, true], [375, 667, true], [430, 932, true], [375, 553, false]]) T(`plan page: both prices are on the screen when it opens (${w}x${h})`, async p => {
+    const r = await p.evaluate(() => ['zh', 'en'].map(lang => { setLang(lang); setTier(false); openPaywall(); const box = document.getElementById('pw-scroll').getBoundingClientRect(), plans = document.getElementById('pw-plans'), prices = [...plans.querySelectorAll('button')].map(b => [...b.querySelectorAll('.mono')].find(e => /NT\$/.test(e.innerText)).getBoundingClientRect().bottom);
+      const cut = [...document.querySelectorAll('.pw-stage')].flatMap((s, i) => { const a = s.getBoundingClientRect(); return [...s.querySelectorAll('div, span')].some(e => { const q = e.getBoundingClientRect(); return q.width && (q.top < a.top - 1 || q.bottom > a.bottom + 1); }) ? [i] : []; });
+      return { picture: Math.round(document.querySelector('.pw-stage').getBoundingClientRect().height), prices: prices.length === 2 && prices.every(y => y <= box.bottom), cards: plans.getBoundingClientRect().bottom <= box.bottom, cut: cut.join() }; }));
+    return { ok: r.every(x => x.prices && (x.cards || !all) && x.cut === '' && x.picture >= 120 && (h < 900 || x.picture === 204)), info: JSON.stringify(r) };
+  }, { viewport: { width: w, height: h } });
+  T('plan page: never tells how many Pro features there are, in words or in dots', async p => {
+    const r = await p.evaluate(async () => { const out = []; for (const lang of ['zh', 'en']) { setLang(lang); setTier(false); _pwSlide = 0; openPaywall(); const n = document.querySelectorAll('.pw-dot').length, line = document.querySelector('#pw-page h2').nextElementSibling.innerText, seen = [];
+      for (let i = 0; i < n; i++) { _pwSlide = i; markPaywallDot(); const dots = [...document.querySelectorAll('.pw-dot')].filter(d => d.getClientRects().length); seen.push(dots.length + ':' + dots.findIndex(d => d.style.width === '20px')); } out.push({ line, seen: seen.join() }); } return out; });
+    return { ok: r[0].line === '左右滑，看看更多 Pro 功能' && r.every(x => !/[0-9九]|nine/i.test(x.line) && x.seen === '5:0,5:1,5:2,5:2,5:2,5:2,5:2,5:3,5:4'), info: JSON.stringify(r) };
+  });
+  T('plan page: nothing moves after the prices are placed, and the line below them is never cut in half', async p => {
+    const look = () => p.evaluate(() => { const box = document.getElementById('pw-scroll').getBoundingClientRect().bottom, plans = document.getElementById('pw-plans'); return { gap: Math.round(box - plans.getBoundingClientRect().bottom), next: Math.round(plans.nextElementSibling.getBoundingClientRect().top - box) }; });
+    await p.evaluate(() => { setTier(false); openPaywall(); }); const first = await look(); await p.waitForTimeout(400); const later = await look(); await p.setViewportSize({ width: 390, height: 700 }); await p.waitForTimeout(100); const taller = await look();
+    return { ok: first.gap === 8 && first.next >= 0 && JSON.stringify(later) === JSON.stringify(first) && taller.gap >= 8, info: JSON.stringify({ first, later, taller }) };
+  }, { viewport: { width: 390, height: 645 } });
+  T('settings: a large upgrade button for free, a small line once Pro is on', async p => {
+    const r = await p.evaluate(() => ['zh', 'en'].map(lang => { setLang(lang); setTier(false); switchTab('settings'); const card = document.getElementById('settings-pro'), up = document.getElementById('settings-upgrade'), a = card.getBoundingClientRect(), b = up.getBoundingClientRect(), text = up.innerText.replace(/\s+/g, ' '); setTier(true); const small = document.getElementById('settings-pro').getBoundingClientRect().height; return { card: Math.round(a.height), text, wide: b.width > innerWidth * 0.75, tall: b.height >= 52, seen: b.bottom < innerHeight / 2, whole: b.right <= a.right && b.bottom <= a.bottom, small, gone: !document.getElementById('settings-upgrade') }; }));
+    await p.evaluate(() => { setLang('zh'); setTier(false); }); await p.tap('#settings-upgrade'); const opened = await p.locator('#pw-plans').count();
+    return { ok: opened === 1 && r[0].text === '升級 Pro 早鳥終身版 NT$490' && /^Upgrade to Pro .*NT\$490$/.test(r[1].text) && r.every(x => x.wide && x.tall && x.seen && x.whole && x.gone && x.card > x.small * 1.8), info: JSON.stringify({ opened, r }) };
+  }, { viewport: { width: 375, height: 645 } });
   T('plan page: restore finds only what was bought, privacy policy opens and comes back', async p => {
     await p.evaluate(() => { setTier(false); openPaywall(); }); const b = (text, root = '#modal-layer') => p.locator(`${root} button`, { hasText: text });
     await p.tap('#restore-btn'); await p.waitForTimeout(850); const none = await p.evaluate(() => ({ note: document.getElementById('restore-note').innerText, pro: state.isPro, again: !document.getElementById('restore-btn').disabled }));
