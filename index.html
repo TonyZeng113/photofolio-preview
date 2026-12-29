@@ -612,8 +612,13 @@
     .viewer-track { position: absolute; inset: 0; padding: 4px 10px; display: flex; align-items: center; justify-content: center; }
     .markup-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     #markup-canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+    .upgrade-row { width: 100%; padding: 13px 14px; border-radius: 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; font-size: 12px; }
+    .upgrade-row b, .upgrade-row b + span { display: block; }
+    .upgrade-row b { font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
     .markup-tools { display: flex; justify-content: space-between; gap: 6px; padding: 6px; border-radius: 20px; background: rgba(255,255,255,0.09); }
     .markup-tools button { flex: 1; min-width: 0; height: 52px; border-radius: 15px; color: rgba(255,255,255,0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; white-space: nowrap; }
+    .markup-tools button { position: relative; }
+    .markup-tools .pro-tag { position: absolute; top: -5px; right: 2px; }
     .markup-tools button[aria-pressed="true"] { background: #fff; color: #111113; font-weight: 600; }
     .markup-colors { display: flex; align-items: center; justify-content: space-between; transition: opacity .15s; }
     .markup-colors[inert] { opacity: 0.28; }
@@ -982,20 +987,17 @@
       '還沒有照片': 'No photos yet',
       '沒有符合條件的照片': 'No matching photos',
       '已啟用年度方案': 'Yearly plan active',
-      '/ 年': '/ yr',
       'App 內工作相簿': 'In-app work album',
       'Face ID 上鎖': 'Face ID Lock',
       '小到大': 'Smallest first',
       '舊到新': 'Oldest first',
       '大到小': 'Largest first',
       '新到舊': 'Newest first',
-      '一次付費，永久使用': 'Pay once, yours forever',
       '不附帶拍攝地點座標': 'Remove location coordinates',
       '使用 Face ID 上鎖': 'Lock with Face ID',
       '🔒 使用 Face ID 上鎖': '🔒 Lock with Face ID',
       '取消 Face ID 上鎖': 'Turn Off Face ID Lock',
       '依原有相簿名稱，整本建立資料夾並匯入': 'Import whole albums as folders, keeping their names',
-      '依拍攝地點快速查找診所與案場照片': 'Find clinic and site photos by location',
       '保留': 'Keep',
       '最近刪除': 'Recently Deleted',
       '全選': 'Select All',
@@ -1090,7 +1092,6 @@
       '構圖格線': 'Grid Lines',
       '最佳化儲存空間': 'Optimize Storage',
       '縮小檔案體積，保持清晰畫質': 'Smaller files that stay sharp',
-      '工作影像再多，三秒精準定位。': 'Find any work photo in three seconds.',
       '工作歸檔，': 'Work, filed.',
       '生活留白。': 'Life, uncluttered.',
       '選擇啟動時預設開啟的頁面。': 'Choose the page that opens at launch.',
@@ -1099,7 +1100,6 @@
       '隨時可於「設定」更改': 'You can change this anytime in Settings',
       '已啟用終身版': 'Lifetime plan active',
       '早鳥終身版 NT$490': 'Early-bird lifetime NT$490',
-      '早鳥優惠': 'EARLY BIRD',
       '終身版': 'Lifetime',
       '年度方案': 'Yearly',
       '以 NT$490 永久解鎖': 'Unlock Forever for NT$490',
@@ -1109,7 +1109,6 @@
       '支援換機自動轉移，亦可手動匯出完整備份檔': 'Moves to a new iPhone automatically, or export a full backup',
       '換新 iPhone 或使用 iCloud 整機備份時，全部資料夾與照片將自動移轉。亦可手動封存一份備份檔至電腦或雲端硬碟。': 'All folders and photos move automatically to a new iPhone or with an iCloud device backup. You can also save a backup file to a computer or cloud drive.',
       '找不到符合的資料夾或照片（已上鎖資料夾內容不會出現於搜尋）': 'No matching folders or photos. Locked folders are not searched.',
-      '此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。': 'This text appears inside a photo. Upgrade to Pro to search text in photos.',
       '照片與影像文字': 'Photos and Text in Photos',
       '影像文字': 'Text',
       '拷貝': 'Copy',
@@ -1193,25 +1192,10 @@
       '台北市大安區仁愛路四段': 'Ren’ai Rd. Sec. 4, Da-an, Taipei',
       '台北市信義區松仁路': 'Songren Rd., Xinyi, Taipei',
       '台北南港展覽館': 'Nangang Exhibition Center, Taipei',
-      '影像文字秒搜': 'Instant Text Search',
-      '拍下銘牌、型錄，輸入型號直接找到': 'Search model numbers inside any photo',
       '地圖找診所案場': 'Find by Location',
-      '點開地圖，各地點拍的照片一目瞭然': 'Browse photos pinned across job sites',
-      '標示與隱私遮蔽': 'Markup & Privacy Blur',
-      '紅框標記重點、馬賽克保護個資，原圖不損': 'Highlight details & blur sensitive info safely',
       '多層夾＋空間整理': 'Nested Folders & Cleanup',
-      '無限子資料夾與相似照清理，手機永不爆容量': 'Unlimited subfolders & smart duplicate cleanup',
-      '多層資料夾': 'Nested Folders',
-      '無限層級與自訂封面': 'Unlimited depth & custom covers',
       '影像文字搜尋': 'Offline OCR',
-      '銘牌型號離線秒搜': 'Find text inside photos offline',
-      '依地點快速找案場': 'Browse shots on a live map',
       '標示與馬賽克': 'Markup & Blur',
-      '畫筆紅框、原圖無損': 'Draw, box & blur non-destructively',
-      '智慧空間整理': 'Smart Cleanup',
-      '相似連拍與大型影片': 'Spot duplicates & large videos',
-      '壓縮與 ZIP 匯出': 'Optimize & ZIP',
-      '省空間、整夾打包帶走': 'Save storage & export full folders',
       '篩選標籤': 'Filter Tags',
       '全部標籤': 'All Tags',
       '快速找標籤…': 'Search tags…',
@@ -1219,8 +1203,6 @@
       '找不到符合的標籤': 'No matching tags',
       '編輯': 'Edit',
       '清除': 'Clear',
-      '早鳥優惠 · 省 NT$200': 'Early Bird · Save NT$200',
-      '一次付費，永久使用，免月費': 'Pay once, own forever — no subscription',
       '含 7 天免費試用 · 月均 NT$24': '7-day free trial · NT$24/mo',
       '離線本機': '100% Offline',
       '零廣告免帳號': 'No Ads · No Login',
@@ -1240,20 +1222,27 @@
       '信義區': 'Xinyi',
       '仁愛路四段': 'Ren’ai Rd.',
       '三秒找到任何工作照': 'Find any work photo in 3s',
-      '離線文字搜尋 · 地圖 · 標示 · 空間清理': 'Offline OCR · Map · Markup · Smart Cleanup',
       '拍下銘牌就能直接搜': 'Search text right off labels',
       '100% 離線辨識，不上傳雲端': '100% on-device OCR, never uploaded',
-      '點開地圖，案場照片一目瞭然': 'Tap any site on the map to browse shots',
       '原圖無損保留，隨時可復原': 'Non-destructive edits, revert anytime',
       '無限子資料夾與相似照清理': 'Unlimited subfolders & duplicate cleanup',
-      '早鳥省 NT$200': 'Save NT$200',
       '終身買斷': 'Lifetime',
-      '原價 NT$690': 'Reg. NT$690',
       '一次付費永久使用': 'Pay once, own forever',
       '含 7 天免費試用': '7-day free trial',
       '/年': '/yr',
-      '左右滑動或點圓點預覽功能': 'Swipe or tap dots to preview',
-      '連上網路後會顯示地圖': 'The map appears when you’re online'
+      '連上網路後會顯示地圖': 'The map appears when you’re online',
+      '點開看這裡的照片': 'See the photos taken here',
+      '升級 Pro，在地圖上瀏覽每個地點的照片': 'Browse every place on the map with Pro',
+      '另有 {n} 張照片的文字符合': '{n} more with this text in the photo',
+      '有 {n} 張照片的文字符合': '{n} with this text in the photo',
+      '升級 Pro，直接搜尋照片裡的文字': 'Search the text inside photos with Pro',
+      '搜尋照片文字 · 地圖看照片 · 馬賽克 · 空間清理': 'Text Search · Map · Mosaic · Cleanup',
+      '點開地點，直接看那裡的照片': 'Tap a place to see its photos',
+      '馬賽克遮蔽個資': 'Hide Private Details',
+      '也包含輸出 ZIP、壓縮照片、移動資料夾': 'Also ZIP export, smaller photos and moving folders',
+      '早鳥價': 'Early bird',
+      '之後調為 NT$690': 'NT$690 later',
+      '照片': 'Photos'
     };
     const tr = (zh) => state.lang === 'zh' ? zh : (EN[zh] || zh);
     // User-entered text must be escaped before it goes into innerHTML / attributes
@@ -1713,8 +1702,6 @@
       state.isPro = pro;
       if (!pro) { // drop choices that only Pro can make
         state.spaceSaver = false;
-        const target = folders.find(f => f.id === state.cameraTargetFolderId);
-        if (target && target.parentId) state.cameraTargetFolderId = null;
       }
       render();
     }
@@ -2340,9 +2327,8 @@
     }
 
     function render() {
-      // Selecting belongs to the photo wall, subfolders to Pro
+      // Selecting belongs to the photo wall
       if (state.tab !== 'library') finishSelecting();
-      for (let f; !state.isPro && (f = folders.find(x => x.id === state.activeFolderId)) && f.parentId;) state.activeFolderId = f.parentId;
       savePrefs();
       syncStatusStrip();
       updateStudioControls();
@@ -2656,7 +2642,6 @@
             <span>${!state.cameraTargetFolderId ? '✓' : ''}</span>
           </button>
           ${getFolderTree().map(({ f, depth }) => {
-            if (f.parentId && !state.isPro) return '';
             const active = state.cameraTargetFolderId === f.id;
             return `
               <button onclick="selectCameraFolder('${f.id}')" style="width:100%; padding:10px 14px; padding-left:${14 + depth * 18}px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); text-align:left; color:#fff; font-weight:${active?600:400};">
@@ -2833,7 +2818,6 @@
             <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
               <h1 class="h1-title">${t('map_title')}</h1>
             </div>
-            <span class="pro-tag" style="padding:4px 9px; font-size:10px; border-radius:999px;">PRO</span>
           </div>
 
           <div id="map-viewport" style="margin:0 14px; height:310px; flex-shrink:0; border-radius:22px; overflow:hidden; position:relative; border:1px solid ${c.border}; background:${MAP_COLOURS[state.theme].land}; touch-action:none; user-select:none; -webkit-user-select:none;">
@@ -2854,7 +2838,6 @@
               }).join('')}
             </div>
 
-            ${state.isPro ? `
               <!-- The licences of the map data ask for this credit and its links -->
               <div class="map-credit" style="position:absolute; left:8px; bottom:8px; z-index:20; padding:2px 7px; border-radius:999px; font-size:9.5px; line-height:1.4; color:${c.muted}; background:${MAP_COLOURS[state.theme].halo}D9;"><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 
@@ -2868,28 +2851,25 @@
                   <button onclick="zoomMapBy(-1)" aria-label="${tr('縮小地圖')}" style="width:32px; height:31px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; color:${c.text};">−</button>
                 </div>
               </div>
-            ` : `
-              <div style="position:absolute; inset:0; backdrop-filter:blur(6px); background:rgba(17,17,19,0.44); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; color:#fff; z-index:30;">
-                <div style="font-size:15px; font-weight:700; margin-bottom:4px;">${tr('地圖檢視')}</div>
-                <div style="font-size:12px; opacity:0.88; margin-bottom:14px;">${tr('依拍攝地點快速查找診所與案場照片')}</div>
-                <button onclick="openPaywall()" style="padding:8px 18px; border-radius:999px; font-size:12px; font-weight:600; background:#F7F7F8; color:#111113;">${tr('升級 Pro')}</button>
-              </div>
-            `}
           </div>
 
-          ${!activePinObj ? `<div style="padding:26px 24px 152px; text-align:center; font-size:12.5px; color:${c.muted};">${tr('還沒有記錄位置的照片')}</div>` : !state.isPro ? '' : `
+          ${!activePinObj ? `<div style="padding:26px 24px 152px; text-align:center; font-size:12.5px; color:${c.muted};">${tr('還沒有記錄位置的照片')}</div>` : `
           <div style="padding:14px 14px 152px; flex:1;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:12.5px;">
               <span style="font-weight:600;">📍 ${state.lang === 'zh' ? activePinObj.label : activePinObj.labelEn}</span>
               <span class="mono" style="color:${c.muted};">${activeList.length} ${state.lang === 'zh' ? '張' : ''}</span>
             </div>
+            ${!state.isPro ? `
+            <button id="map-upgrade" onclick="openPaywall()" class="upgrade-row" style="background:${c.surface}; border:1px solid ${c.border};">
+              <span><b>${tr('點開看這裡的照片')}</b><span style="color:${c.muted};">${tr('升級 Pro，在地圖上瀏覽每個地點的照片')}</span></span><span class="pro-tag">PRO</span>
+            </button>` : `
             <div class="grid-3">
               ${activeList.map(p => `
                 <div onclick="openPhotoDetail('${p.id}')" data-photo-id="${p.id}" class="square" style="border-radius:12px; border:1px solid ${c.border}; cursor:pointer;">
                   ${renderPhoto(p)}
                 </div>
               `).join('')}
-            </div>
+            </div>`}
           </div>`}
         </div>
       `;
@@ -3074,7 +3054,6 @@
                 <div class="truncate" style="font-size:13.5px; font-weight:600; color:${c.text};">${folderName(f)}</div>
                 ${subFolders.length > 0 ? `<div style="font-size:11px; color:${c.muted}; margin-top:1px;">${subFolders.length} ${state.lang === 'zh' ? '個子資料夾' : (subFolders.length === 1 ? 'subfolder' : 'subfolders')}</div>` : ''}
               </div>
-              ${f.parentId && !state.isPro ? `<span class="pro-tag">PRO</span>` : ''}
               ${f.pinned ? `<span data-pinned style="color:#E0912F; display:flex;">${ICONS.pin}</span>` : ''}
               ${f.locked && !isLocked ? `<span style="font-size:11.5px; color:${c.gold}; opacity:0.9;">🔓</span>` : ''}
               <span class="mono" style="font-size:12.5px; color:${c.muted};">${count}</span>
@@ -3100,7 +3079,7 @@
         item(f.pinned ? tr('取消釘選') : tr('釘選在最上面'), ICONS.pin, `togglePin('${f.id}')`),
         item(tr('重新命名'), ICONS.pencil, `openRenameFolder('${f.id}')`),
         item(tr('移至其他資料夾'), ICONS.folder, `openFolderMove('${f.id}')`, { pro: true }),
-        shut ? '' : item(tr('自訂封面圖'), ICONS.image, `openCoverPicker('${f.id}')`, { pro: true }),
+        shut ? '' : item(tr('自訂封面圖'), ICONS.image, `openCoverPicker('${f.id}')`),
         item(f.locked ? tr('取消 Face ID 上鎖') : tr('使用 Face ID 上鎖'), ICONS.lock, `toggleFolderLock('${f.id}')`),
         MENU_GAP,
         item(tr('刪除資料夾'), ICONS.trash, `confirmDeleteFolder('${f.id}')`, { danger: true })
@@ -3181,7 +3160,6 @@
       closeModal();
     }
     function openCoverPicker(id) {
-      if (!state.isPro) { openPaywall(); return; }
       const c = ph(), f = folders.find(x => x.id === id), ids = getFolderTreeIds(id), now = getFolderCover(f);
       const list = getVisiblePhotos().filter(p => ids.includes(p.folderId));
       if (!list.length) { showToast('這個資料夾還沒有照片'); return; }
@@ -3258,7 +3236,7 @@
       if (q) {
         const folderHits = folders.filter(f => !isPhotoHiddenByLock({ folderId: f.id }) && (f.name + ' ' + f.nameEn).toLowerCase().includes(q));
         const photoHits = searchPhotos();
-        const needsProForOcr = !state.isPro && photoHits.length === 0 && visible.some(p => matchesOcr(p, q));
+        const textOnly = state.isPro ? 0 : visible.filter(p => matchesOcr(p, q) && !photoHits.includes(p)).length, found = photoHits.length + folderHits.length;
 
         return `
         <!-- Search Results: Folders + Photos / OCR -->
@@ -3273,11 +3251,10 @@
           ` : ''}
 
           <div style="display:flex; flex-direction:column; gap:8px;">
-            <div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.05em;">${tr('照片與影像文字')} · ${photoHits.length}</div>
-            ${photoHits.length === 0 && folderHits.length === 0 ? `
+            ${found || !textOnly ? `<div class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.05em;">${state.isPro ? tr('照片與影像文字') : tr('照片')} · ${photoHits.length}</div>` : ''}
+            ${!found && !textOnly ? `
               <div style="padding:20px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px; text-align:center;">
-                ${needsProForOcr ? tr('此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。') : tr('找不到符合的資料夾或照片（已上鎖資料夾內容不會出現於搜尋）')}
-                ${needsProForOcr ? `<div style="margin-top:10px;"><button onclick="openPaywall()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">${tr('升級 Pro')}</button></div>` : ''}
+                ${tr('找不到符合的資料夾或照片（已上鎖資料夾內容不會出現於搜尋）')}
               </div>
             ` : photoHits.map(p => {
               const isOcrHit = state.isPro && matchesOcr(p, q);
@@ -3292,6 +3269,10 @@
                 </div>
               `;
             }).join('')}
+            ${textOnly ? `
+              <button id="text-upgrade" onclick="openPaywall()" class="upgrade-row" style="background:${c.surface}; border:1px solid ${c.border};">
+                <span><b>${(found ? tr('另有 {n} 張照片的文字符合') : tr('有 {n} 張照片的文字符合')).replace('{n}', textOnly)}</b><span style="color:${c.muted};">${tr('升級 Pro，直接搜尋照片裡的文字')}</span></span><span class="pro-tag">PRO</span>
+              </button>` : ''}
           </div>
         </div>
         `;
@@ -3638,7 +3619,6 @@
     function openFolder(id) {
       const f = folders.find(x => x.id === id);
       if (!f) return;
-      if (f.parentId && !state.isPro) { openPaywall(); return; }
       if (f.locked && !state.unlockedFolders[f.id]) state.unlockedFolders[f.id] = true;
       if (state.tab !== 'library') {
         state.folderReturnTab = state.tab;
@@ -4269,8 +4249,10 @@
     }
     // A sheet opened while looking at a photo goes on top of it, so the photo stays visible behind.
     // Anywhere else it is an ordinary modal.
+    // A sheet lies on top of a photo or of the markup editor, which are still there when it closes
+    const MODAL_BASE = '#modal-layer > :is([data-viewer], [data-markup-editor])';
     function openSheet(html) {
-      const viewer = document.querySelector('#modal-layer > [data-viewer]');
+      const viewer = document.querySelector(MODAL_BASE);
       if (!viewer) { openModal(html); return; }
       document.getElementById('sheet-layer')?.remove();
       viewer.inert = true;
@@ -4279,9 +4261,10 @@
     }
     // Back to the photo if there is one behind the sheet, otherwise to the page
     function closeSheet() {
-      const viewer = document.querySelector('#modal-layer > [data-viewer]');
+      const viewer = document.querySelector(MODAL_BASE);
       state.shareIds = null;
-      if (viewer && photos.some(p => p.id === viewer.dataset.viewer)) openPhotoDetail(viewer.dataset.viewer, viewer.dataset.fromCamera === 'true');
+      if (state.markupDraft && viewer) { document.getElementById('sheet-layer')?.remove(); viewer.inert = false; syncStatusStrip(); }
+      else if (viewer && photos.some(p => p.id === viewer.dataset.viewer)) openPhotoDetail(viewer.dataset.viewer, viewer.dataset.fromCamera === 'true');
       else closeModal();
     }
 
@@ -4901,7 +4884,7 @@
               <span class="truncate">${label}</span><span>${at === id ? '✓' : ''}</span>
             </button>`;
       return row(null, 0, none) + getFolderTree()
-        .filter(({ f }) => !skip.includes(f.id) && (state.isPro || !f.parentId || f.id === at))
+        .filter(({ f }) => !skip.includes(f.id))
         .map(({ f, depth }) => row(f.id, depth, (f.locked ? '🔒 ' : f.parentId ? '↳ ' : '📁 ') + folderName(f))).join('');
     }
     function openQuickFolderPicker(id, fromCam = false) {
@@ -4941,16 +4924,15 @@
       openSheet(`
         <div onclick="openPhotoDetail('${id}', ${fromCam})" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end; padding:16px 16px 32px;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:22px; overflow:hidden; border:1px solid ${c.border}; background:${c.surface}; color:${c.text}; font-size:13px;">
-            <button onclick="openMarkupEditor('${id}', ${fromCam})" style="width:100%; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; font-weight:500;">
-              <span>${tr('標示與馬賽克')}</span>
-              <span class="pro-tag">PRO</span>
+            <button onclick="openMarkupEditor('${id}', ${fromCam})" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
+              ${tr('標示與馬賽克')}
             </button>
             <button onclick="closeSheet(); showToast('已儲存至系統「照片」');" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
               ${tr('匯出至系統「照片」')}
             </button>
             ${folder ? `
-            <button onclick="closeSheet(); if (state.isPro) setFolderCover('${folder.id}', '${id}'); else openPaywall();" style="width:100%; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; font-weight:500;">
-              <span>${tr('設為資料夾封面')}</span><span class="pro-tag">PRO</span>
+            <button onclick="closeSheet(); setFolderCover('${folder.id}', '${id}');" style="width:100%; padding:14px 16px; text-align:left; border-bottom:1px solid ${c.border}; font-weight:500;">
+              ${tr('設為資料夾封面')}
             </button>` : ''}
             <button onclick="openPhotoDetail('${id}', ${fromCam})" style="width:100%; padding:14px 16px; text-align:center; font-weight:600; color:${c.muted};">${tr('取消')}</button>
           </div>
@@ -5023,7 +5005,7 @@
     }
 
     function openMarkupEditor(id, fromCam = false) {
-      if (!state.isPro) { openPaywall(); return; }
+      if (!state.isPro && state.markupPrefs.tool === 'mosaic') state.markupPrefs.tool = 'pen';
       const p = photos.find(x => x.id === id);
       state.markupDraft = { id, fromCam, art: p.art, items: JSON.parse(JSON.stringify(state.markups[id] || [])), undo: [], redo: [], sel: -1 };
       const icon = path => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
@@ -5047,7 +5029,7 @@
             <div id="markup-hint" style="text-align:center; font-size:12px; color:rgba(255,255,255,0.6);"></div>
             <div id="markup-colors" class="markup-colors"></div>
             <div class="markup-tools">
-              ${MARKUP_TOOLS.map(([key, name, , path]) => `<button data-tool="${key}" onclick="setMarkupTool('${key}')">${icon(path)}<span>${tr(name)}</span></button>`).join('')}
+              ${MARKUP_TOOLS.map(([key, name, , path]) => `<button data-tool="${key}" onclick="setMarkupTool('${key}')">${icon(path)}<span>${tr(name)}</span>${key === 'mosaic' ? '<span class="pro-tag">PRO</span>' : ''}</button>`).join('')}
             </div>
           </div>
         </div>
@@ -5111,6 +5093,7 @@
       drawMarkup(); syncMarkupTools();
     }
     function setMarkupTool(tool) {
+      if (tool === 'mosaic' && !state.isPro) { openPaywall(); return; }
       state.markupPrefs.tool = tool;
       state.markupDraft.sel = -1; state.markupDraft.lastKind = '';
       drawMarkup(); syncMarkupTools();
@@ -5595,7 +5578,7 @@
         },
         {
           title: tr('地圖找診所案場'),
-          sub: tr('點開地圖，案場照片一目瞭然'),
+          sub: tr('點開地點，直接看那裡的照片'),
           visual: `
             <div style="height:142px; border-radius:14px; position:relative; overflow:hidden; background:${dark?'#151920':'#DCE2E8'}; border:1px solid ${c.border};">
               <svg viewBox="0 0 300 142" style="width:100%; height:100%; display:block;">
@@ -5609,14 +5592,11 @@
             </div>`
         },
         {
-          title: tr('標示與隱私遮蔽'),
+          title: tr('馬賽克遮蔽個資'),
           sub: tr('原圖無損保留，隨時可復原'),
           visual: `
             <div style="height:142px; border-radius:14px; position:relative; overflow:hidden; border:1px solid ${c.border};">
               ${renderArtSVG('clinic_room')}
-              <div style="position:absolute; top:18px; left:22px; width:104px; height:52px; border:2.2px solid #EF4444; border-radius:8px; box-shadow:0 3px 10px rgba(0,0,0,0.3);">
-                <span style="position:absolute; top:-10px; left:6px; padding:1px 6px; border-radius:4px; background:#EF4444; color:#fff; font-size:9.5px; font-weight:700;">220V</span>
-              </div>
               <div class="mosaic-blur" style="position:absolute; bottom:12px; left:16px; right:16px; height:32px; border-radius:8px; border:1px solid rgba(255,255,255,0.45); display:flex; align-items:center; justify-content:center;">
                 <span style="padding:2px 10px; border-radius:999px; background:rgba(17,17,19,0.75); color:#fff; font-size:10.5px; font-weight:600;">🔒 ${tr('已遮蔽個資')}</span>
               </div>
@@ -5657,7 +5637,7 @@
 
             <div style="flex-shrink:0; text-align:center; padding:4px 0 2px;">
               <h2 style="font-size:24px; font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.2;">${tr('三秒找到任何工作照')}</h2>
-              <p style="font-size:12.5px; color:${c.muted}; margin:6px 0 0; line-height:1.45;">${tr('離線文字搜尋 · 地圖 · 標示 · 空間清理')}</p>
+              <p style="font-size:12.5px; color:${c.muted}; margin:6px 0 0; line-height:1.45;">${tr('搜尋照片文字 · 地圖看照片 · 馬賽克 · 空間清理')}</p>
             </div>
 
             <!-- ONE Focused Interactive Hero Carousel (zero clutter!) -->
@@ -5680,18 +5660,20 @@
               </div>
             </div>
 
+            <div id="pro-also" style="flex-shrink:0; text-align:center; font-size:12.5px; line-height:1.5;">${tr('也包含輸出 ZIP、壓縮照片、移動資料夾')}</div>
+
             <!-- Side-by-Side Pricing Cards (PW 01 Clean Split) -->
             ${state.isPro ? '' : `
             <div style="flex-shrink:0; display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:6px;">
               <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="text-align:left; padding:14px 13px 13px; border-radius:18px; background:${isLife ? cardGlow : c.surface}; border:2px solid ${isLife ? c.gold : c.border}; position:relative; display:flex; flex-direction:column; justify-content:space-between; transition:all .15s;">
-                <span style="position:absolute; top:-10px; left:11px; padding:2px 8px; border-radius:999px; font-size:9.5px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 3px 10px rgba(181,120,90,0.35);">${tr('早鳥省 NT$200')}</span>
+                <span style="position:absolute; top:-10px; left:11px; padding:2px 8px; border-radius:999px; font-size:9.5px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 3px 10px rgba(181,120,90,0.35);">${tr('早鳥價')}</span>
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
                   <span style="font-size:13.5px; font-weight:700;">${tr('終身買斷')}</span>
                   <span style="width:17px; height:17px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; background:${isLife ? c.gold : 'transparent'}; color:#fff; border:1.6px solid ${isLife ? c.gold : c.muted};">${isLife ? '✓' : ''}</span>
                 </div>
                 <div style="margin-top:10px;">
                   <div class="mono" style="font-size:20px; font-weight:800; color:${isLife ? copperBright : c.text}; line-height:1.1;">NT$490</div>
-                  <div class="mono" style="font-size:10.5px; color:${c.muted}; text-decoration:line-through; margin-top:3px;">${tr('原價 NT$690')}</div>
+                  <div class="mono" style="font-size:10.5px; color:${c.muted}; margin-top:3px;">${tr('之後調為 NT$690')}</div>
                   <div style="font-size:10.5px; color:${c.muted}; margin-top:4px;">${tr('一次付費永久使用')}</div>
                 </div>
               </button>
