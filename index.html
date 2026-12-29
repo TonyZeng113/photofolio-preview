@@ -457,6 +457,16 @@
     .modal-layer > div { min-height: 0; }
     .sheet-layer { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; }
     .sheet-layer > div { min-height: 0; }
+    /* Dark Mode Modal & Sheet Elevation: frosted scrim + luminous hairline rim */
+    body.studio-dark .modal-layer > div[onclick],
+    body.studio-dark .sheet-layer > div[onclick] {
+      backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+    }
+    body.studio-dark .modal-layer > div[onclick] > div[onclick],
+    body.studio-dark .sheet-layer > div[onclick] > div[onclick] {
+      border: 1px solid rgba(255,255,255,0.18) !important;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
 
     /* Swipe back: the page being left, sliding over the one underneath */
     .back-page { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; will-change: transform; box-shadow: -8px 0 28px rgba(0,0,0,0.18); }
@@ -1020,7 +1030,39 @@
       '已取消「{n}」鎖定': '“{n}” unlocked',
       '台北市大安區仁愛路四段': 'Ren’ai Rd. Sec. 4, Da-an, Taipei',
       '台北市信義區松仁路': 'Songren Rd., Xinyi, Taipei',
-      '台北南港展覽館': 'Nangang Exhibition Center, Taipei'
+      '台北南港展覽館': 'Nangang Exhibition Center, Taipei',
+      '影像文字秒搜': 'Instant Text Search',
+      '拍下銘牌、型錄，輸入型號直接找到': 'Search model numbers inside any photo',
+      '地圖找診所案場': 'Find by Location',
+      '點開地圖，各地點拍的照片一目瞭然': 'Browse photos pinned across job sites',
+      '標示與隱私遮蔽': 'Markup & Privacy Blur',
+      '紅框標記重點、馬賽克保護個資，原圖不損': 'Highlight details & blur sensitive info safely',
+      '多層夾＋空間整理': 'Nested Folders & Cleanup',
+      '無限子資料夾與相似照清理，手機永不爆容量': 'Unlimited subfolders & smart duplicate cleanup',
+      '多層資料夾': 'Nested Folders',
+      '無限層級與自訂封面': 'Unlimited depth & custom covers',
+      '影像文字搜尋': 'Offline OCR',
+      '銘牌型號離線秒搜': 'Find text inside photos offline',
+      '依地點快速找案場': 'Browse shots on a live map',
+      '標示與馬賽克': 'Markup & Blur',
+      '畫筆紅框、原圖無損': 'Draw, box & blur non-destructively',
+      '智慧空間整理': 'Smart Cleanup',
+      '相似連拍與大型影片': 'Spot duplicates & large videos',
+      '壓縮與 ZIP 匯出': 'Optimize & ZIP',
+      '省空間、整夾打包帶走': 'Save storage & export full folders',
+      '早鳥優惠 · 省 NT$200': 'Early Bird · Save NT$200',
+      '一次付費，永久使用，免月費': 'Pay once, own forever — no subscription',
+      '含 7 天免費試用 · 月均 NT$24': '7-day free trial · NT$24/mo',
+      '離線本機': '100% Offline',
+      '零廣告免帳號': 'No Ads · No Login',
+      '立即解鎖全部功能': 'Unlock Everything Now',
+      '大安 8': 'Da-an 8',
+      '信義 5': 'Xinyi 5',
+      '南港 4': 'Nangang 4',
+      '3 張符合': '3 hits',
+      '已遮蔽個資': 'Info Hidden',
+      '大安牙醫 › 場勘': 'Da-an › Survey',
+      '釋放 418 MB': 'Free 418 MB'
     };
     const tr = (zh) => state.lang === 'zh' ? zh : (EN[zh] || zh);
     // User-entered text must be escaped before it goes into innerHTML / attributes
@@ -1377,19 +1419,19 @@
     function ph() {
       const dark = state.theme === 'dark';
       return {
-        bg: dark ? '#0F1012' : '#EAEBED',
-        headerGlass: dark ? 'rgba(15,16,18,0.84)' : 'rgba(234,235,237,0.84)',
-        surface: dark ? '#18191C' : '#F7F7F8',
-        surface2: dark ? '#232529' : '#DFE1E5',
-        border: dark ? 'rgba(255,255,255,0.09)' : 'rgba(17,17,19,0.08)',
-        text: dark ? '#F2F3F5' : '#111113',
-        muted: dark ? '#8E9096' : '#6E7075',
-        accentBg: dark ? '#F2F3F5' : '#111113',
+        bg: dark ? '#07080A' : '#EAEBED',
+        headerGlass: dark ? 'rgba(11,12,15,0.86)' : 'rgba(234,235,237,0.84)',
+        surface: dark ? '#1A1D24' : '#F7F7F8',
+        surface2: dark ? '#282C36' : '#DFE1E5',
+        border: dark ? 'rgba(255,255,255,0.14)' : 'rgba(17,17,19,0.08)',
+        text: dark ? '#F4F5F7' : '#111113',
+        muted: dark ? '#A2A6B0' : '#6E7075',
+        accentBg: dark ? '#F4F5F7' : '#111113',
         accentText: dark ? '#111113' : '#FFFFFF',
-        accentSoft: dark ? '#232529' : '#DFE1E5',
-        accentSoftText: dark ? '#E5E7EB' : '#111113',
+        accentSoft: dark ? '#282C36' : '#DFE1E5',
+        accentSoftText: dark ? '#ECEEF2' : '#111113',
         gold: dark ? '#C98C6D' : '#B5785A',
-        danger: dark ? '#E06C65' : '#C94A43'
+        danger: dark ? '#E8746D' : '#C94A43'
       };
     }
 
@@ -1549,8 +1591,8 @@
     function renderRecentlyDeleted() {
       const c = ph();
       const dark = state.theme === 'dark';
-      const glassSurface = dark ? 'rgba(30,32,36,0.74)' : 'rgba(255,255,255,0.74)';
-      const glassBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.88)';
+      const glassSurface = dark ? 'rgba(36,40,49,0.84)' : 'rgba(255,255,255,0.78)';
+      const glassBorder = dark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.88)';
       const items = getDeletedPhotos();
       const hidden = state.deletedPhotos.length - items.length;
       const picked = items.filter(d => state.deletedSelected.includes(d.photo.id)).length;
@@ -1843,8 +1885,8 @@
       rail.style.display = 'flex';
       const c = ph();
       const dark = state.theme === 'dark';
-      const glassBg = dark ? 'rgba(28,30,35,0.82)' : 'rgba(255,255,255,0.84)';
-      const glassBd = dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.92)';
+      const glassBg = dark ? 'rgba(36,40,49,0.88)' : 'rgba(255,255,255,0.84)';
+      const glassBd = dark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.92)';
       const hasTags = state.selectedTags.length > 0;
       const showLogicPill = state.selectedTags.length >= 2;
 
@@ -1914,8 +1956,9 @@
 
       // Layout 7+10: Floating Tag Rail + Elevated Right Camera FAB + Centered Slim Dock
       tabWrap.style.display = isCam ? 'none' : 'flex';
-      tabBar.style.background = state.theme === 'dark' ? 'rgba(24,25,28,0.94)' : 'rgba(17,17,19,0.92)';
-      tabBar.style.borderColor = 'rgba(255,255,255,0.10)';
+      tabBar.style.background = state.theme === 'dark' ? 'rgba(36,40,49,0.93)' : 'rgba(17,17,19,0.92)';
+      tabBar.style.borderColor = state.theme === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.10)';
+      tabBar.style.boxShadow = state.theme === 'dark' ? '0 14px 36px rgba(0,0,0,0.62)' : '0 12px 32px rgba(17,17,19,0.26)';
 
       fab.style.background = c.gold;
       fab.style.color = '#FFFFFF';
@@ -1969,8 +2012,8 @@
       const childFolders = activeFolder ? folders.filter(f => f.parentId === state.activeFolderId) : [];
       const filtered = getFilteredPhotos();
       const folderTitle = activeFolder ? folderName(activeFolder) : t('app_name');
-      const glassSurface = dark ? 'rgba(30,32,36,0.74)' : 'rgba(255,255,255,0.74)';
-      const glassBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.88)';
+      const glassSurface = dark ? 'rgba(36,40,49,0.84)' : 'rgba(255,255,255,0.78)';
+      const glassBorder = dark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.88)';
 
       const tempCount = getTempPhotos().length;
       const bannerHtml = (tempCount > 0 && !activeFolder) ? `
@@ -2118,8 +2161,8 @@
       if (!pop.classList.contains('hidden')) { closeAppleMenu(); return; }
       const c = ph();
       const dark = state.theme === 'dark';
-      pop.style.background = dark ? 'rgba(26,27,31,0.96)' : 'rgba(252,252,253,0.96)';
-      pop.style.borderColor = c.border;
+      pop.style.background = dark ? 'rgba(34,38,48,0.97)' : 'rgba(252,252,253,0.96)';
+      pop.style.borderColor = dark ? 'rgba(255,255,255,0.18)' : c.border;
       pop.style.color = c.text;
 
       const secBand = dark ? 'rgba(255,255,255,0.045)' : 'rgba(17,17,19,0.045)';
@@ -2398,8 +2441,8 @@
     function renderMap() {
       const c = ph();
       const dark = state.theme === 'dark';
-      const glassSurface = dark ? 'rgba(30,32,36,0.74)' : 'rgba(255,255,255,0.74)';
-      const glassBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.88)';
+      const glassSurface = dark ? 'rgba(36,40,49,0.84)' : 'rgba(255,255,255,0.78)';
+      const glassBorder = dark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.88)';
       const visible = getVisiblePhotos();
       const pins = [
         { key: 'daan', label: '大安區 · 仁愛路', labelEn: 'Da-an', x: '34%', y: '56%' },
@@ -2471,8 +2514,8 @@
     function renderFoldersTab() {
       const c = ph();
       const dark = state.theme === 'dark';
-      const glassSurface = dark ? 'rgba(30,32,36,0.74)' : 'rgba(255,255,255,0.74)';
-      const glassBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.88)';
+      const glassSurface = dark ? 'rgba(36,40,49,0.84)' : 'rgba(255,255,255,0.78)';
+      const glassBorder = dark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.88)';
       return `
         <div class="header-row">
           <div class="glass-title-pill" style="background:${glassSurface}; border:1px solid ${glassBorder};">
@@ -2689,8 +2732,8 @@
     function renderSettings() {
       const c = ph();
       const dark = state.theme === 'dark';
-      const glassSurface = dark ? 'rgba(30,32,36,0.74)' : 'rgba(255,255,255,0.74)';
-      const glassBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.88)';
+      const glassSurface = dark ? 'rgba(36,40,49,0.84)' : 'rgba(255,255,255,0.78)';
+      const glassBorder = dark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.88)';
       const toggle = (key, label, sub, proOnly = false) => {
         const on = state[key];
         return `
@@ -3422,9 +3465,10 @@
                   ${needsPro ? '<span class="pro-tag" style="margin-left:auto;">PRO</span>' : `<span class="tick" style="color:${c.gold}; font-weight:700;">✓</span>`}
                 </label>`;
       };
+      const dark = state.theme === 'dark';
       openSheet(`
-        <div onclick="${cancel}" style="flex:1; background:rgba(20,26,22,0.48); display:flex; align-items:center; justify-content:center; padding:20px;">
-          <div onclick="event.stopPropagation()" style="width:100%; border-radius:24px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
+        <div onclick="${cancel}" style="flex:1; background:${dark ? 'rgba(0,0,0,0.68)' : 'rgba(20,26,22,0.48)'}; display:flex; align-items:center; justify-content:center; padding:20px;">
+          <div onclick="event.stopPropagation()" style="width:100%; border-radius:24px; padding:20px; background:${dark ? '#222630' : c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="font-size:15px; font-weight:700;">${tr('新增資料夾')}</div>
             <input id="new-folder-name" type="text" placeholder="${tr('輸入資料夾名稱')}" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
             <div>
@@ -4464,59 +4508,226 @@
 
     function openPaywall() {
       const c = ph();
+      const dark = state.theme === 'dark';
+      const isLife = state.paywallPlan === 'lifetime';
+      const cardGlow = dark ? 'rgba(201,140,109,0.14)' : 'rgba(181,120,90,0.09)';
+      const heroGlow = dark
+        ? 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(201,140,109,0.22) 0%, transparent 72%)'
+        : 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(181,120,90,0.16) 0%, transparent 72%)';
+
+      const showcaseCards = [
+        {
+          title: tr('影像文字秒搜'),
+          sub: tr('拍下銘牌、型錄，輸入型號直接找到'),
+          accent: '#C98C6D',
+          visual: `
+            <div style="height:86px; border-radius:12px; position:relative; overflow:hidden; background:${dark?'#111317':'#E2E4E9'}; border:1px solid ${c.border}; padding:8px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 8px; border-radius:8px; background:${dark?'rgba(24,26,32,0.92)':'rgba(255,255,255,0.92)'}; border:1px solid rgba(181,120,90,0.45); font-size:10px;">
+                <span style="display:inline-flex; align-items:center; gap:4px; font-weight:700; color:${c.text};">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="${c.gold}" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  Planmeca
+                </span>
+                <span class="mono" style="font-size:9.5px; color:${c.gold}; font-weight:700;">${tr('3 張符合')}</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:7px;">
+                <div style="width:42px; height:42px; border-radius:8px; overflow:hidden; position:relative; flex-shrink:0; border:1px solid ${c.border};">
+                  ${renderArtSVG('scanner_shot')}
+                  <div style="position:absolute; inset:10px 6px 14px; border:1.5px solid #E8A27E; border-radius:3px; background:rgba(232,162,126,0.22);"></div>
+                </div>
+                <div style="min-width:0; flex:1;">
+                  <div class="mono" style="display:inline-block; padding:2px 6px; border-radius:5px; font-size:9.5px; font-weight:700; background:rgba(181,120,90,0.18); color:${c.gold};">OCR · Planmeca</div>
+                  <div class="mono" style="font-size:9.5px; color:${c.muted}; margin-top:3px;">SN: TW884920 · 220V</div>
+                </div>
+              </div>
+            </div>`
+        },
+        {
+          title: tr('地圖找診所案場'),
+          sub: tr('點開地圖，各地點拍的照片一目瞭然'),
+          accent: '#5C7D99',
+          visual: `
+            <div style="height:86px; border-radius:12px; position:relative; overflow:hidden; background:${dark?'#151920':'#DCE2E8'}; border:1px solid ${c.border};">
+              <svg viewBox="0 0 220 86" style="width:100%; height:100%; display:block;">
+                <path d="M0 30 Q90 20 220 34" stroke="${dark?'#242C36':'#C6D2DC'}" stroke-width="10" fill="none"/>
+                <path d="M35 0 V86 M110 0 V86 M175 0 V86 M0 60 H220" stroke="${dark?'#20242C':'#F5F6F8'}" stroke-width="3"/>
+                <path d="M46 54 Q108 32 168 28" stroke="#C98C6D" stroke-width="1.8" stroke-dasharray="3 3" fill="none" opacity="0.8"/>
+              </svg>
+              <span style="position:absolute; left:14px; top:42px; padding:2.5px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 4px 10px rgba(0,0,0,0.25);">📍 ${tr('大安 8')}</span>
+              <span style="position:absolute; left:92px; top:16px; padding:2.5px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:${dark?'#2B303A':'#111113'}; color:#fff; box-shadow:0 4px 10px rgba(0,0,0,0.2);">📍 ${tr('信義 5')}</span>
+              <span style="position:absolute; right:10px; top:44px; padding:2.5px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:#5C7D99; color:#fff; box-shadow:0 4px 10px rgba(0,0,0,0.2);">📍 ${tr('南港 4')}</span>
+            </div>`
+        },
+        {
+          title: tr('標示與隱私遮蔽'),
+          sub: tr('紅框標記重點、馬賽克保護個資，原圖不損'),
+          accent: '#8B6B8A',
+          visual: `
+            <div style="height:86px; border-radius:12px; position:relative; overflow:hidden; border:1px solid ${c.border};">
+              ${renderArtSVG('clinic_room')}
+              <div style="position:absolute; top:11px; left:14px; width:74px; height:36px; border:2px solid #EF4444; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.3);">
+                <span style="position:absolute; top:-9px; left:4px; padding:0.5px 5px; border-radius:4px; background:#EF4444; color:#fff; font-size:8.5px; font-weight:700;">220V</span>
+              </div>
+              <div class="mosaic-blur" style="position:absolute; bottom:8px; left:12px; right:12px; height:22px; border-radius:6px; border:1px solid rgba(255,255,255,0.45); display:flex; align-items:center; justify-content:center;">
+                <span style="padding:1px 7px; border-radius:999px; background:rgba(17,17,19,0.72); color:#fff; font-size:9px; font-weight:600;">🔒 ${tr('已遮蔽個資')}</span>
+              </div>
+            </div>`
+        },
+        {
+          title: tr('多層夾＋空間整理'),
+          sub: tr('無限子資料夾與相似照清理，手機永不爆容量'),
+          accent: '#5F7464',
+          visual: `
+            <div style="height:86px; border-radius:12px; background:${dark?'#14161A':'#E6E8EC'}; border:1px solid ${c.border}; padding:9px 10px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; align-items:center; gap:6px; font-size:10px; font-weight:600; color:${c.text};">
+                <span style="padding:2px 7px; border-radius:6px; background:${c.surface}; border:1px solid ${c.border};">📁 ${tr('大安牙醫 › 場勘')}</span>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; border-radius:9px; background:${c.surface}; border:1px solid ${c.border};">
+                <div style="display:flex; align-items:center; gap:4px;">
+                  <span style="width:20px; height:20px; border-radius:5px; overflow:hidden; display:inline-block;">${renderArtSVG('installed')}</span>
+                  <span style="width:20px; height:20px; border-radius:5px; overflow:hidden; display:inline-block; opacity:0.55;">${renderArtSVG('installed')}</span>
+                </div>
+                <span class="mono" style="padding:2.5px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:rgba(95,116,100,0.18); color:${dark?'#9BC4A4':'#47604D'};">✨ ${tr('釋放 418 MB')}</span>
+              </div>
+            </div>`
+        }
+      ];
+
+      const perks = [
+        {
+          title: tr('多層資料夾'),
+          sub: tr('無限層級與自訂封面'),
+          color: '#B5785A',
+          bg: 'rgba(181,120,90,0.15)',
+          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
+        },
+        {
+          title: tr('影像文字搜尋'),
+          sub: tr('銘牌型號離線秒搜'),
+          color: '#5C7D99',
+          bg: 'rgba(92,125,153,0.16)',
+          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`
+        },
+        {
+          title: tr('地圖檢視'),
+          sub: tr('依地點快速找案場'),
+          color: '#5F7464',
+          bg: 'rgba(95,116,100,0.16)',
+          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>`
+        },
+        {
+          title: tr('標示與馬賽克'),
+          sub: tr('畫筆紅框、原圖無損'),
+          color: '#8B6B8A',
+          bg: 'rgba(139,107,138,0.16)',
+          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`
+        },
+        {
+          title: tr('智慧空間整理'),
+          sub: tr('相似連拍與大型影片'),
+          color: '#B5785A',
+          bg: 'rgba(181,120,90,0.15)',
+          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/></svg>`
+        },
+        {
+          title: tr('壓縮與 ZIP 匯出'),
+          sub: tr('省空間、整夾打包帶走'),
+          color: '#5C7D99',
+          bg: 'rgba(92,125,153,0.16)',
+          icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`
+        }
+      ];
+
       openSheet(`
-        <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:calc(var(--safe-top) + 12px) 20px 32px; background:${c.bg}; color:${c.text}; overflow-y:auto;">
-          <div style="display:flex; flex-direction:column; gap:14px;">
+        <div style="flex:1; display:flex; flex-direction:column; background:${c.bg}; color:${c.text}; position:relative; min-height:0; overflow:hidden;">
+          <div style="position:absolute; inset:0 0 auto 0; height:240px; background:${heroGlow}; pointer-events:none;"></div>
+
+          <!-- Scrollable Hero + Visual Showcase + Bento Grid -->
+          <div class="no-scrollbar" style="flex:1; overflow-y:auto; padding:calc(var(--safe-top) + 10px) 16px 14px; display:flex; flex-direction:column; gap:14px; position:relative; z-index:2;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="pro-tag" style="padding:4px 10px; font-size:11px; border-radius:999px;">PRO</span>
+              <div style="display:inline-flex; align-items:center; gap:7px; padding:4px 11px 4px 8px; border-radius:999px; background:${dark?'rgba(201,140,109,0.16)':'rgba(181,120,90,0.14)'}; border:1px solid rgba(181,120,90,0.34);">
+                <span style="width:6.5px; height:6.5px; border-radius:999px; background:${c.gold};"></span>
+                <span class="mono" style="font-size:10.5px; font-weight:700; letter-spacing:0.08em; color:${c.gold};">PRO</span>
+              </div>
               <button onclick="closeSheet()" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">✕</button>
             </div>
+
             <div>
-              <h2 style="font-size:21px; font-weight:700; margin:0; letter-spacing:-0.02em;">Shotfile Pro</h2>
-              <p style="font-size:12.5px; color:${c.muted}; margin:4px 0 0;">${tr('工作影像再多，三秒精準定位。')}</p>
+              <h2 style="font-size:25px; font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.15;">Shotfile Pro</h2>
+              <p style="font-size:13px; color:${c.muted}; margin:5px 0 0; line-height:1.45;">${tr('工作影像再多，三秒精準定位。')}</p>
             </div>
 
-            <div style="border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; padding:14px 16px; display:flex; flex-direction:column; gap:9px; font-size:12.5px;">
-              ${[
-                tr('多層子資料夾與自訂封面'),
-                tr('搜尋影像內文字（離線 OCR）'),
-                tr('依拍攝地點於地圖查找'),
-                tr('照片標示與馬賽克遮蔽'),
-                tr('整理相似照片與大型影片'),
-                tr('最佳化儲存空間與 ZIP 封存匯出')
-              ].map(txt => `<div style="display:flex; gap:8px;"><span style="color:${c.accentBg}; font-weight:700;">✓</span><span>${txt}</span></div>`).join('')}
-            </div>
-
-            <div style="display:flex; flex-direction:column; gap:10px;">
-              <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="width:100%; text-align:left; padding:14px 16px; border-radius:20px; background:${c.surface}; border:2px solid ${state.paywallPlan==='lifetime'?c.accentBg:c.border}; position:relative;">
-                <span style="position:absolute; top:-10px; right:12px; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:${c.gold}; color:#fff;">${tr('早鳥優惠')}</span>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <div>
-                    <div style="font-size:14px; font-weight:700;">${tr('終身版')}</div>
-                    <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${tr('一次付費，永久使用')}</div>
+            <!-- Horizontal Visual Feature Showcase Carousel -->
+            <div class="no-scrollbar" style="display:flex; gap:10px; overflow-x:auto; margin:0 -16px; padding:2px 16px 4px;">
+              ${showcaseCards.map(sc => `
+                <div style="width:228px; flex-shrink:0; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; padding:10px; display:flex; flex-direction:column; gap:8px; box-shadow:0 8px 22px rgba(0,0,0,${dark?0.24:0.06});">
+                  ${sc.visual}
+                  <div style="padding:0 2px;">
+                    <div style="font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:5px;">
+                      <span style="width:6px; height:6px; border-radius:999px; background:${sc.accent}; flex-shrink:0;"></span>
+                      <span class="truncate">${sc.title}</span>
+                    </div>
+                    <div style="font-size:11px; color:${c.muted}; margin-top:2px; line-height:1.35;">${sc.sub}</div>
                   </div>
-                  <div style="text-align:right;">
-                    <div style="font-size:16px; font-weight:700;">NT$490</div>
-                    <div style="font-size:11px; color:${c.muted}; text-decoration:line-through;">NT$690</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- 2x3 Visual Bento Grid -->
+            <div class="grid-2" style="gap:8px;">
+              ${perks.map(pk => `
+                <div style="padding:10px 11px; border-radius:15px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:flex-start; gap:9px;">
+                  <div style="width:28px; height:28px; border-radius:9px; background:${pk.bg}; color:${pk.color}; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px;">
+                    ${pk.icon}
+                  </div>
+                  <div style="min-width:0;">
+                    <div class="truncate" style="font-size:12px; font-weight:700; line-height:1.25;">${pk.title}</div>
+                    <div style="font-size:10.5px; color:${c.muted}; margin-top:2px; line-height:1.3;">${pk.sub}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Pricing Plans -->
+            <div style="display:flex; flex-direction:column; gap:9px; padding-top:2px;">
+              <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="width:100%; text-align:left; padding:13px 14px; border-radius:18px; background:${isLife ? cardGlow : c.surface}; border:2px solid ${isLife ? c.gold : c.border}; position:relative; transition:all .15s;">
+                <span style="position:absolute; top:-10px; right:12px; padding:2.5px 9px; border-radius:999px; font-size:10px; font-weight:700; background:${c.gold}; color:#fff; box-shadow:0 3px 10px rgba(181,120,90,0.35);">${tr('早鳥優惠 · 省 NT$200')}</span>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span style="width:20px; height:20px; border-radius:999px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; background:${isLife ? c.gold : 'transparent'}; color:#fff; border:1.8px solid ${isLife ? c.gold : c.muted};">${isLife ? '✓' : ''}</span>
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:14px; font-weight:700;">${tr('終身版')}</div>
+                    <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${tr('一次付費，永久使用，免月費')}</div>
+                  </div>
+                  <div style="text-align:right; flex-shrink:0;">
+                    <div class="mono" style="font-size:17px; font-weight:800; color:${isLife ? c.gold : c.text};">NT$490</div>
+                    <div class="mono" style="font-size:10.5px; color:${c.muted}; text-decoration:line-through;">NT$690</div>
                   </div>
                 </div>
               </button>
 
-              <button onclick="state.paywallPlan='yearly'; openPaywall();" style="width:100%; text-align:left; padding:14px 16px; border-radius:20px; background:${c.surface}; border:2px solid ${state.paywallPlan==='yearly'?c.accentBg:c.border};">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <div>
+              <button onclick="state.paywallPlan='yearly'; openPaywall();" style="width:100%; text-align:left; padding:12px 14px; border-radius:18px; background:${!isLife ? cardGlow : c.surface}; border:2px solid ${!isLife ? c.gold : c.border}; transition:all .15s;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span style="width:20px; height:20px; border-radius:999px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; background:${!isLife ? c.gold : 'transparent'}; color:#fff; border:1.8px solid ${!isLife ? c.gold : c.muted};">${!isLife ? '✓' : ''}</span>
+                  <div style="flex:1; min-width:0;">
                     <div style="font-size:14px; font-weight:700;">${tr('年度方案')}</div>
-                    <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${tr('含 7 天免費試用')}</div>
+                    <div style="font-size:11px; color:${c.muted}; margin-top:2px;">${tr('含 7 天免費試用 · 月均 NT$24')}</div>
                   </div>
-                  <div style="font-size:16px; font-weight:700;">NT$290 <span style="font-size:11px; font-weight:400;">${tr('/ 年')}</span></div>
+                  <div class="mono" style="font-size:15.5px; font-weight:700; flex-shrink:0;">NT$290 <span style="font-size:10.5px; font-weight:400; color:${c.muted};">${tr('/ 年')}</span></div>
                 </div>
               </button>
             </div>
           </div>
 
-          <div style="padding-top:16px; display:flex; flex-direction:column; gap:8px;">
-            <button onclick="state.isPro=true; closeSheet(); showToast('已解鎖 Shotfile Pro'); render();" style="width:100%; padding:14px; border-radius:16px; font-size:13.5px; font-weight:700; background:${c.accentBg}; color:${c.accentText};">
-              ${state.paywallPlan === 'lifetime' ? tr('以 NT$490 永久解鎖') : tr('開始 7 天免費試用')}
+          <!-- Anchored Bottom Conversion Dock -->
+          <div style="padding:10px 16px 26px; background:${c.bg}; border-top:1px solid ${c.border}; display:flex; flex-direction:column; gap:8px; position:relative; z-index:3;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:12px; font-size:10.5px; color:${c.muted}; font-weight:500;">
+              <span>🔒 ${tr('離線本機')}</span>
+              <span>·</span>
+              <span>🚫 ${tr('零廣告免帳號')}</span>
+              <span>·</span>
+              <span>⚡ ${tr('立即解鎖全部功能')}</span>
+            </div>
+            <button onclick="state.isPro=true; closeSheet(); showToast('已解鎖 Shotfile Pro'); render();" style="width:100%; padding:14px; border-radius:16px; font-size:14px; font-weight:700; background:linear-gradient(135deg, #C98C6D 0%, #A96B4D 100%); color:#FFFFFF; box-shadow:0 8px 22px rgba(181,120,90,0.38);">
+              ${isLife ? tr('以 NT$490 永久解鎖') : tr('開始 7 天免費試用')}
             </button>
             <div style="text-align:center; font-size:11px; color:${c.muted};">${tr('恢復購買 · 隱私權政策')}</div>
           </div>
