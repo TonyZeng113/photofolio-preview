@@ -12,10 +12,10 @@
       margin: 0; padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang TC", "Noto Sans TC", "Helvetica Neue", sans-serif;
       -webkit-font-smoothing: antialiased;
-      background: #F4F4F6;
-      color: #111113;
+      background: #E9EDE7;
+      color: #1E2620;
     }
-    body.studio-dark { background: #0C0C0E; color: #F5F5F7; }
+    body.studio-dark { background: #0D100E; color: #ECF0EC; }
     button, input, textarea { font-family: inherit; }
     button { cursor: pointer; border: none; background: transparent; color: inherit; padding: 0; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -28,9 +28,9 @@
       padding: 20px 18px 36px;
     }
     .studio-header {
-      background: rgba(255,255,255,0.88);
-      border: 1px solid rgba(0,0,0,0.07);
-      border-radius: 20px;
+      background: rgba(250,251,249,0.88);
+      border: 1px solid rgba(30,38,32,0.08);
+      border-radius: 22px;
       padding: 16px 20px;
       display: flex;
       flex-wrap: wrap;
@@ -41,32 +41,32 @@
       backdrop-filter: blur(16px);
     }
     body.studio-dark .studio-header {
-      background: rgba(24,24,27,0.88);
-      border-color: rgba(255,255,255,0.09);
+      background: rgba(26,32,27,0.88);
+      border-color: rgba(228,236,229,0.09);
     }
     .studio-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .studio-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
     .studio-pill {
-      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
-      background: rgba(0,0,0,0.06); color: #52525B;
+      font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: #E4EAE2; color: #3B4A3E;
     }
-    body.studio-dark .studio-pill { background: rgba(255,255,255,0.1); color: #D4D4D8; }
-    .studio-sub { font-size: 12px; color: #6E6E73; margin-top: 4px; }
-    body.studio-dark .studio-sub { color: #98989F; }
+    body.studio-dark .studio-pill { background: #232E26; color: #B7C8BA; }
+    .studio-sub { font-size: 12px; color: #6E7B70; margin-top: 4px; }
+    body.studio-dark .studio-sub { color: #8C9A8F; }
 
     .ctrl-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .seg {
       display: inline-flex; padding: 3px; border-radius: 12px;
-      background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.06);
+      background: rgba(30,38,32,0.05); border: 1px solid rgba(30,38,32,0.07);
     }
     body.studio-dark .seg { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.08); }
     .seg button {
       font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: 9px;
-      color: #6E6E73; transition: all .15s;
+      color: #6E7B70; transition: all .15s;
     }
-    body.studio-dark .seg button { color: #98989F; }
-    .seg button.active { background: #111113; color: #FFFFFF; font-weight: 600; }
-    body.studio-dark .seg button.active { background: #F5F5F7; color: #111113; }
+    body.studio-dark .seg button { color: #8C9A8F; }
+    .seg button.active { background: #5F7464; color: #FFFFFF; font-weight: 600; }
+    body.studio-dark .seg button.active { background: #7A9480; color: #0F1410; }
 
     .studio-grid {
       display: grid;
@@ -75,37 +75,37 @@
       align-items: start;
     }
     .guide-card {
-      background: #FFFFFF;
-      border: 1px solid rgba(0,0,0,0.07);
-      border-radius: 20px;
+      background: #FAFBF9;
+      border: 1px solid rgba(30,38,32,0.08);
+      border-radius: 22px;
       padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
-    body.studio-dark .guide-card { background: #161618; border-color: rgba(255,255,255,0.09); }
-    .guide-heading { font-size: 12px; font-weight: 600; color: #6E6E73; margin-bottom: 2px; }
-    body.studio-dark .guide-heading { color: #98989F; }
+    body.studio-dark .guide-card { background: #1A201B; border-color: rgba(228,236,229,0.09); }
+    .guide-heading { font-size: 12px; font-weight: 600; color: #6E7B70; margin-bottom: 2px; }
+    body.studio-dark .guide-heading { color: #8C9A8F; }
     .guide-btn {
-      width: 100%; text-align: left; padding: 11px 13px; border-radius: 14px;
-      border: 1px solid rgba(0,0,0,0.07); background: transparent;
+      width: 100%; text-align: left; padding: 11px 13px; border-radius: 15px;
+      border: 1px solid rgba(30,38,32,0.07); background: transparent;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       transition: border-color .15s, background .15s;
     }
-    body.studio-dark .guide-btn { border-color: rgba(255,255,255,0.09); }
-    .guide-btn:hover { border-color: #B68A4C; background: rgba(182,138,76,0.05); }
+    body.studio-dark .guide-btn { border-color: rgba(228,236,229,0.09); }
+    .guide-btn:hover { border-color: #6B7F70; background: rgba(107,127,112,0.08); }
     .guide-btn-t { font-size: 13px; font-weight: 600; }
-    .guide-btn-s { font-size: 11.5px; color: #6E6E73; margin-top: 2px; }
-    body.studio-dark .guide-btn-s { color: #98989F; }
+    .guide-btn-s { font-size: 11.5px; color: #6E7B70; margin-top: 2px; }
+    body.studio-dark .guide-btn-s { color: #8C9A8F; }
 
     .phone-stage { display: flex; justify-content: center; }
     .iphone-bezel {
       width: 394px;
       border-radius: 52px;
       padding: 11px;
-      background: #1C1C1E;
-      border: 3px solid #3A3A3C;
-      box-shadow: 0 28px 70px rgba(0,0,0,0.22);
+      background: #1B1F1C;
+      border: 3px solid #363D38;
+      box-shadow: 0 28px 70px rgba(24,32,26,0.22);
     }
     .phone-screen {
       position: relative;
@@ -116,10 +116,11 @@
       display: flex;
       flex-direction: column;
       user-select: none;
+      -webkit-user-select: none;
       transition: background .2s, color .2s;
     }
 
-    /* Mobile Floating Switcher (only visible on < 768px) */
+    /* Mobile Floating Switcher (only visible on < 600px) */
     .mobile-bar { display: none; }
 
     @media (max-width: 860px) {
@@ -155,8 +156,8 @@
         overflow: hidden;
       }
       .status-bar, .home-indicator { display: none !important; }
-      .tab-bar { padding: 8px 6px calc(env(safe-area-inset-bottom, 0px) + 10px) !important; }
-      .tab-btn { min-width: 50px; }
+      .tab-bar-wrap { padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 10px) !important; }
+      .tab-btn { min-width: 48px; }
       .mobile-bar {
         display: flex;
         align-items: center;
@@ -164,7 +165,7 @@
         padding: 7px 14px;
         gap: 6px;
         font-size: 11px;
-        border-bottom: 1px solid rgba(128,128,128,0.14);
+        border-bottom: 1px solid rgba(30,38,32,0.08);
         z-index: 35;
         flex-shrink: 0;
         width: 100%;
@@ -198,50 +199,62 @@
       width: 100%;
       max-width: 100%;
     }
+
+    /* Style 05 Floating Sage Dock */
+    .tab-bar-wrap {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 0 14px calc(env(safe-area-inset-bottom, 0px) + 18px);
+      pointer-events: none;
+      z-index: 30;
+    }
     .tab-bar {
-      flex-shrink: 0;
-      padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 22px);
-      border-top: 1px solid transparent;
-      display: flex; align-items: center; justify-content: space-around;
-      position: relative; z-index: 30;
+      pointer-events: auto;
       width: 100%;
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      height: 62px;
+      padding: 0 10px;
+      border-radius: 24px;
+      border: 1px solid transparent;
+      display: flex; align-items: center; justify-content: space-around;
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 10px 30px rgba(30,38,32,0.10);
     }
     .tab-btn {
       display: flex; flex-direction: column; align-items: center; gap: 3px;
-      min-width: 58px; font-size: 11px; font-weight: 500;
+      min-width: 54px; font-size: 10.5px; font-weight: 500;
+      transition: color .15s;
     }
     .fab-cam {
-      margin-top: -22px; width: 56px; height: 56px; border-radius: 999px;
+      width: 46px; height: 46px; border-radius: 16px;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 8px 22px rgba(0,0,0,0.22);
-      border: 4px solid transparent;
+      box-shadow: 0 6px 16px rgba(95,116,100,0.28);
       transition: transform .12s;
       flex-shrink: 0;
     }
-    .fab-cam:active { transform: scale(0.93); }
+    .fab-cam:active { transform: scale(0.92); }
     .home-indicator {
-      position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
-      width: 124px; height: 4px; border-radius: 999px; opacity: 0.35;
+      position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+      width: 124px; height: 4px; border-radius: 999px; opacity: 0.28;
       pointer-events: none; z-index: 60;
     }
 
     /* Utility Helpers */
     .pad-x { padding-left: 16px; padding-right: 16px; }
     .header-row {
-      padding: 8px 16px 12px;
+      padding: 10px 16px 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       width: 100%;
     }
-    .h1-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .h1-title { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .icon-btn {
       width: 34px; height: 34px; border-radius: 999px;
       display: inline-flex; align-items: center; justify-content: center;
       border: 1px solid transparent; flex-shrink: 0;
     }
     .pill-btn {
-      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+      padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 500;
       border: 1px solid transparent; white-space: nowrap; flex-shrink: 0;
+      transition: all .14s;
     }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
@@ -250,21 +263,55 @@
     .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pro-tag {
       font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em;
-      padding: 2px 6px; border-radius: 5px; background: #B68A4C; color: #FFFFFF;
+      padding: 2px 6px; border-radius: 6px; background: #9D8259; color: #FFFFFF;
+    }
+
+    /* Photo Tile & Swipe-to-Select */
+    .photo-tile {
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform .12s, box-shadow .12s;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .photo-tile .sel-ring {
+      position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+      border: 2.5px solid transparent; transition: border-color .1s, background .1s;
+    }
+    .photo-tile.is-selected .sel-ring {
+      border-color: var(--sage-accent, #5F7464);
+      background: rgba(95,116,100,0.14);
+    }
+    .photo-tile .sel-check {
+      position: absolute; bottom: 7px; right: 7px;
+      width: 22px; height: 22px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1.8px solid rgba(255,255,255,0.92);
+      background: rgba(20,26,22,0.28);
+      color: transparent;
+      font-size: 12px; font-weight: 700;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      transition: all .1s;
+    }
+    .photo-tile.is-selected .sel-check {
+      background: var(--sage-accent, #5F7464);
+      border-color: #FFFFFF;
+      color: #FFFFFF;
     }
 
     /* Toast, Popover, Modal */
     .toast {
       position: absolute; top: 54px; left: 16px; right: 16px; z-index: 70;
       padding: 10px 14px; border-radius: 14px; font-size: 12px; font-weight: 500;
-      text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+      text-align: center; box-shadow: 0 10px 30px rgba(30,38,32,0.22);
     }
     .hidden { display: none !important; }
     .menu-backdrop { position: absolute; inset: 0; z-index: 45; }
     .apple-menu {
-      position: absolute; top: 96px; right: 16px; width: 218px; z-index: 50;
-      border-radius: 16px; overflow: hidden; border: 1px solid transparent;
-      box-shadow: 0 18px 46px rgba(0,0,0,0.22); font-size: 13px;
+      position: absolute; top: 96px; right: 16px; width: 222px; z-index: 50;
+      border-radius: 18px; overflow: hidden; border: 1px solid transparent;
+      box-shadow: 0 18px 46px rgba(24,32,26,0.22); font-size: 13px;
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
     }
     .modal-layer { position: absolute; inset: 0; z-index: 55; display: flex; flex-direction: column; }
@@ -302,9 +349,9 @@
       <div>
         <div class="studio-title-row">
           <span class="studio-title">PhotoFolio · 互動試用原型</span>
-          <span class="studio-pill">Apple 原生極簡商務風</span>
+          <span class="studio-pill">風格 05 · 靜謐鼠尾草綠</span>
         </div>
-        <div class="studio-sub">可直接點按右側手機畫面試用；用手機開此網址將自動切換成全螢幕 App 模式。</div>
+        <div class="studio-sub">可直接點按右側手機畫面試用；按「選取」後可在照片上滑動多選，分享介面比照 Apple 原生。</div>
       </div>
 
       <div class="ctrl-group">
@@ -333,26 +380,26 @@
           <button class="guide-btn" onclick="openOnboarding()">
             <div><div class="guide-btn-t">1. 首次啟動引導</div><div class="guide-btn-s">工作歸檔，生活留白 · 自選啟動頁面</div></div><span>→</span>
           </button>
+          <button class="guide-btn" onclick="demoSwipeSelect()">
+            <div><div class="guide-btn-t">2. 滑動多選 ＋ Apple 原生分享</div><div class="guide-btn-s">跟 iPhone 一樣拖曳滑選多張，直接叫出原生分享頁</div></div><span>→</span>
+          </button>
           <button class="guide-btn" onclick="demoMultiTag()">
-            <div><div class="guide-btn-t">2. 固定左側「同時符合」＆ 原生選單</div><div class="guide-btn-s">標籤怎麼滑，「同時符合」都固定在最左邊</div></div><span>→</span>
+            <div><div class="guide-btn-t">3. 多重標籤（同時符合 / 任一符合）</div><div class="guide-btn-s">任選 2 個以上標籤，結果列優雅切換交集條件</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="switchTab('camera')">
-            <div><div class="guide-btn-t">3. 邊拍邊分類相機 ＋ 文件掃描</div><div class="guide-btn-s">左下縮圖比照 iPhone 原生：先看大圖，可分享或進相簿</div></div><span>→</span>
+            <div><div class="guide-btn-t">4. 邊拍邊分類相機 ＋ 文件掃描</div><div class="guide-btn-s">上方下拉選資料夾，左下縮圖進入全螢幕看圖</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="openTempCleanupPreview()">
-            <div><div class="guide-btn-t">4. 刪除前預覽確認（暫存／相似照）</div><div class="guide-btn-s">清楚秀出照片再勾選移除，不怕手滑誤刪</div></div><span>→</span>
+            <div><div class="guide-btn-t">5. 刪除前預覽確認（暫存／相似照）</div><div class="guide-btn-s">清楚秀出照片再勾選移除，不怕手滑誤刪</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="demoMap()">
-            <div><div class="guide-btn-t">5. 地圖檢視（依地點找照片）</div><div class="guide-btn-s">點擊地圖縮圖直接瀏覽該診所／案場照片</div></div><span>→</span>
+            <div><div class="guide-btn-t">6. 地圖檢視（依地點找照片）</div><div class="guide-btn-s">點擊地圖縮圖直接瀏覽該診所／案場照片</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="demoOCR()">
-            <div><div class="guide-btn-t">6. 影像文字搜尋 (OCR) ＋ 空間整理</div><div class="guide-btn-s">輸入型號或關鍵字直接搜到照片內的文字</div></div><span>→</span>
+            <div><div class="guide-btn-t">7. 影像文字搜尋 (OCR) ＋ 空間整理</div><div class="guide-btn-s">輸入型號或關鍵字直接搜到照片內的文字</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="demoMarkup()">
-            <div><div class="guide-btn-t">7. 標示與馬賽克遮蔽</div><div class="guide-btn-s">收在看圖右上「⋯」，可畫紅框與馬賽克保護個資</div></div><span>→</span>
-          </button>
-          <button class="guide-btn" onclick="openMigrateModal()">
-            <div><div class="guide-btn-t">8. 從其他 App 匯入</div><div class="guide-btn-s">3 種合規通用匯入通道，不提競品商標</div></div><span>→</span>
+            <div><div class="guide-btn-t">8. 標示與馬賽克遮蔽</div><div class="guide-btn-s">收在看圖右上「⋯」，可畫紅框與馬賽克保護個資</div></div><span>→</span>
           </button>
           <button class="guide-btn" onclick="openPaywall()">
             <div><div class="guide-btn-t">9. PhotoFolio Pro 方案頁</div><div class="guide-btn-s">早鳥終身版 NT$490 ／ 年度方案 NT$290</div></div><span>→</span>
@@ -367,7 +414,7 @@
 
             <!-- Mobile-only slim switcher bar -->
             <div id="mobile-bar" class="mobile-bar">
-              <span style="font-weight:700; opacity:0.75;">PhotoFolio 試用版</span>
+              <span style="font-weight:700; opacity:0.8;">PhotoFolio · 靜謐綠</span>
               <div style="display:flex; gap:5px;">
                 <button onclick="setPhoneTheme(state.theme==='light'?'dark':'light')" id="m-theme">深色</button>
                 <button onclick="setLang(state.lang==='zh'?'en':'zh')" id="m-lang">EN</button>
@@ -400,29 +447,31 @@
             <!-- Modal Layer -->
             <div id="modal-layer" class="modal-layer hidden"></div>
 
-            <!-- Bottom Tab Bar -->
-            <div id="bottom-tab-bar" class="tab-bar">
-              <button onclick="switchTab('library')" id="tab-library" class="tab-btn">
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                <span>相簿</span>
-              </button>
-              <button onclick="switchTab('map')" id="tab-map" class="tab-btn">
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
-                <span>地圖</span>
-              </button>
+            <!-- Floating Sage Dock Tab Bar -->
+            <div id="bottom-tab-wrap" class="tab-bar-wrap">
+              <div id="bottom-tab-bar" class="tab-bar">
+                <button onclick="switchTab('library')" id="tab-library" class="tab-btn">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>
+                  <span>相簿</span>
+                </button>
+                <button onclick="switchTab('map')" id="tab-map" class="tab-btn">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+                  <span>地圖</span>
+                </button>
 
-              <button onclick="switchTab('camera')" id="fab-camera" class="fab-cam" aria-label="Camera">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              </button>
+                <button onclick="switchTab('camera')" id="fab-camera" class="fab-cam" aria-label="Camera">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </button>
 
-              <button onclick="switchTab('search')" id="tab-search" class="tab-btn">
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <span>搜尋</span>
-              </button>
-              <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn">
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                <span>設定</span>
-              </button>
+                <button onclick="switchTab('search')" id="tab-search" class="tab-btn">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <span>搜尋</span>
+                </button>
+                <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  <span>設定</span>
+                </button>
+              </div>
             </div>
 
             <div id="home-indicator" class="home-indicator"></div>
@@ -493,7 +542,8 @@
         select: '選取',
         done: '完成',
         import_btn: '匯入',
-        share_order_hint: '已選取 {n} 項（依順序分享）',
+        share_order_hint: '已選取 {n} 個項目',
+        swipe_hint: '點選或滑動照片以多選',
         share_now: '分享',
         delete: '刪除',
         sort_section: '排序方式',
@@ -532,7 +582,8 @@
         select: 'Select',
         done: 'Done',
         import_btn: 'Import',
-        share_order_hint: '{n} selected (in tap order)',
+        share_order_hint: '{n} Selected',
+        swipe_hint: 'Tap or slide across photos to select',
         share_now: 'Share',
         delete: 'Delete',
         sort_section: 'Sort By',
@@ -628,94 +679,170 @@
         memo: '低噪音旋轉掃描實拍。',
         ocrText: '2026 DENTAL EXPO',
         art: 'video_expo'
+      },
+      {
+        id: 'p7', type: 'photo', folderId: 'f_daan', tags: ['型錄', 'CBCT'],
+        title: '診間主機型錄頁', titleEn: 'Unit Spec Catalog',
+        date: '2026/12/23 15:10', sizeMB: 1.8, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
+        memo: '標準配備尺寸與電源規格。',
+        ocrText: 'SPECIFICATION 180x120cm',
+        art: 'studio_desk'
+      },
+      {
+        id: 'p8', type: 'photo', folderId: 'f_xinyi', tags: ['完工照'],
+        title: '候診區木質空間', titleEn: 'Clinic Lounge',
+        date: '2026/12/22 09:40', sizeMB: 3.1, starred: false,
+        locationKey: 'xinyi', locationName: '台北市信義區松仁路',
+        memo: '自然採光參考案例。',
+        ocrText: 'XINYI LOUNGE',
+        art: 'warm_arch'
+      },
+      {
+        id: 'p9', type: 'photo', folderId: 'f_expo', tags: ['場勘', '型錄'],
+        title: '數位口掃機細節', titleEn: 'Intraoral Scanner',
+        date: '2026/12/19 13:50', sizeMB: 2.5, starred: false,
+        locationKey: 'nangang', locationName: '台北南港展覽館',
+        memo: '無線手持版本實拍。',
+        ocrText: 'WIRELESS SCANNER PRO',
+        art: 'scanner_shot'
+      },
+      {
+        id: 'p10', type: 'photo', folderId: null, tags: ['管線'],
+        title: '弱電箱配線紀錄', titleEn: 'Power Box Layout',
+        date: '2026/12/18 17:12', sizeMB: 2.4, starred: false,
+        locationKey: 'daan', locationName: '台北市大安區仁愛路四段',
+        memo: '預留網路與專用迴路。',
+        ocrText: 'PANEL 220V CAT6',
+        art: 'blueprint_sage'
       }
     ];
 
     function renderArtSVG(kind) {
       const svgs = {
-        clinic_room: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;object-fit:cover;">
-          <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e7e5e4"/><stop offset="100%" stop-color="#d6d3d1"/></linearGradient></defs>
-          <rect width="200" height="200" fill="url(#g1)"/>
-          <rect x="24" y="34" width="152" height="106" rx="8" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1.5"/>
-          <rect x="78" y="54" width="44" height="72" rx="6" fill="#292524"/>
-          <rect x="86" y="64" width="28" height="22" rx="3" fill="#e7e5e4"/>
-          <circle cx="100" cy="105" r="9" fill="#57534e"/>
-          <line x1="24" y1="158" x2="176" y2="158" stroke="#78716c" stroke-width="1.5" stroke-dasharray="4 3"/>
-          <text x="100" y="176" text-anchor="middle" font-size="12" fill="#44403c" font-family="sans-serif" font-weight="600">280 cm · X-Ray Room</text>
+        clinic_room: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <defs><linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E7E9E2"/><stop offset="100%" stop-color="#CBD1C6"/></linearGradient></defs>
+          <rect width="240" height="240" fill="url(#sg1)"/>
+          <polygon points="0,178 240,152 240,240 0,240" fill="#BFC6BA"/>
+          <rect x="28" y="34" width="84" height="122" rx="4" fill="#F6F7F4" opacity="0.92"/>
+          <line x1="70" y1="34" x2="70" y2="156" stroke="#CDD3C8" stroke-width="2"/>
+          <rect x="136" y="54" width="52" height="106" rx="12" fill="#323A34"/>
+          <rect x="146" y="68" width="32" height="28" rx="5" fill="#E6EAE3"/>
+          <circle cx="162" cy="124" r="10" fill="#6B7F70"/>
+          <rect x="18" y="182" width="128" height="26" rx="13" fill="rgba(250,251,249,0.75)"/>
+          <text x="82" y="199" text-anchor="middle" font-size="11" fill="#2E3830" font-family="sans-serif" font-weight="600">280 cm · X-Ray</text>
         </svg>`,
-        plumbing: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="200" height="200" fill="#e2e8f0"/>
-          <path d="M20 140 H180 M40 40 V140 M100 60 V140 M150 50 V140" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="100" cy="140" r="14" fill="#0f172a"/><circle cx="100" cy="140" r="6" fill="#38bdf8"/>
-          <rect x="52" y="42" width="96" height="28" rx="6" fill="#ffffff" stroke="#94a3b8"/>
-          <text x="100" y="60" text-anchor="middle" font-size="12" fill="#0f172a" font-family="monospace" font-weight="700">65cm · 220V</text>
+        plumbing: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <rect width="240" height="240" fill="#DFE5E3"/>
+          <path d="M0 60 H240 M0 120 H240 M0 180 H240 M60 0 V240 M120 0 V240 M180 0 V240" stroke="rgba(62,78,68,0.10)" stroke-width="1"/>
+          <path d="M36 168 H204 M64 56 V168 M132 76 V168 M182 64 V168" stroke="#627569" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="132" cy="168" r="14" fill="#2A342D"/><circle cx="132" cy="168" r="5" fill="#9BB3A2"/>
+          <rect x="66" y="42" width="108" height="30" rx="8" fill="#FAFBF9" stroke="#C5CFC6"/>
+          <text x="120" y="61" text-anchor="middle" font-size="11.5" fill="#2A342D" font-family="monospace" font-weight="700">65cm · 220V</text>
         </svg>`,
-        doc_scan: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="200" height="200" fill="#f1f5f9"/>
-          <rect x="30" y="18" width="140" height="164" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-          <rect x="46" y="36" width="66" height="9" rx="2" fill="#18181b"/>
-          <rect x="46" y="54" width="108" height="5" rx="2" fill="#94a3b8"/>
-          <rect x="46" y="68" width="92" height="5" rx="2" fill="#cbd5e1"/>
-          <line x1="46" y1="86" x2="154" y2="86" stroke="#e2e8f0"/>
-          <text x="46" y="106" font-size="12" fill="#18181b" font-family="sans-serif" font-weight="700">Planmeca ProMax</text>
-          <text x="46" y="126" font-size="12" fill="#475569" font-family="monospace">NT$ 2,450,000</text>
-          <rect x="46" y="142" width="108" height="22" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
-          <text x="100" y="157" text-anchor="middle" font-size="11" fill="#64748b" font-family="sans-serif">SCAN · 3Y WARRANTY</text>
+        doc_scan: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <rect width="240" height="240" fill="#E3E6E0"/>
+          <rect x="34" y="22" width="172" height="196" rx="10" fill="#FAFBF9" stroke="#CFD5CC" stroke-width="1.5"/>
+          <rect x="52" y="44" width="76" height="9" rx="3" fill="#2A332C"/>
+          <rect x="52" y="64" width="132" height="5" rx="2.5" fill="#AEBAA8"/>
+          <rect x="52" y="78" width="106" height="5" rx="2.5" fill="#D5DDD3"/>
+          <line x1="52" y1="100" x2="188" y2="100" stroke="#E4E9E2"/>
+          <text x="52" y="124" font-size="13" fill="#1E2620" font-family="sans-serif" font-weight="700">Planmeca ProMax</text>
+          <text x="52" y="146" font-size="12.5" fill="#5A695E" font-family="monospace">NT$ 2,450,000</text>
+          <rect x="52" y="166" width="136" height="28" rx="7" fill="#EDF1EB"/>
+          <text x="120" y="184" text-anchor="middle" font-size="11" fill="#4A5B4E" font-family="sans-serif" font-weight="600">SCAN · 3Y WARRANTY</text>
         </svg>`,
-        installed: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs>
-          <rect width="200" height="200" fill="url(#g4)"/>
-          <ellipse cx="100" cy="146" rx="64" ry="16" fill="#cbd5e1"/>
-          <path d="M52 126 Q100 94 148 118 L138 142 Q100 128 62 142 Z" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
-          <rect x="122" y="44" width="10" height="72" rx="5" fill="#334155"/>
-          <circle cx="104" cy="56" r="16" fill="#ffffff" stroke="#334155" stroke-width="2.5"/>
-          <circle cx="104" cy="56" r="6" fill="#f59e0b" opacity="0.5"/>
+        installed: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <defs><linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EEF1EC"/><stop offset="100%" stop-color="#D7DDD5"/></linearGradient></defs>
+          <rect width="240" height="240" fill="url(#sg4)"/>
+          <ellipse cx="120" cy="182" rx="76" ry="18" fill="#BFC8BC"/>
+          <path d="M58 154 Q120 118 182 146 L168 176 Q120 158 72 176 Z" fill="#FAFBF9" stroke="#859488" stroke-width="2"/>
+          <rect x="148" y="54" width="12" height="84" rx="6" fill="#435247"/>
+          <circle cx="124" cy="68" r="20" fill="#FAFBF9" stroke="#435247" stroke-width="2.5"/>
+          <circle cx="124" cy="68" r="7" fill="#C4A97E" opacity="0.65"/>
         </svg>`,
-        nameplate: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <rect width="200" height="200" fill="#27272a"/>
-          <rect x="20" y="54" width="160" height="92" rx="8" fill="#d4d4d8" stroke="#71717a" stroke-width="2"/>
-          <text x="100" y="88" text-anchor="middle" font-size="13" fill="#18181b" font-family="monospace" font-weight="700">PM-3D-PLUS</text>
-          <text x="100" y="110" text-anchor="middle" font-size="12" fill="#3f3f46" font-family="monospace">S/N TW884920</text>
-          <rect x="44" y="120" width="112" height="10" fill="#18181b" opacity="0.75"/>
+        nameplate: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <rect width="240" height="240" fill="#2A302C"/>
+          <rect x="26" y="64" width="188" height="112" rx="12" fill="#D5D9D4" stroke="#8B948C" stroke-width="2"/>
+          <text x="120" y="106" text-anchor="middle" font-size="15" fill="#1E2620" font-family="monospace" font-weight="700">PM-3D-PLUS</text>
+          <text x="120" y="130" text-anchor="middle" font-size="13" fill="#49544C" font-family="monospace">S/N TW884920</text>
+          <rect x="56" y="144" width="128" height="12" rx="2" fill="#262E28" opacity="0.72"/>
         </svg>`,
-        video_expo: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="g6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
-          <rect width="200" height="200" fill="url(#g6)"/>
-          <rect x="26" y="44" width="148" height="112" rx="10" fill="#334155" opacity="0.55"/>
-          <circle cx="100" cy="100" r="26" fill="rgba(255,255,255,0.2)" stroke="#ffffff" stroke-width="2"/>
-          <polygon points="94,88 114,100 94,112" fill="#ffffff"/>
-          <text x="100" y="176" text-anchor="middle" font-size="12" fill="#cbd5e1" font-family="sans-serif">2026 DENTAL EXPO</text>
+        video_expo: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <defs><linearGradient id="sg6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#27322C"/><stop offset="100%" stop-color="#141B17"/></linearGradient></defs>
+          <rect width="240" height="240" fill="url(#sg6)"/>
+          <rect x="34" y="48" width="172" height="124" rx="14" fill="#3B4A41" opacity="0.5"/>
+          <circle cx="120" cy="110" r="28" fill="rgba(250,251,249,0.16)" stroke="#ECF0EC" stroke-width="2"/>
+          <polygon points="113,97 136,110 113,123" fill="#ECF0EC"/>
+          <text x="120" y="202" text-anchor="middle" font-size="11.5" fill="#B5C2B7" font-family="sans-serif" letter-spacing="1">2026 DENTAL EXPO</text>
         </svg>`,
-        new_shot: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-          <defs><linearGradient id="gn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5f5f4"/><stop offset="100%" stop-color="#d6d3d1"/></linearGradient></defs>
-          <rect width="200" height="200" fill="url(#gn)"/>
-          <rect x="34" y="42" width="132" height="92" rx="10" fill="#ffffff" stroke="#a8a29e" stroke-width="1.5"/>
-          <circle cx="100" cy="88" r="24" fill="#18181b"/><circle cx="100" cy="88" r="10" fill="#e7e5e4"/>
-          <text x="100" y="162" text-anchor="middle" font-size="12" fill="#292524" font-family="sans-serif" font-weight="600">NEW PHOTO</text>
+        studio_desk: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <rect width="240" height="240" fill="#E6E4DD"/>
+          <rect x="28" y="42" width="114" height="154" rx="8" fill="#FAF9F5" stroke="#D3CFC4"/>
+          <rect x="108" y="64" width="104" height="134" rx="8" fill="#F2F4F0" stroke="#C5CDC2"/>
+          <rect x="124" y="84" width="72" height="46" rx="6" fill="#C9D3C7"/>
+          <rect x="124" y="142" width="60" height="6" rx="3" fill="#5F7464"/>
+          <rect x="124" y="156" width="44" height="5" rx="2.5" fill="#A8B4A9"/>
+        </svg>`,
+        warm_arch: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <defs><linearGradient id="sg8" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ECE8DF"/><stop offset="100%" stop-color="#D7CFC1"/></linearGradient></defs>
+          <rect width="240" height="240" fill="url(#sg8)"/>
+          <path d="M52 240 V106 A68 68 0 0 1 188 106 V240 Z" fill="#F7F5F0"/>
+          <rect x="78" y="162" width="84" height="16" rx="8" fill="#B5A48B"/>
+          <circle cx="152" cy="144" r="14" fill="#7D9180" opacity="0.85"/>
+          <rect x="148" y="156" width="8" height="8" fill="#8C7B65"/>
+        </svg>`,
+        scanner_shot: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <rect width="240" height="240" fill="#DDE2DC"/>
+          <ellipse cx="120" cy="178" rx="68" ry="14" fill="#BFC7BE"/>
+          <rect x="52" y="102" width="136" height="32" rx="16" transform="rotate(-18 120 118)" fill="#FAFBF9" stroke="#7E8E81" stroke-width="2"/>
+          <circle cx="158" cy="105" r="8" fill="#5F7464"/>
+          <rect x="82" y="114" width="38" height="6" rx="3" transform="rotate(-18 101 117)" fill="#C6CFC6"/>
+        </svg>`,
+        blueprint_sage: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <rect width="240" height="240" fill="#323F36"/>
+          <path d="M0 48 H240 M0 96 H240 M0 144 H240 M0 192 H240 M48 0 V240 M96 0 V240 M144 0 V240 M192 0 V240" stroke="rgba(226,236,228,0.12)" stroke-width="1"/>
+          <rect x="46" y="46" width="148" height="148" rx="8" fill="none" stroke="#B7C8BA" stroke-width="2"/>
+          <line x1="46" y1="118" x2="194" y2="118" stroke="#92A896" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <circle cx="120" cy="84" r="14" fill="none" stroke="#D5C09B" stroke-width="2"/>
+          <text x="120" y="164" text-anchor="middle" font-size="11.5" fill="#DCE6DE" font-family="monospace">220V · CAT6</text>
+        </svg>`,
+        new_shot: `<svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+          <defs><linearGradient id="sgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E8ECE5"/><stop offset="100%" stop-color="#CFD8CC"/></linearGradient></defs>
+          <rect width="240" height="240" fill="url(#sgn)"/>
+          <rect x="38" y="48" width="164" height="114" rx="14" fill="#FAFBF9" stroke="#B9C5B9" stroke-width="1.5"/>
+          <circle cx="120" cy="105" r="24" fill="#5F7464" opacity="0.22"/>
+          <circle cx="120" cy="105" r="12" fill="#5F7464"/>
+          <text x="120" y="190" text-anchor="middle" font-size="11.5" fill="#4C5C50" font-family="sans-serif" font-weight="600">RECENT CAPTURE</text>
         </svg>`
       };
-      return svgs[kind] || svgs.new_shot;
+      return svgs[kind] || svgs.clinic_room;
     }
 
     function ph() {
       const dark = state.theme === 'dark';
       return {
-        bg: dark ? '#0A0A0B' : '#FAFAFA',
-        surface: dark ? '#161618' : '#FFFFFF',
-        surface2: dark ? '#222226' : '#F1F1F4',
-        border: dark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.07)',
-        text: dark ? '#F5F5F7' : '#111113',
-        muted: dark ? '#98989F' : '#6E6E73',
-        accentBg: dark ? '#F5F5F7' : '#111113',
-        accentText: dark ? '#111113' : '#FFFFFF',
-        gold: '#B68A4C'
+        bg: dark ? '#121613' : '#F2F4F1',
+        surface: dark ? '#1A201B' : '#FAFBF9',
+        surface2: dark ? '#232C25' : '#E4EAE2',
+        border: dark ? 'rgba(228,236,229,0.09)' : 'rgba(30,38,32,0.08)',
+        text: dark ? '#ECF0EC' : '#1E2620',
+        muted: dark ? '#8C9A8F' : '#728075',
+        accentBg: dark ? '#7A9480' : '#5F7464',
+        accentText: dark ? '#0F1410' : '#FFFFFF',
+        accentSoft: dark ? '#232E26' : '#E4EAE2',
+        accentSoftText: dark ? '#B7C8BA' : '#3B4A3E',
+        glassLabel: dark ? 'rgba(22,28,24,0.84)' : 'rgba(250,251,249,0.88)',
+        gold: dark ? '#C9AE82' : '#9D8259',
+        danger: dark ? '#D96B64' : '#C85A53'
       };
     }
 
     function showToast(msg) {
       const el = document.getElementById('toast-bar');
-      el.style.background = state.theme === 'dark' ? '#F5F5F7' : '#18181B';
-      el.style.color = state.theme === 'dark' ? '#111113' : '#FFFFFF';
+      const c = ph();
+      el.style.background = state.theme === 'dark' ? '#ECF0EC' : '#1E2620';
+      el.style.color = state.theme === 'dark' ? '#121613' : '#FAFBF9';
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
@@ -801,11 +928,13 @@
       const screen = document.getElementById('phone-screen');
       const statusBar = document.getElementById('status-bar');
       const mobileBar = document.getElementById('mobile-bar');
+      const tabWrap = document.getElementById('bottom-tab-wrap');
       const tabBar = document.getElementById('bottom-tab-bar');
       const fab = document.getElementById('fab-camera');
       const indicator = document.getElementById('home-indicator');
       const isCam = state.tab === 'camera';
 
+      screen.style.setProperty('--sage-accent', c.accentBg);
       screen.style.background = isCam ? '#000000' : c.bg;
       screen.style.color = isCam ? '#FFFFFF' : c.text;
       statusBar.style.color = isCam ? '#FFFFFF' : c.text;
@@ -813,29 +942,32 @@
       mobileBar.style.color = isCam ? '#FFFFFF' : c.text;
       indicator.style.background = isCam ? '#FFFFFF' : c.text;
 
-      tabBar.style.display = isCam ? 'none' : 'flex';
-      tabBar.style.background = state.theme === 'dark' ? 'rgba(18,18,20,0.92)' : 'rgba(255,255,255,0.92)';
+      tabWrap.style.display = isCam ? 'none' : 'block';
+      tabBar.style.background = state.theme === 'dark' ? 'rgba(26,32,27,0.92)' : 'rgba(250,251,249,0.92)';
       tabBar.style.borderColor = c.border;
 
       fab.style.background = c.accentBg;
       fab.style.color = c.accentText;
-      fab.style.borderColor = c.bg;
 
       ['library', 'map', 'search', 'settings'].forEach(k => {
         const el = document.getElementById('tab-' + k);
         el.style.color = state.tab === k ? c.text : c.muted;
+        el.style.fontWeight = state.tab === k ? '700' : '500';
         el.querySelector('span').textContent = t('tab_' + k);
       });
 
       const container = document.getElementById('screen-content');
-      if (state.tab === 'library') container.innerHTML = renderLibrary();
+      if (state.tab === 'library') {
+        container.innerHTML = renderLibrary();
+        attachSwipeSelectHandlers();
+      }
       else if (state.tab === 'camera') container.innerHTML = renderCamera();
       else if (state.tab === 'map') container.innerHTML = renderMap();
       else if (state.tab === 'search') container.innerHTML = renderSearch();
       else if (state.tab === 'settings') container.innerHTML = renderSettings();
     }
 
-    // ====== 1. LIBRARY ======
+    // ====== 1. LIBRARY (Style 05 Sage Calm) ======
     function renderLibrary() {
       const c = ph();
       const activeFolder = folders.find(f => f.id === state.activeFolderId);
@@ -844,12 +976,12 @@
       const folderTitle = activeFolder ? (state.lang === 'zh' ? activeFolder.name : activeFolder.nameEn) : t('app_name');
 
       const bannerHtml = (state.tempPhotoIds.length > 0 && !activeFolder) ? `
-        <div style="margin:0 16px 12px; padding:10px 14px; border-radius:16px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; background:${c.surface}; border:1px solid ${c.border};">
+        <div style="margin:0 16px 12px; padding:10px 14px; border-radius:18px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; background:${c.surface}; border:1px solid ${c.border};">
           <div style="display:flex; align-items:center; gap:8px; min-width:0;">
             <span style="width:7px; height:7px; border-radius:999px; background:${c.gold}; flex-shrink:0;"></span>
             <span class="truncate">${t('temp_banner').replace('{n}', state.tempPhotoIds.length)}</span>
           </div>
-          <button onclick="openTempCleanupPreview()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600; padding:4px 11px;">${t('temp_clean_btn')}</button>
+          <button onclick="openTempCleanupPreview()" class="pill-btn" style="background:${c.accentSoft}; color:${c.accentSoftText}; font-weight:600; padding:4px 12px;">${t('temp_clean_btn')}</button>
         </div>
       ` : '';
 
@@ -866,7 +998,7 @@
             const dim = !isSel && state.selectedTags.length >= 1 && state.tagMode === 'AND' && tagIntersectionCount(tg.id) === 0;
             return `
               <button onclick="toggleTag('${tg.id}')" class="pill-btn"
-                style="background:${isSel ? c.accentBg : c.surface}; color:${isSel ? c.accentText : c.text}; border-color:${isSel ? 'transparent' : c.border}; opacity:${dim ? 0.35 : 1};">
+                style="background:${isSel ? c.accentBg : c.surface}; color:${isSel ? c.accentText : c.text}; border-color:${isSel ? 'transparent' : c.border}; opacity:${dim ? 0.35 : 1}; font-weight:${isSel ? 600 : 500};">
                 #${state.lang === 'zh' ? tg.zh : tg.en}
               </button>
             `;
@@ -877,9 +1009,9 @@
       const showFolderSection = state.selectedTags.length === 0 && state.mediaFilter === 'all';
       const foldersHtml = showFolderSection ? `
         <div style="padding:0 16px ${childFolders.length > 0 ? '16px' : '10px'};">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:${childFolders.length > 0 ? '8px' : '0'};">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:${childFolders.length > 0 ? '9px' : '0'};">
             <span style="font-size:12px; font-weight:600; color:${c.muted};">${activeFolder ? t('subfolders') : t('folders')}</span>
-            <button onclick="openNewFolderModal()" style="font-size:12px; font-weight:600; color:${c.text}; display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">
+            <button onclick="openNewFolderModal()" style="font-size:11.5px; font-weight:600; color:${c.accentSoftText}; display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:999px; background:${c.accentSoft};">
               <span>＋ ${activeFolder ? (state.lang === 'zh' ? '新增子資料夾' : 'New Subfolder') : (state.lang === 'zh' ? '新增資料夾' : 'New Folder')}</span>
               ${activeFolder && !state.isPro ? `<span class="pro-tag">PRO</span>` : ''}
             </button>
@@ -888,24 +1020,28 @@
             <div class="grid-2">
               ${childFolders.map(f => {
                 const count = photos.filter(p => p.folderId === f.id || folders.some(sf => sf.parentId === f.id && p.folderId === sf.id)).length;
-                const cover = photos.find(p => p.id === f.coverId);
+                const cover = photos.find(p => p.id === f.coverId) || photos.find(p => p.folderId === f.id);
                 const isLockedNow = f.locked && !state.unlockedFolders[f.id];
                 const subLocked = f.parentId && !state.isPro;
+                if (isLockedNow) {
+                  return `
+                    <button onclick="openFolder('${f.id}')" style="height:112px; border-radius:20px; background:${c.accentSoft}; border:1px solid ${c.border}; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; position:relative; text-align:center;">
+                      <div style="width:32px; height:32px; border-radius:11px; background:${c.surface}; color:${c.accentSoftText}; display:flex; align-items:center; justify-content:center;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                      </div>
+                      <div class="truncate" style="max-width:100%; font-size:12.5px; font-weight:600; color:${c.accentSoftText};">${state.lang === 'zh' ? f.name : f.nameEn}</div>
+                      <div style="font-size:10.5px; color:${c.muted};">Face ID</div>
+                    </button>
+                  `;
+                }
                 return `
-                  <button onclick="openFolder('${f.id}')" style="text-align:left; border-radius:16px; overflow:hidden; background:${c.surface}; border:1px solid ${c.border};">
-                    <div style="height:94px; position:relative; overflow:hidden; background:${c.surface2};">
-                      ${isLockedNow ? `
-                        <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:${c.muted};">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                          <span style="font-size:11px; font-weight:500;">Face ID</span>
-                        </div>
-                      ` : (cover ? renderArtSVG(cover.art) : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:${c.muted};">尚無照片</div>`)}
-                      ${subLocked ? `<span class="pro-tag" style="position:absolute; top:8px; right:8px;">PRO</span>` : ''}
-                      ${f.locked && !isLockedNow ? `<span style="position:absolute; top:8px; left:8px; padding:2px 6px; border-radius:999px; font-size:10px; background:rgba(0,0,0,0.55); color:#fff;">🔓</span>` : ''}
-                    </div>
-                    <div style="padding:8px 11px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                      <span class="truncate" style="font-size:12.5px; font-weight:600; color:${c.text};">${state.lang === 'zh' ? f.name : f.nameEn}</span>
-                      <span style="font-size:12px; color:${c.muted}; flex-shrink:0;">${count}</span>
+                  <button onclick="openFolder('${f.id}')" style="height:112px; border-radius:20px; overflow:hidden; position:relative; background:${c.surface2}; border:1px solid ${c.border}; text-align:left; box-shadow:0 4px 14px rgba(30,38,32,0.05);">
+                    ${cover ? renderArtSVG(cover.art) : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:${c.muted};padding-bottom:26px;">尚無照片</div>`}
+                    ${subLocked ? `<span class="pro-tag" style="position:absolute; top:8px; right:8px;">PRO</span>` : ''}
+                    ${f.locked && !isLockedNow ? `<span style="position:absolute; top:8px; left:8px; padding:2px 7px; border-radius:999px; font-size:10px; background:${c.glassLabel}; backdrop-filter:blur(8px); color:${c.text};">🔓</span>` : ''}
+                    <div style="position:absolute; left:7px; right:7px; bottom:7px; padding:6px 10px; border-radius:13px; background:${c.glassLabel}; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                      <span class="truncate" style="font-size:12px; font-weight:600; color:${c.text};">${state.lang === 'zh' ? f.name : f.nameEn}</span>
+                      <span style="font-size:11px; font-weight:600; color:${c.muted}; flex-shrink:0;">${count}</span>
                     </div>
                   </button>
                 `;
@@ -920,43 +1056,41 @@
         : `${state.mediaFilter !== 'all' ? t('f_' + (state.mediaFilter === 'uncategorized' ? 'uncat' : state.mediaFilter)) : t('all_photos')} · ${filtered.length}`;
 
       const gridHtml = `
-        <div style="padding:0 16px 88px;">
+        <div style="padding:0 16px ${state.selectMode ? '160px' : '108px'};">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:8px;">
             <span style="font-size:12px; font-weight:600; color:${c.muted};">${gridSectionLabel}</span>
             <div style="display:flex; align-items:center; gap:8px;">
               ${showLogicPill ? `
-                <button onclick="toggleTagMode()" style="font-size:12px; font-weight:600; color:${c.gold}; display:inline-flex; align-items:center; gap:3px; padding:3px 9px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">
+                <button onclick="toggleTagMode()" style="font-size:11.5px; font-weight:600; color:${c.accentSoftText}; display:inline-flex; align-items:center; gap:3px; padding:4px 10px; border-radius:999px; background:${c.accentSoft};">
                   <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
                   <span>⇅</span>
                 </button>
               ` : ''}
               ${hasTags ? `
                 <button onclick="clearTags()" style="font-size:12px; font-weight:500; color:${c.muted};">${state.lang === 'zh' ? '清除' : 'Clear'}</button>
+              ` : (state.selectMode ? `
+                <span style="font-size:11.5px; color:${c.accentBg}; font-weight:500;">${t('swipe_hint')}</span>
               ` : `
-                <button onclick="openImportModal()" style="font-size:12px; font-weight:600; color:${c.text};">＋ ${t('import_btn')}</button>
-              `}
+                <button onclick="openImportModal()" style="font-size:11.5px; font-weight:600; color:${c.accentSoftText}; padding:4px 10px; border-radius:999px; background:${c.accentSoft};">＋ ${t('import_btn')}</button>
+              `)}
             </div>
           </div>
           ${filtered.length === 0 ? `
-            <div style="padding:44px 16px; text-align:center; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px;">
+            <div style="padding:44px 16px; text-align:center; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px;">
               ${state.lang === 'zh' ? '沒有符合條件的照片' : 'No matching photos'}
             </div>
           ` : `
-            <div class="grid-3">
-              ${filtered.map(p => {
-                const orderIdx = state.selectedPhotoIds.indexOf(p.id);
-                const isSel = orderIdx !== -1;
+            <div id="photo-grid" class="grid-3">
+              ${filtered.map((p, idx) => {
+                const isSel = state.selectedPhotoIds.includes(p.id);
                 return `
-                  <div onclick="handlePhotoTap('${p.id}')" class="square" style="border-radius:12px; cursor:pointer; border:${isSel ? '2px solid ' + c.text : '1px solid ' + c.border};">
+                  <div class="square photo-tile ${isSel ? 'is-selected' : ''}" data-photo-id="${p.id}" data-idx="${idx}" style="border:1px solid ${c.border};">
                     ${renderArtSVG(p.art)}
-                    ${p.type === 'video' ? `<span style="position:absolute; bottom:6px; right:6px; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:600; background:rgba(0,0,0,0.65); color:#fff;">${p.duration}</span>` : ''}
-                    ${p.starred ? `<span style="position:absolute; bottom:5px; left:6px; font-size:11px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.5);">★</span>` : ''}
-                    ${p.folderId === null ? `<span style="position:absolute; top:6px; left:6px; width:8px; height:8px; border-radius:999px; background:#F59E0B; box-shadow:0 0 0 2px rgba(255,255,255,0.85);"></span>` : ''}
-                    ${state.selectMode ? `
-                      <div style="position:absolute; top:6px; right:6px; width:20px; height:20px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; border:1.5px solid #fff; background:${isSel ? c.accentBg : 'rgba(0,0,0,0.35)'}; color:${isSel ? c.accentText : '#fff'};">
-                        ${isSel ? (orderIdx + 1) : ''}
-                      </div>
-                    ` : ''}
+                    ${p.type === 'video' ? `<span style="position:absolute; bottom:6px; left:6px; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:600; background:rgba(20,26,22,0.68); color:#fff; pointer-events:none;">${p.duration}</span>` : ''}
+                    ${p.starred && p.type !== 'video' ? `<span style="position:absolute; bottom:6px; left:7px; font-size:11px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.45); pointer-events:none;">★</span>` : ''}
+                    ${p.folderId === null ? `<span style="position:absolute; top:7px; left:7px; width:7px; height:7px; border-radius:999px; background:${c.gold}; box-shadow:0 0 0 2px rgba(250,251,249,0.88); pointer-events:none;"></span>` : ''}
+                    <div class="sel-ring"></div>
+                    ${state.selectMode ? `<div class="sel-check">✓</div>` : ''}
                   </div>
                 `;
               }).join('')}
@@ -965,15 +1099,27 @@
         </div>
       `;
 
-      const selectBar = (state.selectMode && state.selectedPhotoIds.length > 0) ? `
-        <div style="position:sticky; bottom:12px; margin:0 16px; padding:10px 14px; border-radius:16px; border:1px solid ${c.border}; background:${state.theme==='dark'?'rgba(24,24,27,0.92)':'rgba(255,255,255,0.92)'}; backdrop-filter:blur(18px); box-shadow:0 10px 30px rgba(0,0,0,0.16); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; z-index:30;">
-          <span class="truncate" style="font-weight:600;">${t('share_order_hint').replace('{n}', state.selectedPhotoIds.length)}</span>
-          <div style="display:flex; gap:6px; flex-shrink:0;">
-            <button onclick="openShareSheet()" style="padding:6px 12px; border-radius:10px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
-            <button onclick="bulkDeleteSelected()" style="padding:6px 8px; border-radius:10px; font-weight:500; color:#EF4444;">${t('delete')}</button>
+      const selectBar = (state.selectMode) ? `
+        <div id="select-action-bar" style="position:fixed; display:${state.selectedPhotoIds.length > 0 ? 'flex' : 'none'};" class="hidden"></div>
+      ` : '';
+
+      const floatingSelectBar = (state.selectMode && state.selectedPhotoIds.length > 0) ? `
+        <div id="floating-select-bar" style="position:sticky; bottom:90px; margin:0 16px; padding:11px 14px; border-radius:18px; border:1px solid ${c.border}; background:${state.theme==='dark'?'rgba(26,32,27,0.95)':'rgba(250,251,249,0.95)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(30,38,32,0.16); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:25;">
+          <span id="select-count-label" class="truncate" style="font-weight:600;">${t('share_order_hint').replace('{n}', state.selectedPhotoIds.length)}</span>
+          <div style="display:flex; gap:8px; flex-shrink:0;">
+            <button onclick="openShareSheet()" style="padding:7px 14px; border-radius:12px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
+            <button onclick="bulkDeleteSelected()" style="padding:7px 9px; border-radius:12px; font-weight:500; color:${c.danger};">${t('delete')}</button>
           </div>
         </div>
-      ` : '';
+      ` : `
+        <div id="floating-select-bar" style="position:sticky; bottom:90px; margin:0 16px; padding:11px 14px; border-radius:18px; border:1px solid ${c.border}; background:${state.theme==='dark'?'rgba(26,32,27,0.95)':'rgba(250,251,249,0.95)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(30,38,32,0.16); display:none; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:25;">
+          <span id="select-count-label" class="truncate" style="font-weight:600;"></span>
+          <div style="display:flex; gap:8px; flex-shrink:0;">
+            <button onclick="openShareSheet()" style="padding:7px 14px; border-radius:12px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
+            <button onclick="bulkDeleteSelected()" style="padding:7px 9px; border-radius:12px; font-weight:500; color:${c.danger};">${t('delete')}</button>
+          </div>
+        </div>
+      `;
 
       const filterLabelMap = { photo: t('f_photo'), video: t('f_video'), uncategorized: t('f_uncat'), memo: t('f_memo') };
       const isFilteredView = !activeFolder && state.mediaFilter !== 'all';
@@ -996,7 +1142,7 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
               </button>
             ` : ''}
-            <button onclick="toggleSelectMode()" class="pill-btn" style="background:${state.selectMode ? c.accentBg : c.surface}; color:${state.selectMode ? c.accentText : c.text}; border-color:${c.border};">
+            <button onclick="toggleSelectMode()" class="pill-btn" style="background:${state.selectMode ? c.accentBg : c.surface}; color:${state.selectMode ? c.accentText : c.text}; border-color:${state.selectMode ? 'transparent' : c.border}; font-weight:${state.selectMode ? 600 : 500};">
               ${state.selectMode ? t('done') : t('select')}
             </button>
             <button onclick="toggleAppleMenu()" class="icon-btn" style="background:${c.surface}; border-color:${c.border};">
@@ -1008,7 +1154,7 @@
         ${tagStrip}
         ${foldersHtml}
         ${gridHtml}
-        ${selectBar}
+        ${floatingSelectBar}
       `;
     }
 
@@ -1017,7 +1163,7 @@
       const back = document.getElementById('apple-menu-backdrop');
       if (!pop.classList.contains('hidden')) { closeAppleMenu(); return; }
       const c = ph();
-      pop.style.background = state.theme === 'dark' ? 'rgba(28,28,30,0.96)' : 'rgba(255,255,255,0.96)';
+      pop.style.background = state.theme === 'dark' ? 'rgba(26,32,27,0.96)' : 'rgba(250,251,249,0.96)';
       pop.style.borderColor = c.border;
       pop.style.color = c.text;
 
@@ -1228,11 +1374,15 @@
       void box.offsetWidth;
       box.classList.add('focus-ring');
     }
+    const captureArtPool = ['clinic_room', 'installed', 'warm_arch', 'studio_desk', 'scanner_shot', 'blueprint_sage'];
     function captureWorkPhoto() {
       const ov = document.getElementById('shutter-overlay');
       ov.classList.remove('hidden', 'shutter-flash');
       void ov.offsetWidth;
       ov.classList.add('shutter-flash');
+      const nextArt = state.cameraMode === 'scan'
+        ? 'doc_scan'
+        : captureArtPool[photos.length % captureArtPool.length];
       photos.unshift({
         id: 'p_new_' + Date.now(),
         type: state.cameraMode === 'video' ? 'video' : 'photo',
@@ -1248,7 +1398,7 @@
         locationName: '台北市大安區仁愛路四段',
         memo: '',
         ocrText: state.cameraMode === 'scan' ? 'SCANNED DOC' : '',
-        art: state.cameraMode === 'scan' ? 'doc_scan' : 'new_shot'
+        art: nextArt
       });
       setTimeout(() => render(), 220);
     }
@@ -1272,12 +1422,12 @@
             <span class="pro-tag">PRO</span>
           </div>
 
-          <div style="margin:0 16px; height:320px; border-radius:22px; overflow:hidden; position:relative; border:1px solid ${c.border}; background:${state.theme==='dark'?'#1c2026':'#eae7df'};">
+          <div style="margin:0 16px; height:310px; border-radius:22px; overflow:hidden; position:relative; border:1px solid ${c.border}; background:${state.theme==='dark'?'#1a221d':'#e5eae2'};">
             <svg viewBox="0 0 360 320" style="width:100%;height:100%;display:block;">
-              <path d="M0 110 Q140 90 360 120" stroke="${state.theme==='dark'?'#2c3440':'#cfe0eb'}" stroke-width="26" fill="none"/>
-              <path d="M40 0 V320 M130 0 V320 M240 0 V320 M0 185 H360 M0 255 H360" stroke="${state.theme==='dark'?'#2c2f36':'#ffffff'}" stroke-width="5"/>
-              <rect x="62" y="195" width="54" height="46" rx="10" fill="${state.theme==='dark'?'#1f3328':'#d5e6cf'}"/>
-              <rect x="255" y="136" width="68" height="40" rx="10" fill="${state.theme==='dark'?'#1f3328':'#d5e6cf'}"/>
+              <path d="M0 110 Q140 90 360 120" stroke="${state.theme==='dark'?'#273530':'#cedde0'}" stroke-width="26" fill="none"/>
+              <path d="M40 0 V320 M130 0 V320 M240 0 V320 M0 185 H360 M0 255 H360" stroke="${state.theme==='dark'?'#242e27':'#fafbf9'}" stroke-width="5"/>
+              <rect x="62" y="195" width="54" height="46" rx="10" fill="${state.theme==='dark'?'#213327':'#cfdccc'}"/>
+              <rect x="255" y="136" width="68" height="40" rx="10" fill="${state.theme==='dark'?'#213327':'#cfdccc'}"/>
             </svg>
 
             ${pins.map(pin => {
@@ -1286,7 +1436,7 @@
               const isSel = state.selectedMapPin === pin.key;
               return `
                 <button onclick="selectMapPin('${pin.key}')" style="position:absolute; left:${pin.x}; top:${pin.y}; transform:translate(-50%,-50%) scale(${isSel?1.12:1}); z-index:${isSel?20:10}; transition:transform .15s;">
-                  <div style="width:48px; height:48px; border-radius:14px; overflow:hidden; border:2.5px solid ${isSel?c.gold:'#fff'}; box-shadow:0 8px 20px rgba(0,0,0,0.22); background:#fff;">
+                  <div style="width:48px; height:48px; border-radius:15px; overflow:hidden; border:2.5px solid ${isSel?c.accentBg:'#fff'}; box-shadow:0 8px 20px rgba(30,38,32,0.22); background:#fff;">
                     ${cover ? renderArtSVG(cover.art) : ''}
                   </div>
                   <span style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${c.accentBg}; color:${c.accentText};">${cnt}</span>
@@ -1295,22 +1445,22 @@
             }).join('')}
 
             ${!state.isPro ? `
-              <div style="position:absolute; inset:0; backdrop-filter:blur(6px); background:rgba(0,0,0,0.38); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; color:#fff; z-index:30;">
+              <div style="position:absolute; inset:0; backdrop-filter:blur(6px); background:rgba(20,26,22,0.42); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; color:#fff; z-index:30;">
                 <div style="font-size:15px; font-weight:700; margin-bottom:4px;">地圖檢視</div>
-                <div style="font-size:12px; opacity:0.85; margin-bottom:14px;">依拍攝地點快速查找診所與案場照片</div>
-                <button onclick="openPaywall()" style="padding:8px 18px; border-radius:999px; font-size:12px; font-weight:600; background:#fff; color:#111;">升級 Pro</button>
+                <div style="font-size:12px; opacity:0.88; margin-bottom:14px;">依拍攝地點快速查找診所與案場照片</div>
+                <button onclick="openPaywall()" style="padding:8px 18px; border-radius:999px; font-size:12px; font-weight:600; background:#FAFBF9; color:#1E2620;">升級 Pro</button>
               </div>
             ` : ''}
           </div>
 
-          <div style="padding:16px 16px 88px; flex:1;">
+          <div style="padding:16px 16px 112px; flex:1;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:12.5px;">
               <span style="font-weight:600;">📍 ${state.lang === 'zh' ? activePinObj.label : activePinObj.labelEn}</span>
               <span style="color:${c.muted};">${activeList.length} ${state.lang === 'zh' ? '張' : ''}</span>
             </div>
             <div class="grid-3">
               ${activeList.map(p => `
-                <div onclick="openPhotoDetail('${p.id}')" class="square" style="border-radius:12px; border:1px solid ${c.border}; cursor:pointer;">
+                <div onclick="openPhotoDetail('${p.id}')" class="square" style="border-radius:14px; border:1px solid ${c.border}; cursor:pointer;">
                   ${renderArtSVG(p.art)}
                 </div>
               `).join('')}
@@ -1333,13 +1483,13 @@
       }) : [];
 
       return `
-        <div style="padding:8px 16px 92px; display:flex; flex-direction:column; gap:14px;">
+        <div style="padding:10px 16px 112px; display:flex; flex-direction:column; gap:14px;">
           <h1 class="h1-title">${t('tab_search')}</h1>
 
           <div style="position:relative;">
             <input id="search-input" type="text" value="${state.searchQuery}" oninput="onSearchInput(this.value)"
               placeholder="${t('search_placeholder')}"
-              style="width:100%; padding:11px 12px 11px 36px; border-radius:14px; font-size:13px; border:1px solid ${c.border}; background:${c.surface}; color:${c.text}; outline:none;" />
+              style="width:100%; padding:11px 12px 11px 36px; border-radius:15px; font-size:13px; border:1px solid ${c.border}; background:${c.surface}; color:${c.text}; outline:none;" />
             <svg width="16" height="16" style="position:absolute; left:12px; top:12px; color:${c.muted};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </div>
 
@@ -1354,32 +1504,32 @@
             <div style="display:flex; flex-direction:column; gap:8px;">
               <div style="font-size:12px; font-weight:600; color:${c.muted};">${hits.length} 筆結果</div>
               ${hits.length === 0 ? `
-                <div style="padding:20px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px; text-align:center;">
+                <div style="padding:20px; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; color:${c.muted}; font-size:12.5px; text-align:center;">
                   ${!state.isPro ? '此文字位於照片內容中，升級 Pro 即可直接搜尋影像內文字。' : '找不到符合的照片（已上鎖資料夾內容不會出現於搜尋）'}
                   ${!state.isPro ? `<div style="margin-top:10px;"><button onclick="openPaywall()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">升級 Pro</button></div>` : ''}
                 </div>
               ` : hits.map(p => {
                 const isOcrHit = p.ocrText.toLowerCase().includes(q);
                 return `
-                  <div onclick="openPhotoDetail('${p.id}')" style="padding:10px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:center; gap:12px; cursor:pointer;">
-                    <div style="width:54px; height:54px; border-radius:12px; overflow:hidden; flex-shrink:0;">${renderArtSVG(p.art)}</div>
+                  <div onclick="openPhotoDetail('${p.id}')" style="padding:10px; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; display:flex; align-items:center; gap:12px; cursor:pointer;">
+                    <div style="width:54px; height:54px; border-radius:13px; overflow:hidden; flex-shrink:0;">${renderArtSVG(p.art)}</div>
                     <div style="min-width:0; flex:1;">
                       <div class="truncate" style="font-size:13px; font-weight:600;">${state.lang === 'zh' ? p.title : p.titleEn}</div>
                       <div class="truncate" style="font-size:12px; color:${c.muted}; margin-top:2px;">${p.memo || p.locationName}</div>
-                      ${isOcrHit ? `<span style="display:inline-block; margin-top:4px; padding:2px 6px; border-radius:6px; font-size:10.5px; font-weight:600; background:${c.surface2}; color:${c.gold};">影像文字 · ${p.ocrText.slice(0,20)}</span>` : ''}
+                      ${isOcrHit ? `<span style="display:inline-block; margin-top:4px; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:600; background:${c.accentSoft}; color:${c.accentSoftText};">影像文字 · ${p.ocrText.slice(0,20)}</span>` : ''}
                     </div>
                   </div>
                 `;
               }).join('')}
             </div>
           ` : `
-            <div style="border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; padding:14px; display:flex; flex-direction:column; gap:10px;">
+            <div style="border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; padding:14px; display:flex; flex-direction:column; gap:10px;">
               <div style="display:flex; align-items:center; gap:6px;">
                 <span style="font-size:14px; font-weight:700;">${t('smart_clean')}</span>
                 <span class="pro-tag">PRO</span>
               </div>
 
-              <div style="padding:12px; border-radius:14px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="padding:12px; border-radius:15px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
                 <div>
                   <div style="font-size:13px; font-weight:600;">${state.dupCleaned ? '相似照片已整理完成 ✓' : '相似照片（3 張）'}</div>
                   <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${state.dupCleaned ? '已釋放 6.8 MB 空間' : '檢視並選擇保留項目'}</div>
@@ -1387,21 +1537,21 @@
                 ${!state.dupCleaned ? `<button onclick="openDupCleanupPreview()" class="pill-btn" style="background:${c.accentBg}; color:${c.accentText}; font-weight:600;">檢視</button>` : ''}
               </div>
 
-              <div style="padding:12px; border-radius:14px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="padding:12px; border-radius:15px; background:${c.surface2}; display:flex; align-items:center; justify-content:space-between; gap:8px;">
                 <div>
                   <div style="font-size:13px; font-weight:600;">${state.bigVideoCleaned ? '大型影片已處理 ✓' : '大型影片（412 MB）'}</div>
                   <div style="font-size:11.5px; color:${c.muted}; margin-top:2px;">${state.bigVideoCleaned ? '已移至最近刪除' : '檢視並決定是否保留'}</div>
                 </div>
-                ${!state.bigVideoCleaned ? `<button onclick="openBigVideoPreview()" class="pill-btn" style="border-color:${c.border}; color:${c.text}; font-weight:600;">檢視</button>` : ''}
+                ${!state.bigVideoCleaned ? `<button onclick="openBigVideoPreview()" class="pill-btn" style="background:${c.surface}; border-color:${c.border}; color:${c.text}; font-weight:600;">檢視</button>` : ''}
               </div>
             </div>
 
             <div class="grid-2">
-              <button onclick="quickFilter('uncategorized')" style="padding:14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left;">
+              <button onclick="quickFilter('uncategorized')" style="padding:14px; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; text-align:left;">
                 <div style="font-size:13px; font-weight:600;">未分類</div>
                 <div style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => !p.folderId).length} 張</div>
               </button>
-              <button onclick="quickFilter('video')" style="padding:14px; border-radius:16px; border:1px solid ${c.border}; background:${c.surface}; text-align:left;">
+              <button onclick="quickFilter('video')" style="padding:14px; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; text-align:left;">
                 <div style="font-size:13px; font-weight:600;">影片</div>
                 <div style="font-size:12px; color:${c.muted}; margin-top:3px;">${visible.filter(p => p.type === 'video').length} 支</div>
               </button>
@@ -1440,13 +1590,13 @@
       };
 
       return `
-        <div style="padding:8px 16px 92px; display:flex; flex-direction:column; gap:14px;">
+        <div style="padding:10px 16px 112px; display:flex; flex-direction:column; gap:14px;">
           <h1 class="h1-title">${t('settings_title')}</h1>
 
-          <button onclick="openPaywall()" style="width:100%; text-align:left; padding:16px; border-radius:18px; background:${state.theme==='dark'?'#1c1b18':'#18181B'}; color:#fff; border:1px solid rgba(182,138,76,0.42); display:flex; align-items:center; justify-content:space-between;">
+          <button onclick="openPaywall()" style="width:100%; text-align:left; padding:16px; border-radius:20px; background:linear-gradient(135deg, #27332A, #1B241E); color:#F4F6F3; border:1px solid rgba(201,174,130,0.35); display:flex; align-items:center; justify-content:space-between;">
             <div>
-              <div style="font-size:13px; font-weight:700; color:#E5C185;">PhotoFolio Pro</div>
-              <div style="font-size:12px; opacity:0.85; margin-top:3px;">${state.isPro ? '已啟用終身版' : '早鳥終身版 NT$490'}</div>
+              <div style="font-size:13px; font-weight:700; color:#DEC79F;">PhotoFolio Pro</div>
+              <div style="font-size:12px; opacity:0.86; margin-top:3px;">${state.isPro ? '已啟用終身版' : '早鳥終身版 NT$490'}</div>
             </div>
             <span style="opacity:0.75;">→</span>
           </button>
@@ -1522,15 +1672,176 @@
       const cur = folders.find(x => x.id === state.activeFolderId);
       state.activeFolderId = cur ? cur.parentId : null; render();
     }
+    function syncSelectionBarUI() {
+      const bar = document.getElementById('floating-select-bar');
+      const label = document.getElementById('select-count-label');
+      if (!bar || !label) return;
+      if (state.selectMode && state.selectedPhotoIds.length > 0) {
+        bar.style.display = 'flex';
+        label.textContent = t('share_order_hint').replace('{n}', state.selectedPhotoIds.length);
+      } else {
+        bar.style.display = 'none';
+      }
+    }
+    function togglePhotoSelectionDOM(id) {
+      const idx = state.selectedPhotoIds.indexOf(id);
+      const nowSel = idx === -1;
+      if (nowSel) state.selectedPhotoIds.push(id); else state.selectedPhotoIds.splice(idx, 1);
+      const el = document.querySelector(`.photo-tile[data-photo-id="${id}"]`);
+      if (el) el.classList.toggle('is-selected', nowSel);
+      syncSelectionBarUI();
+    }
     function handlePhotoTap(id) {
       if (state.selectMode) {
-        const idx = state.selectedPhotoIds.indexOf(id);
-        if (idx === -1) state.selectedPhotoIds.push(id); else state.selectedPhotoIds.splice(idx, 1);
-        render();
+        togglePhotoSelectionDOM(id);
       } else {
         openPhotoDetail(id, false);
       }
     }
+
+    // iPhone-style Swipe-to-Select (Touch + Mouse Range Sweep)
+    function attachSwipeSelectHandlers() {
+      const grid = document.getElementById('photo-grid');
+      if (!grid) return;
+
+      let pointerActive = false;
+      let dragEngaged = false;
+      let scrollCancelled = false;
+      let suppressClick = false;
+      let startX = 0, startY = 0;
+      let startIdx = -1;
+      let dragTargetSel = true;
+      let baseOrder = [];
+      let allTiles = [];
+
+      const applyRange = (curIdx) => {
+        if (curIdx < 0 || startIdx < 0) return;
+        const lo = Math.min(startIdx, curIdx);
+        const hi = Math.max(startIdx, curIdx);
+        const nextSet = new Set(baseOrder);
+        const orderedNext = [...baseOrder];
+
+        const step = curIdx >= startIdx ? 1 : -1;
+        for (let i = startIdx; step > 0 ? i <= curIdx : i >= curIdx; i += step) {
+          const tile = allTiles[i];
+          if (!tile) continue;
+          const pid = tile.dataset.photoId;
+          if (dragTargetSel) {
+            if (!nextSet.has(pid)) {
+              nextSet.add(pid);
+              orderedNext.push(pid);
+            }
+          } else {
+            nextSet.delete(pid);
+          }
+        }
+        state.selectedPhotoIds = orderedNext.filter(pid => nextSet.has(pid));
+        allTiles.forEach(tile => {
+          tile.classList.toggle('is-selected', nextSet.has(tile.dataset.photoId));
+        });
+        syncSelectionBarUI();
+      };
+
+      const startDrag = (clientX, clientY, targetEl, isTouch) => {
+        const tile = targetEl.closest('.photo-tile');
+        if (!tile) return;
+        if (!state.selectMode) return;
+        allTiles = Array.from(grid.querySelectorAll('.photo-tile'));
+        startIdx = parseInt(tile.dataset.idx, 10);
+        startX = clientX;
+        startY = clientY;
+        pointerActive = true;
+        dragEngaged = false;
+        scrollCancelled = false;
+        baseOrder = [...state.selectedPhotoIds];
+        dragTargetSel = !state.selectedPhotoIds.includes(tile.dataset.photoId);
+        if (!isTouch) {
+          // On desktop mouse, wait for tiny move before engaging drag-select
+        }
+      };
+
+      const moveDrag = (clientX, clientY, e, isTouch) => {
+        if (!pointerActive || scrollCancelled) return;
+        const dx = Math.abs(clientX - startX);
+        const dy = Math.abs(clientY - startY);
+
+        if (!dragEngaged) {
+          if (isTouch) {
+            if (dy > 14 && dy > dx * 1.35) {
+              scrollCancelled = true;
+              pointerActive = false;
+              return;
+            }
+            if (dx > 8 && dx >= dy * 0.7) {
+              dragEngaged = true;
+              suppressClick = true;
+            }
+          } else {
+            if (dx > 5 || dy > 5) {
+              dragEngaged = true;
+              suppressClick = true;
+            }
+          }
+        }
+
+        if (dragEngaged) {
+          if (e.cancelable) e.preventDefault();
+          const hit = document.elementFromPoint(clientX, clientY);
+          const tile = hit && hit.closest('.photo-tile');
+          if (tile && tile.dataset.idx !== undefined) {
+            applyRange(parseInt(tile.dataset.idx, 10));
+          }
+        }
+      };
+
+      const endDrag = () => {
+        if (!pointerActive) return;
+        pointerActive = false;
+        if (dragEngaged) {
+          setTimeout(() => { suppressClick = false; }, 120);
+        }
+        dragEngaged = false;
+      };
+
+      grid.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        startDrag(e.touches[0].clientX, e.touches[0].clientY, e.target, true);
+      }, { passive: true });
+
+      grid.addEventListener('touchmove', (e) => {
+        if (!pointerActive || e.touches.length !== 1) return;
+        moveDrag(e.touches[0].clientX, e.touches[0].clientY, e, true);
+      }, { passive: false });
+
+      grid.addEventListener('touchend', endDrag, { passive: true });
+      grid.addEventListener('touchcancel', endDrag, { passive: true });
+
+      grid.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        startDrag(e.clientX, e.clientY, e.target, false);
+      });
+      const onWinMove = (e) => {
+        if (!pointerActive) return;
+        moveDrag(e.clientX, e.clientY, e, false);
+      };
+      const onWinUp = () => endDrag();
+      window.addEventListener('mousemove', onWinMove);
+      window.addEventListener('mouseup', onWinUp);
+      // Store cleanup so re-renders never leak window listeners
+      if (window._cleanupSwipeListeners) window._cleanupSwipeListeners();
+      window._cleanupSwipeListeners = () => {
+        window.removeEventListener('mousemove', onWinMove);
+        window.removeEventListener('mouseup', onWinUp);
+      };
+
+      grid.addEventListener('click', (e) => {
+        if (suppressClick) { e.preventDefault(); return; }
+        const tile = e.target.closest('.photo-tile');
+        if (!tile) return;
+        handlePhotoTap(tile.dataset.photoId);
+      });
+    }
+
     function bulkDeleteSelected() {
       photos = photos.filter(p => !state.selectedPhotoIds.includes(p.id));
       state.selectedPhotoIds = []; state.selectMode = false; render();
@@ -1552,17 +1863,17 @@
       if (!fromCamera && state.activeFolderId && !state.isPro) { openPaywall(); return; }
       const c = ph();
       openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.48); display:flex; align-items:center; justify-content:center; padding:20px;">
-          <div onclick="event.stopPropagation()" style="width:100%; border-radius:22px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
+        <div onclick="closeModal()" style="flex:1; background:rgba(20,26,22,0.48); display:flex; align-items:center; justify-content:center; padding:20px;">
+          <div onclick="event.stopPropagation()" style="width:100%; border-radius:24px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="font-size:15px; font-weight:700;">${(!fromCamera && state.activeFolderId) ? '新增子資料夾' : '新增資料夾'}</div>
             <input id="new-folder-name" type="text" placeholder="輸入資料夾名稱" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid ${c.border}; background:${c.surface2}; color:${c.text}; font-size:13px; outline:none;" />
             <label style="display:flex; align-items:center; justify-content:space-between; font-size:12.5px; padding:4px 2px; cursor:pointer;">
               <span>🔒 使用 Face ID 上鎖</span>
-              <input id="new-folder-lock" type="checkbox" style="width:17px; height:17px; accent-color:${c.gold};" />
+              <input id="new-folder-lock" type="checkbox" style="width:17px; height:17px; accent-color:${c.accentBg};" />
             </label>
             <div style="display:flex; gap:8px;">
-              <button onclick="closeModal()" style="flex:1; padding:10px; border-radius:12px; background:${c.surface2}; font-size:13px; font-weight:500;">取消</button>
-              <button onclick="createNewFolder(${fromCamera})" style="flex:1; padding:10px; border-radius:12px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">建立</button>
+              <button onclick="closeModal()" style="flex:1; padding:10px; border-radius:13px; background:${c.surface2}; font-size:13px; font-weight:500;">取消</button>
+              <button onclick="createNewFolder(${fromCamera})" style="flex:1; padding:10px; border-radius:13px; background:${c.accentBg}; color:${c.accentText}; font-size:13px; font-weight:600;">建立</button>
             </div>
           </div>
         </div>
@@ -1583,20 +1894,20 @@
     function openImportModal() {
       const c = ph();
       openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.5); display:flex; align-items:flex-end; padding:12px 12px 28px;">
-          <div onclick="event.stopPropagation()" style="width:100%; border-radius:24px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
+        <div onclick="closeModal()" style="flex:1; background:rgba(20,26,22,0.5); display:flex; align-items:flex-end; padding:12px 12px 28px;">
+          <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px; padding:20px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:14px;">
             <div style="font-size:15px; font-weight:700;">自「照片」匯入</div>
             <div class="grid-3">
-              ${['clinic_room', 'plumbing', 'doc_scan'].map((art, i) => `
-                <div class="square" style="border-radius:12px; border:2px solid ${c.text};">
+              ${['clinic_room', 'plumbing', 'doc_scan'].map(art => `
+                <div class="square" style="border-radius:14px; border:2px solid ${c.accentBg};">
                   ${renderArtSVG(art)}
-                  <span style="position:absolute; top:6px; right:6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${c.accentBg}; color:${c.accentText};">${i+1}</span>
+                  <span style="position:absolute; bottom:6px; right:6px; width:20px; height:20px; border-radius:999px; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${c.accentBg}; color:${c.accentText}; border:1.5px solid #fff;">✓</span>
                 </div>
               `).join('')}
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <button onclick="closeModal(); showToast('已匯入 3 張並移除原檔');" style="width:100%; padding:12px; border-radius:14px; font-size:13px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">匯入 3 張並自「照片」移除</button>
-              <button onclick="closeModal(); showToast('已匯入 3 張');" style="width:100%; padding:11px; border-radius:14px; font-size:13px; font-weight:500; background:${c.surface2};">僅匯入，保留原檔</button>
+              <button onclick="closeModal(); showToast('已匯入 3 張並移除原檔');" style="width:100%; padding:12px; border-radius:15px; font-size:13px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">匯入 3 張並自「照片」移除</button>
+              <button onclick="closeModal(); showToast('已匯入 3 張');" style="width:100%; padding:11px; border-radius:15px; font-size:13px; font-weight:500; background:${c.surface2};">僅匯入，保留原檔</button>
             </div>
           </div>
         </div>
@@ -1917,28 +2228,92 @@
 
     function openShareSheet() {
       const c = ph();
-      const ordered = state.selectedPhotoIds.map((id, i) => {
-        const p = photos.find(x => x.id === id);
-        return `<div style="display:flex; align-items:center; gap:8px; padding:4px 0;"><span style="width:20px; height:20px; border-radius:999px; font-size:10.5px; font-weight:700; display:flex; align-items:center; justify-content:center; background:${c.accentBg}; color:${c.accentText};">${i+1}</span><span class="truncate">${p.title}</span></div>`;
-      }).join('');
+      const dark = state.theme === 'dark';
+      const selected = state.selectedPhotoIds.map(id => photos.find(x => x.id === id)).filter(Boolean);
+      const count = selected.length;
+      const first = selected[0] || photos[0];
+      const second = selected[1];
+      const titleTxt = count === 1
+        ? (state.lang === 'zh' ? first.title : first.titleEn)
+        : (state.lang === 'zh' ? `已選取 ${count} 張照片` : `${count} Photos Selected`);
+
+      const sheetBg = dark ? '#1C221E' : '#F2F4F1';
+      const cardBg = dark ? '#262E28' : '#FAFBF9';
+
+      const apps = [
+        { name: 'AirDrop', bg: '#5B8FB9', icon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="2.2"/><path d="M8.5 15.5a5 5 0 1 1 7 0"/><path d="M5.5 18.5a9.2 9.2 0 1 1 13 0"/></svg>` },
+        { name: 'LINE', bg: '#4E9A5A', icon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M12 4C6.9 4 3 7.1 3 11c0 3.4 2.9 6.3 7.1 6.9.3.1.7.2.8.5.1.3.1.8 0 1.1l-.3 1.5c-.1.4-.4 1.4 1.2.8 1.6-.6 8.3-4.9 9.5-8.4.5-1.1.7-1.7.7-2.4C22 7.1 17.6 4 12 4z"/></svg>` },
+        { name: '訊息', bg: '#5F9E6E', icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M20 11.5C20 7.4 16.4 4 12 4S4 7.4 4 11.5c0 2.1.9 4 2.5 5.4L5 21l4.4-1.5c.8.2 1.7.4 2.6.4 4.4 0 8-3.4 8-7.4z"/></svg>` },
+        { name: '郵件', bg: '#5C7D99', icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg>` },
+        { name: '備忘錄', bg: '#C9A86A', icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2.5"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>` }
+      ];
+
       openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end; padding:12px 12px 28px;">
-          <div onclick="event.stopPropagation()" style="width:100%; border-radius:24px; padding:18px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; font-size:12.5px;">
-            <div style="font-size:14.5px; font-weight:700;">依選取順序分享</div>
-            <div style="padding:10px 12px; border-radius:14px; background:${c.surface2}; max-height:110px; overflow-y:auto;">${ordered}</div>
-            <div class="grid-4">
-              ${['LINE', 'AirDrop', 'Mail', 'ZIP'].map(ch => `
-                <button onclick="finishShare('${ch}')" style="padding:10px 6px; border-radius:14px; font-weight:600; background:${c.surface2}; border:1px solid ${c.border};">${ch}</button>
+        <div onclick="closeModal()" style="flex:1; background:rgba(16,22,18,0.5); display:flex; align-items:flex-end;">
+          <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:12px 16px 32px; background:${sheetBg}; color:${c.text}; display:flex; flex-direction:column; gap:14px; font-size:13px;">
+            <div style="width:36px; height:4px; border-radius:999px; margin:0 auto; background:${c.muted}; opacity:0.35;"></div>
+
+            <!-- Native iOS Share Header -->
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 2px;">
+              <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                <div style="position:relative; width:46px; height:46px; flex-shrink:0;">
+                  ${second ? `<div style="position:absolute; top:-2px; left:4px; width:40px; height:40px; border-radius:9px; overflow:hidden; opacity:0.65; transform:rotate(6deg); border:1px solid ${c.border};">${renderArtSVG(second.art)}</div>` : ''}
+                  <div style="position:relative; width:44px; height:44px; border-radius:10px; overflow:hidden; border:1px solid ${c.border}; box-shadow:0 4px 10px rgba(0,0,0,0.12);">${renderArtSVG(first.art)}</div>
+                </div>
+                <div style="min-width:0;">
+                  <div class="truncate" style="font-size:14.5px; font-weight:700;">${titleTxt}</div>
+                  <button onclick="state.stripGpsOnShare=!state.stripGpsOnShare; openShareSheet();" style="margin-top:2px; font-size:11.5px; color:${c.accentBg}; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+                    <span>${state.stripGpsOnShare ? '已隱藏拍攝位置' : '包含拍攝位置'} · 選項 ›</span>
+                  </button>
+                </div>
+              </div>
+              <button onclick="closeModal()" style="width:30px; height:30px; border-radius:999px; background:${c.surface2}; color:${c.muted}; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0;">✕</button>
+            </div>
+
+            <!-- Native App Icon Row -->
+            <div class="no-scrollbar" style="display:flex; gap:14px; overflow-x:auto; padding:4px 2px;">
+              ${apps.map(a => `
+                <button onclick="finishShare('${a.name}')" style="display:flex; flex-direction:column; align-items:center; gap:6px; width:58px; flex-shrink:0;">
+                  <div style="width:52px; height:52px; border-radius:14px; background:${a.bg}; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.10);">
+                    ${a.icon}
+                  </div>
+                  <span style="font-size:11px; color:${c.text}; font-weight:500;">${a.name}</span>
+                </button>
               `).join('')}
+            </div>
+
+            <!-- Native Grouped Action List -->
+            <div style="border-radius:16px; background:${cardBg}; border:1px solid ${c.border}; overflow:hidden;">
+              <button onclick="finishShare('剪貼簿')" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; text-align:left; font-size:13.5px;">
+                <span>拷貝</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:${c.muted};"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <button onclick="finishShare('檔案')" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; text-align:left; font-size:13.5px;">
+                <span>儲存到「檔案」</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:${c.muted};"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              </button>
+              <button onclick="finishShare('ZIP')" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid ${c.border}; text-align:left; font-size:13.5px;">
+                <span style="display:inline-flex; align-items:center; gap:7px;">輸出為 ZIP 壓縮檔 ${!state.isPro ? `<span class="pro-tag">PRO</span>` : ''}</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:${c.muted};"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>
+              <button onclick="tempBridgeSelected()" style="width:100%; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; text-align:left; font-size:13.5px;">
+                <span>暫存至系統「照片」</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:${c.muted};"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </button>
             </div>
           </div>
         </div>
       `);
     }
     function openSingleShare(id) { state.selectedPhotoIds = [id]; openShareSheet(); }
+    function tempBridgeSelected() {
+      state.selectedPhotoIds.forEach(id => { if (!state.tempPhotoIds.includes(id)) state.tempPhotoIds.push(id); });
+      closeModal(); showToast('已暫存至系統「照片」'); render();
+    }
     function finishShare(ch) {
       if (ch === 'ZIP' && !state.isPro) { closeModal(); openPaywall(); return; }
-      closeModal(); showToast(`已分享至 ${ch}`);
+      closeModal();
+      showToast(ch === '剪貼簿' ? '已拷貝照片' : `已透過 ${ch} 分享`);
     }
 
     function captureVideoFrame(id, fromCam = false) {
@@ -1950,7 +2325,7 @@
         title: vid.title + '（擷取）', titleEn: vid.titleEn + ' (Frame)',
         date: '2026/12/28 19:45', sizeMB: 2.1, starred: false,
         locationKey: vid.locationKey, locationName: vid.locationName,
-        memo: '自影片擷取之單幀畫面', ocrText: vid.ocrText, art: 'new_shot'
+        memo: '自影片擷取之單幀畫面', ocrText: vid.ocrText, art: 'studio_desk'
       });
       showToast('已擷取畫面並存為照片');
       openPhotoDetail(newId, fromCam);
@@ -1959,15 +2334,15 @@
     function openBackupModal() {
       const c = ph();
       openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+        <div onclick="closeModal()" style="flex:1; background:rgba(20,26,22,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 34px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; font-size:12.5px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:16px; font-weight:700;">備份與還原</span>
               <button onclick="closeModal()" style="color:${c.muted}; font-size:15px;">✕</button>
             </div>
             <div style="color:${c.muted};">換新 iPhone 或使用 iCloud 整機備份時，全部資料夾與照片將自動移轉。亦可手動封存一份備份檔至電腦或雲端硬碟。</div>
-            <button onclick="closeModal(); showToast('已產生完整備份檔 (.folio)');" style="width:100%; padding:13px; border-radius:14px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">匯出完整備份檔</button>
-            <button onclick="closeModal(); showToast('請選擇備份檔進行還原');" style="width:100%; padding:12px; border-radius:14px; font-weight:500; background:${c.surface2};">自備份檔還原</button>
+            <button onclick="closeModal(); showToast('已產生完整備份檔 (.folio)');" style="width:100%; padding:13px; border-radius:15px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">匯出完整備份檔</button>
+            <button onclick="closeModal(); showToast('請選擇備份檔進行還原');" style="width:100%; padding:12px; border-radius:15px; font-weight:500; background:${c.surface2};">自備份檔還原</button>
           </div>
         </div>
       `);
@@ -1977,7 +2352,7 @@
     function openMigrateModal() {
       const c = ph();
       openModal(`
-        <div onclick="closeModal()" style="flex:1; background:rgba(0,0,0,0.55); display:flex; align-items:flex-end;">
+        <div onclick="closeModal()" style="flex:1; background:rgba(20,26,22,0.55); display:flex; align-items:flex-end;">
           <div onclick="event.stopPropagation()" style="width:100%; border-radius:26px 26px 0 0; padding:20px 20px 34px; background:${c.surface}; color:${c.text}; display:flex; flex-direction:column; gap:12px; font-size:12.5px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:16px; font-weight:700;">從其他 App 匯入</span>
@@ -2017,7 +2392,7 @@
               <p style="font-size:12.5px; color:${c.muted}; margin:4px 0 0;">工作影像再多，三秒精準定位。</p>
             </div>
 
-            <div style="border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; padding:14px 16px; display:flex; flex-direction:column; gap:9px; font-size:12.5px;">
+            <div style="border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; padding:14px 16px; display:flex; flex-direction:column; gap:9px; font-size:12.5px;">
               ${[
                 '多層子資料夾與自訂封面',
                 '搜尋影像內文字（離線 OCR）',
@@ -2025,11 +2400,11 @@
                 '照片標示與馬賽克遮蔽',
                 '整理相似照片與大型影片',
                 '最佳化儲存空間與 ZIP 封存匯出'
-              ].map(txt => `<div style="display:flex; gap:8px;"><span>✓</span><span>${txt}</span></div>`).join('')}
+              ].map(txt => `<div style="display:flex; gap:8px;"><span style="color:${c.accentBg}; font-weight:700;">✓</span><span>${txt}</span></div>`).join('')}
             </div>
 
             <div style="display:flex; flex-direction:column; gap:10px;">
-              <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="width:100%; text-align:left; padding:14px 16px; border-radius:18px; background:${c.surface}; border:2px solid ${state.paywallPlan==='lifetime'?c.gold:c.border}; position:relative;">
+              <button onclick="state.paywallPlan='lifetime'; openPaywall();" style="width:100%; text-align:left; padding:14px 16px; border-radius:20px; background:${c.surface}; border:2px solid ${state.paywallPlan==='lifetime'?c.accentBg:c.border}; position:relative;">
                 <span style="position:absolute; top:-10px; right:12px; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:${c.gold}; color:#fff;">早鳥優惠</span>
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <div>
@@ -2043,7 +2418,7 @@
                 </div>
               </button>
 
-              <button onclick="state.paywallPlan='yearly'; openPaywall();" style="width:100%; text-align:left; padding:14px 16px; border-radius:18px; background:${c.surface}; border:2px solid ${state.paywallPlan==='yearly'?c.text:c.border};">
+              <button onclick="state.paywallPlan='yearly'; openPaywall();" style="width:100%; text-align:left; padding:14px 16px; border-radius:20px; background:${c.surface}; border:2px solid ${state.paywallPlan==='yearly'?c.accentBg:c.border};">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <div>
                     <div style="font-size:14px; font-weight:700;">年度方案</div>
@@ -2070,19 +2445,19 @@
       openModal(`
         <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:64px 24px 38px; background:${c.bg}; color:${c.text};">
           <div style="display:flex; flex-direction:column; gap:14px;">
-            <div style="width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; background:${c.accentBg}; color:${c.accentText};">PF</div>
+            <div style="width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; background:${c.accentBg}; color:${c.accentText};">PF</div>
             <h2 style="font-size:24px; font-weight:700; line-height:1.3; margin:0; letter-spacing:-0.02em;">工作歸檔，<br>生活留白。</h2>
             <p style="font-size:13px; color:${c.muted}; margin:0;">選擇啟動時預設開啟的頁面。</p>
 
             <div style="display:flex; flex-direction:column; gap:10px; padding-top:8px;">
-              <button onclick="state.startupPage='library'; closeModal(); switchTab('library');" style="width:100%; text-align:left; padding:16px; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; display:flex; justify-content:space-between; align-items:center;">
+              <button onclick="state.startupPage='library'; closeModal(); switchTab('library');" style="width:100%; text-align:left; padding:16px; border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; display:flex; justify-content:space-between; align-items:center;">
                 <div>
                   <div style="font-size:14px; font-weight:700;">相簿</div>
                   <div style="font-size:12px; color:${c.muted}; margin-top:2px;">瀏覽專案資料夾，隨時點擊下方快門拍攝</div>
                 </div>
                 <span>→</span>
               </button>
-              <button onclick="state.startupPage='camera'; closeModal(); switchTab('camera');" style="width:100%; text-align:left; padding:16px; border-radius:18px; border:1px solid ${c.border}; background:${c.surface}; display:flex; justify-content:space-between; align-items:center;">
+              <button onclick="state.startupPage='camera'; closeModal(); switchTab('camera');" style="width:100%; text-align:left; padding:16px; border-radius:20px; border:1px solid ${c.border}; background:${c.surface}; display:flex; justify-content:space-between; align-items:center;">
                 <div>
                   <div style="font-size:14px; font-weight:700;">相機</div>
                   <div style="font-size:12px; color:${c.muted}; margin-top:2px;">開啟即拍攝，影像自動與生活相簿分離</div>
@@ -2096,6 +2471,13 @@
       `);
     }
 
+    function demoSwipeSelect() {
+      state.tab = 'library'; state.activeFolderId = null;
+      state.selectedTags = []; state.mediaFilter = 'all';
+      state.selectMode = true; state.selectedPhotoIds = [];
+      closeModal(); render();
+      showToast('直接用手指滑過多張照片試試看！');
+    }
     function demoMultiTag() {
       state.tab = 'library'; state.activeFolderId = null;
       state.selectedTags = ['場勘', 'CBCT']; state.tagMode = 'AND';
