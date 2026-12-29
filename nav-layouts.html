@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PhotoFolio — 鈦銀精密 × 10 種精簡底部導覽與獨立快門提案</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang TC", "Noto Sans TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: #E4E6EA;
+      color: #111113;
+      overflow-x: hidden;
+      transition: background .2s, color .2s;
+    }
+    body.dark-page { background: #0B0C0E; color: #F2F3F5; }
+    button { font-family: inherit; cursor: pointer; border: none; background: transparent; color: inherit; padding: 0; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .page { max-width: 1240px; margin: 0 auto; padding: 26px 18px 92px; }
+
+    /* Hero */
+    .hero { max-width: 820px; margin-bottom: 20px; }
+    .eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: #B5785A; margin-bottom: 8px;
+    }
+    body.dark-page .eyebrow { color: #C98C6D; }
+    .hero h1 {
+      font-size: clamp(22px, 4vw, 32px); font-weight: 700; letter-spacing: -0.03em;
+      margin: 0 0 10px; line-height: 1.22;
+    }
+    .hero p { font-size: 14px; color: #5B5D63; margin: 0; line-height: 1.65; }
+    body.dark-page .hero p { color: #94979F; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 24px;
+      padding: 13px 16px; border-radius: 18px;
+      background: #F7F7F8; border: 1px solid rgba(17,17,19,0.08);
+      box-shadow: 0 8px 24px rgba(17,17,19,0.04);
+    }
+    body.dark-page .toolbar {
+      background: #16171B; border-color: rgba(255,255,255,0.08);
+    }
+    .swatches { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .swatch {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px 4px 5px; border-radius: 999px;
+      background: #EAEBED; font-size: 10.5px; color: #3D3F45;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+    body.dark-page .swatch { background: #222429; color: #C2C5CC; }
+    .swatch-dot { width: 12px; height: 12px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.16); }
+
+    .mode-seg { display: inline-flex; padding: 3px; border-radius: 11px; background: #DFE1E5; }
+    body.dark-page .mode-seg { background: #23252B; }
+    .mode-seg button {
+      padding: 6px 13px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      color: #5C5F66; transition: all .15s;
+    }
+    body.dark-page .mode-seg button { color: #8E9096; }
+    .mode-seg button.active { background: #111113; color: #FFFFFF; }
+    body.dark-page .mode-seg button.active { background: #F2F3F5; color: #111113; }
+
+    /* Grid */
+    .lookbook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 22px;
+    }
+    @media (max-width: 420px) { .lookbook-grid { grid-template-columns: 1fr; } }
+
+    .style-card {
+      background: #F7F7F8;
+      border: 1px solid rgba(17,17,19,0.08);
+      border-radius: 24px;
+      padding: 18px;
+      display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 10px 28px rgba(17,17,19,0.05);
+      transition: transform .2s, box-shadow .2s;
+    }
+    body.dark-page .style-card {
+      background: #16171B; border-color: rgba(255,255,255,0.08);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.34);
+    }
+    .style-card:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgba(17,17,19,0.09); }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .badge-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .style-num { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #B5785A; }
+    body.dark-page .style-num { color: #C98C6D; }
+    .rec-pill {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(181,120,90,0.14); color: #9A5D3E;
+    }
+    body.dark-page .rec-pill { background: rgba(201,140,109,0.2); color: #E2A889; }
+    .style-name { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; margin-top: 3px; }
+    .style-en { font-size: 11.5px; color: #6E7075; font-weight: 500; margin-top: 1px; }
+    body.dark-page .style-en { color: #8E9096; }
+
+    .fav-btn {
+      width: 34px; height: 34px; border-radius: 999px;
+      border: 1px solid rgba(17,17,19,0.12);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0; transition: all .15s;
+    }
+    body.dark-page .fav-btn { border-color: rgba(255,255,255,0.14); }
+    .fav-btn.liked { background: #B5785A; color: #FFFFFF; border-color: #B5785A; }
+
+    .style-desc { font-size: 12.5px; color: #5B5D63; line-height: 1.55; margin: 0; }
+    body.dark-page .style-desc { color: #9A9DA6; }
+
+    .pros-row {
+      display: flex; flex-wrap: wrap; gap: 5px;
+    }
+    .pro-chip {
+      font-size: 10.5px; font-weight: 500; padding: 3px 8px; border-radius: 7px;
+      background: #EAEBED; color: #3D3F45;
+    }
+    body.dark-page .pro-chip { background: #222429; color: #BFC2CA; }
+
+    /* Phone Frame */
+    .phone-frame {
+      width: 100%;
+      aspect-ratio: 9 / 17.5;
+      max-height: 570px;
+      border-radius: 34px;
+      padding: 7px;
+      background: #1B1C20;
+      box-shadow: 0 18px 36px rgba(0,0,0,0.20), inset 0 0 0 1px rgba(255,255,255,0.12);
+      cursor: zoom-in;
+      position: relative;
+    }
+    .phone-inner {
+      width: 100%; height: 100%;
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      position: relative;
+    }
+    .p-status {
+      height: 30px; padding: 7px 16px 0;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px; font-weight: 600; flex-shrink: 0; z-index: 20;
+    }
+    .p-island { width: 64px; height: 17px; border-radius: 999px; background: #000; }
+    .p-home {
+      position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+      width: 92px; height: 3.5px; border-radius: 999px; opacity: 0.28; z-index: 40; pointer-events: none;
+    }
+
+    /* Right-edge Timeline Scrubber Preview */
+    .mini-scrub {
+      position: absolute; right: 3px; top: 38%; z-index: 24;
+      display: flex; align-items: center; gap: 4px; pointer-events: none;
+    }
+    .mini-scrub-date {
+      padding: 2.5px 7px; border-radius: 999px; font-size: 8.5px; font-weight: 600;
+      background: rgba(17,17,19,0.84); color: #F7F7F8;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+    }
+    .mini-scrub-pill {
+      width: 14px; height: 26px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 7px; box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+    }
+
+    /* Photo art tiles */
+    .art-box { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .sq { aspect-ratio: 1 / 1; position: relative; overflow: hidden; }
+    .g4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 2.5px; }
+    .g3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 3px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(10,11,13,0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .lightbox.open { display: flex; }
+    .lb-panel {
+      width: 100%; max-width: 390px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .lb-bar {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; color: #fff;
+    }
+    .lb-close {
+      padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      background: rgba(255,255,255,0.16); color: #fff;
+    }
+
+    /* Floating Fav Summary */
+    .fav-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      padding: 10px 18px; border-radius: 999px;
+      background: rgba(17,17,19,0.92); color: #F7F7F8;
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      font-size: 12.5px; font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+      display: none; align-items: center; gap: 10px; z-index: 50;
+      max-width: calc(100vw - 32px);
+    }
+    .fav-bar.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="hero">
+      <div class="eyebrow">PhotoFolio · Navigation & Shutter Study · 10 Variants</div>
+      <h1>鈦銀精密風格 × 10 種精簡底部導覽提案</h1>
+      <p>
+        全部採用您鎖定的<strong>「風格 06 鈦銀精密清單」</strong>＋<strong>「透明浮動頂部列」</strong>＋<strong>「右側時間軸快拉」</strong>，並把原本的「搜尋」換成<strong>「資料夾（內含搜尋與 OCR）」</strong>，徹底解決資料夾擠壓照片牆、以及底部 5 顆按鍵太擁擠的問題。點擊手機畫面可放大檢視，按右上角 ☆ 標記喜歡的編號！
+      </p>
+    </div>
+
+    <div class="toolbar">
+      <div class="swatches">
+        <span class="swatch"><span class="swatch-dot" style="background:#EAEBED;"></span>鈦銀底 #EAEBED</span>
+        <span class="swatch"><span class="swatch-dot" style="background:#F7F7F8;"></span>純白卡片 #F7F7F8</span>
+        <span class="swatch"><span class="swatch-dot" style="background:#111113;"></span>黑曜主色 #111113</span>
+        <span class="swatch"><span class="swatch-dot" style="background:#B5785A;"></span>赤銅點綴 #B5785A</span>
+      </div>
+      <div class="mode-seg">
+        <button id="btn-light" class="active" onclick="setMode('light')">鈦銀淺色</button>
+        <button id="btn-dark" onclick="setMode('dark')">深鈦黑曜</button>
+      </div>
+    </div>
+
+    <div id="grid" class="lookbook-grid"></div>
+  </div>
+
+  <!-- Zoom Lightbox -->
+  <div id="lightbox" class="lightbox" onclick="closeLB()">
+    <div class="lb-panel" onclick="event.stopPropagation()">
+      <div class="lb-bar">
+        <div id="lb-title" style="font-size:15px; font-weight:700;"></div>
+        <button class="lb-close" onclick="closeLB()">關閉</button>
+      </div>
+      <div id="lb-phone" style="width:100%; max-width:348px;"></div>
+    </div>
+  </div>
+
+  <div id="fav-bar" class="fav-bar">
+    <span id="fav-text"></span>
+    <button onclick="clearFavs()" style="color:#E2A889; font-weight:700; font-size:12px;">清除</button>
+  </div>
+
+  <script>
+    let mode = 'light';
+    const favs = new Set();
+
+    function T() {
+      if (mode === 'dark') {
+        return {
+          bg: '#0F1012',
+          surface: '#18191C',
+          surface2: '#23252A',
+          text: '#F2F3F5',
+          muted: '#8E9096',
+          border: 'rgba(255,255,255,0.09)',
+          glass: 'rgba(30,32,38,0.78)',
+          glassBorder: 'rgba(255,255,255,0.14)',
+          dock: 'rgba(26,27,31,0.92)',
+          dockBorder: 'rgba(255,255,255,0.12)',
+          copper: '#C98C6D',
+          ink: '#F2F3F5',
+          inkText: '#111113'
+        };
+      }
+      return {
+        bg: '#EAEBED',
+        surface: '#F7F7F8',
+        surface2: '#DFE1E5',
+        text: '#111113',
+        muted: '#6E7075',
+        border: 'rgba(17,17,19,0.08)',
+        glass: 'rgba(255,255,255,0.78)',
+        glassBorder: 'rgba(255,255,255,0.92)',
+        dock: 'rgba(17,17,19,0.92)',
+        dockBorder: 'rgba(255,255,255,0.10)',
+        copper: '#B5785A',
+        ink: '#111113',
+        inkText: '#FFFFFF'
+      };
+    }
+
+    // Editorial low-saturation architectural/dental photography placeholders
+    function photoSVG(idx) {
+      const arts = [
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#D9D7D2"/><rect x="14" y="16" width="38" height="44" rx="3" fill="#EFECE6"/><rect x="60" y="34" width="26" height="50" rx="4" fill="#9A8F82"/><circle cx="73" cy="24" r="9" fill="#C4B6A4"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#C8CFD6"/><rect x="20" y="18" width="60" height="64" rx="5" fill="#ECEFF2"/><path d="M30 40 H70 M30 52 H58 M30 64 H66" stroke="#7A8694" stroke-width="3" stroke-linecap="round"/><rect x="62" y="25" width="12" height="8" rx="2" fill="#B5785A"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#D2D7D2"/><circle cx="52" cy="46" r="24" fill="#F1F3F0"/><rect x="34" y="64" width="36" height="22" rx="4" fill="#7D8981"/><circle cx="52" cy="46" r="9" fill="#A9B3AC"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#CFC8C0"/><path d="M0 70 Q50 54 100 68 L100 100 L0 100 Z" fill="#9B8E82"/><rect x="24" y="22" width="52" height="36" rx="5" fill="#ECE8E2"/><circle cx="42" cy="40" r="7" fill="#B5785A"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#C5CBD1"/><rect x="16" y="24" width="28" height="58" rx="4" fill="#5D6670"/><rect x="50" y="16" width="34" height="66" rx="4" fill="#E6E9EC"/><circle cx="67" cy="36" r="8" fill="#8C97A4"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#DAD5CE"/><rect x="22" y="20" width="56" height="60" rx="6" fill="#F5F2EC"/><rect x="32" y="34" width="36" height="18" rx="3" fill="#B5785A" opacity="0.72"/><rect x="32" y="58" width="24" height="6" rx="2" fill="#8E877E"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#CBD1CC"/><path d="M18 84 L48 22 L82 84 Z" fill="#8D9890"/><circle cx="66" cy="30" r="10" fill="#E8ECE9"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#D5D0CA"/><rect x="14" y="42" width="72" height="40" rx="6" fill="#EAE6E0"/><circle cx="34" cy="62" r="10" fill="#6F7278"/><rect x="52" y="54" width="24" height="16" rx="3" fill="#B0A69B"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#C7CDD4"/><rect x="26" y="14" width="48" height="72" rx="6" fill="#ECEFF3"/><circle cx="50" cy="44" r="14" fill="#63707E"/><rect x="36" y="66" width="28" height="6" rx="3" fill="#9AA4B0"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#D8D3CC"/><rect x="12" y="20" width="34" height="60" rx="4" fill="#ECE9E3"/><rect x="52" y="28" width="36" height="52" rx="4" fill="#A69A8E"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#C9D0CA"/><circle cx="44" cy="52" r="22" fill="#849087"/><rect x="56" y="22" width="28" height="44" rx="5" fill="#EFF2EF"/></svg>`,
+        `<svg viewBox="0 0 100 100" class="art-box"><rect width="100" height="100" fill="#D2CCC4"/><rect x="18" y="24" width="64" height="52" rx="6" fill="#F2EFEA"/><path d="M28 58 L44 40 L58 52 L72 34" stroke="#B5785A" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`
+      ];
+      return arts[idx % arts.length];
+    }
+
+    const icons = {
+      photos: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+      folder: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
+      map: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>`,
+      camera: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+      dots: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`,
+      search: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`
+    };
+
+    function transparentHeader(t, customCenter = '', hideActions = false) {
+      return `
+        <div style="position:absolute; top:30px; left:0; right:0; z-index:22; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; pointer-events:none;">
+          ${customCenter ? `
+            <div style="width:26px;"></div>
+            ${customCenter}
+          ` : `
+            <div style="display:inline-flex; align-items:center; gap:5px; padding:4px 9px 4px 7px; border-radius:999px; background:${t.glass}; border:1px solid ${t.glassBorder}; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 2px 10px rgba(0,0,0,0.08);">
+              <span style="width:5.5px; height:5.5px; border-radius:999px; background:${t.copper};"></span>
+              <span style="font-size:12px; font-weight:700; letter-spacing:-0.02em; color:${t.text};">PhotoFolio</span>
+            </div>
+          `}
+          ${hideActions ? `<div style="width:26px;"></div>` : `
+            <div style="display:flex; align-items:center; gap:4px;">
+              <span style="padding:4px 8.5px; border-radius:999px; font-size:9.5px; font-weight:600; background:${t.glass}; border:1px solid ${t.glassBorder}; color:${t.text}; backdrop-filter:blur(14px); box-shadow:0 2px 10px rgba(0,0,0,0.08);">選取</span>
+              <span style="width:24px; height:24px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; background:${t.glass}; border:1px solid ${t.glassBorder}; color:${t.text}; backdrop-filter:blur(14px); box-shadow:0 2px 10px rgba(0,0,0,0.08);">${icons.dots}</span>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function tagPillsRow(t, style = '') {
+      const tags = ['全部', '#場勘', '#CBCT', '#報價', '#管線'];
+      return `
+        <div class="no-scrollbar" style="display:flex; gap:4px; overflow-x:auto; padding:0 10px; ${style}">
+          ${tags.map((tg, i) => `
+            <span style="padding:3.5px 8px; border-radius:999px; font-size:9px; font-weight:${i===0?600:500}; white-space:nowrap; background:${i===0?t.ink:t.surface}; color:${i===0?t.inkText:t.text}; border:1px solid ${i===0?'transparent':t.border};">${tg}</span>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function photoWallBody(t, opts = {}) {
+      const topPad = opts.noTopTags ? 40 : 40;
+      const count = opts.count || 20;
+      return `
+        <div style="flex:1; overflow:hidden; position:relative; padding-top:${topPad}px;">
+          ${opts.noTopTags ? '' : tagPillsRow(t, 'margin-bottom:6px;')}
+          <div style="padding:0 10px 5px; display:flex; justify-content:space-between; align-items:center;">
+            <span class="mono" style="font-size:8.5px; font-weight:600; color:${t.muted};">全部照片 · 28</span>
+            <span style="font-size:8.5px; font-weight:600; padding:2px 7px; border-radius:999px; background:${t.surface}; border:1px solid ${t.border}; color:${t.text};">＋ 匯入</span>
+          </div>
+          <div class="g4" style="padding:0 8px;">
+            ${Array.from({ length: count }).map((_, i) => `
+              <div class="sq" style="border-radius:4.5px; border:0.5px solid ${t.border};">
+                ${photoSVG(i)}
+                ${i === 1 ? `<span style="position:absolute; bottom:3px; left:3px; padding:1px 3.5px; border-radius:3px; font-size:7px; font-weight:700; background:rgba(17,17,19,0.72); color:#fff;">0:42</span>` : ''}
+                ${i === 2 || i === 5 ? `<span style="position:absolute; top:3px; left:3px; width:4.5px; height:4.5px; border-radius:999px; background:${t.copper}; box-shadow:0 0 0 1px rgba(255,255,255,0.85);"></span>` : ''}
+              </div>
+            `).join('')}
+          </div>
+          <!-- Right-edge Timeline Scrubber Preview -->
+          <div class="mini-scrub">
+            <span class="mini-scrub-date">2026年12月</span>
+            <span class="mini-scrub-pill" style="background:${t.glass}; border:1px solid ${t.glassBorder}; color:${t.text};">⇅</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const variants = [
+      {
+        num: '01',
+        rec: '★ 首推・已套用至試用版',
+        name: 'iOS 26 經典雙島（三鍵＋獨立快門）',
+        en: 'Two-Island Dock · Photos / Folders / Map + Camera Orb',
+        desc: '左側黑曜膠囊收納「照片｜資料夾｜地圖」，右側獨立一顆赤銅色圓形相機鍵。設定收在資料夾右上角與 ⋯ 選單，最符合 iOS 26 原生直覺。',
+        pros: ['零誤觸獨立快門', '地圖一鍵直達', '僅 4 顆焦點清晰'],
+        render(t) {
+          return `
+            ${transparentHeader(t)}
+            ${photoWallBody(t)}
+            <div style="position:absolute; left:10px; right:10px; bottom:14px; z-index:30; display:flex; align-items:center; gap:8px;">
+              <div style="flex:1; height:44px; border-radius:999px; background:${t.dock}; border:1px solid ${t.dockBorder}; backdrop-filter:blur(16px); display:flex; align-items:center; justify-content:space-around; padding:0 6px; box-shadow:0 10px 26px rgba(0,0,0,0.24);">
+                <div style="display:flex; flex-direction:column; align-items:center; gap:1.5px; color:#fff; font-size:8px; font-weight:700;">${icons.photos}<span>照片</span></div>
+                <div style="display:flex; flex-direction:column; align-items:center; gap:1.5px; color:#8E9096; font-size:8px; font-weight:500;">${icons.folder}<span>資料夾</span></div>
+                <div style="display:flex; flex-direction:column; align-items:center; gap:1.5px; color:#8E9096; font-size:8px; font-weight:500;">${icons.map}<span>地圖</span></div>
+              </div>
+              <div style="width:44px; height:44px; border-radius:999px; background:${t.copper}; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 22px rgba(181,120,90,0.44); flex-shrink:0;">
+                ${icons.camera}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        num: '02',
+        rec: '★ 最精簡',
+        name: '極致雙鍵雙島（照片｜資料夾 ＋ 獨立快門）',
+        en: 'Ultra-Minimal Two-Island · 2 Tabs + Camera Orb',
+        desc: '把「地圖」也收進資料夾分頁的快速分類裡，底部膠囊只剩「照片｜資料夾」兩顆＋右側獨立相機球。整支 App 最清爽、字體更大更好按。',
+        pros: ['底部只剩 3 顆鍵', '零學習門檻', '左右留白最寬裕'],
+        render(t) {
+          return `
+            ${transparentHeader(t)}
+            ${photoWallBody(t)}
+            <div style="position:absolute; left:18px; right:18px; bottom:14px; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div style="flex:1; height:44px; border-radius:999px; background:${t.dock}; border:1px solid ${t.dockBorder}; backdrop-filter:blur(16px); display:flex; align-items:center; padding:3px; box-shadow:0 10px 26px rgba(0,0,0,0.24);">
+                <div style="flex:1; height:100%; border-radius:999px; background:rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; gap:5px; color:#fff; font-size:9.5px; font-weight:700;">${icons.photos}<span>照片</span></div>
+                <div style="flex:1; height:100%; border-radius:999px; display:flex; align-items:center; justify-content:center; gap:5px; color:#9A9DA4; font-size:9.5px; font-weight:500;">${icons.folder}<span>資料夾</span></div>
+              </div>
+              <div style="width:44px; height:44px; border-radius:999px; background:${t.copper}; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 22px rgba(181,120,90,0.44); flex-shrink:0;">
+                ${icons.camera}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        num: '03',
+        rec: '左右手均衡',
+        name: '對稱三鍵置中大快門（照片｜📷｜資料夾）',
+        en: 'Symmetrical Camera-First Center Shutter',
+        desc: '左右手都順手的經典相機排列：左邊照片、右邊資料夾（含搜尋／地圖），正中央一顆微浮起的圓形快門鍵，強化「工作專業相機」定位。',
+        pros: ['左右手單手皆順', '快門視覺主角', '對稱精品比例'],
+        render(t) {
+          return `
+            ${transparentHeader(t)}
+            ${photoWallBody(t)}
+            <div style="position:absolute; left:22px; right:22px; bottom:14px; z-index:30; height:46px; border-radius:999px; background:${t.dock}; border:1px solid ${t.dockBorder}; backdrop-filter:blur(16px); display:flex; align-items:center; justify-content:space-between; padding:0 18px; box-shadow:0 12px 28px rgba(0,0,0,0.26);">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:1.5px; color:#fff; font-size:8px; font-weight:700;">${icons.photos}<span>照片</span></div>
+              <div style="width:52px; height:52px; margin-top:-12px; border-radius:999px; background:${t.copper}; color:#fff; border:3px solid ${t.bg}; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(181,120,90,0.44);">
+                ${icons.camera}
+              </div>
+              <div style="display:flex; flex-direction:column; align-items:center; gap:1.5px; color:#8E9096; font-size:8px; font-weight:500;">${icons.folder}<span>資料夾</span></div>
+            </div>
+          `;
+        }
+      },
+      {
+        num: '04',
+        rec: '最大滿版視野',
+        name: '頂部透明切換 ＋ 右下單顆獨立快門球',
+        en: 'Zero Bottom Bar · Top Segmented Switch + Single FAB',
+        desc: '完全取消底部導覽列！上方中央直接放透明玻璃膠囊切換「照片｜資料夾」，右下角只留一顆獨立快門球，讓 95% 畫面都留給照片。',
+        pros: ['底部完全無遮擋', '極致滿版照片牆', '跟 iPhone 瀏覽感最像'],
+        render(t) {
+          const topSwitch = `
+            <div style="display:inline-flex; padding:2.5px; border-radius:999px; background:${t.glass}; border:1px solid ${t.glassBorder}; backdrop-filter:blur(16px); box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+              <span style="padding:3.5px 11px; border-radius:999px; background:${t.ink}; color:${t.inkText}; font-size:9.5px; font-weight:700;">照片</span>
+              <span style="padding:3.5px 11px; border-radius:999px; color:${t.muted}; font-size:9.5px; font-weight:600;">資料夾</span>
+            </div>
+          `;
+          return `
+            ${transparentHeader(t, topSwitch)}
+            ${photoWallBody(t, { count: 24 })}
+            <div style="position:absolute; right:14px; bottom:18px; z-index:30; width:48px; height:48px; border-radius:999px; background:${t.copper}; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 24px rgba(181,120,90,0.46);">
+              ${icons.camera}
+            </div>
+          `;
+        }
+      },
+      {
+        num: '05',
+        rec: '液態玻璃感',
+        name: '底部純透明三顆玻璃圓球（無條狀底欄）',
+        en: 'Floating Liquid Glass Orbs · No Bar Container',
+        desc: '拿掉整條底欄外框，只留三顆獨立懸浮的霧面玻璃圓鈕（照片、資料夾、以及略大的赤銅相機球），照片可從按鈕縫隙間自然透出。',
+        pros: ['視覺最輕盈通透', 'iOS 26 液態玻璃美學', '按鈕間距好辨識'],
+        render(t) {
+          return `
+            ${transparentHeader(t)}
+            ${photoWallBody(t, { count: 24 })}
+            <div style="position:absolute; left:14px; right:14px; bottom:16px; z-index:30; display:flex; align-items:center; justify-content:space-between;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div style="width:40px; height:40px; border-radius:999px; background:${t.ink}; color:${t.inkText}; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.22);">${icons.photos}</div>
+                <div style="width:40px; height:40px; border-radius:999px; background:${t.glass}; border:1px solid ${t.glassBorder}; color:${t.text}; backdrop-filter:blur(16px); display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.14);">${icons.folder}</div>
+                <div style="width:40px; height:40px; border-radius:999px; background:${t.glass}; border:1px solid ${t.glassBorder}; color:${t.text}; backdrop-filter:blur(16px); display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.14);">${icons.map}</div>
+              </div>
+              <div style="width:48px; height:48px; border-radius:999px; background:${t.copper}; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 24px rgba(181,120,90,0.46);">
+                ${icons.camera}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        num: '06',
+        rec: '大螢幕單手神機',
+        name: '單手極致版（全部控制集中底部，零伸手）',
+        en: 'Reachability First · All Controls at Thumb Zone',
+        desc: '上方只保留極簡透明 Logo，把「選取」與「⋯」也移到底部膠囊上方一排小浮球，Pro Max 單手拿著就能完成選取、切資料夾、開相機。',
+        pros: ['單手免伸長大拇指', '頂部 100% 純淨', '外勤單手拍照最順'],
+        render(t) {
+          return `
+            ${transparentHeader(t, '', true)}
+            ${photoWallBody(t, { count: 20 })}
+            <div style="position:absolute; left:10px; right:10px; bottom:14px; z-index:30; display:flex; flex-direction:column; gap:7px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:0 2px;">
+                <span style="padding:4px 10px; border-radius:999px; font-size:9px; font-weight:600; background:${t.glass}; border:1px solid ${t.glassBorder}; color:${t.text}; backdrop-filter:blur(14px); box-shadow:0 4px 12px rgba(0,0,0,0.1);">選取照片</span>
+                <div style="display:flex; gap:5px;">
+                  <span style="width:26px; height:26px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; background:${t.glass}; border:1px solid ${t.glassBorder}; color:${t.text}; backdrop-filter:blur(14px); box-shadow:0 4px 12px rgba(0,0,0,0.1);">${icons.map}</span>
+                  <span style="width:26px; height:26px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; background:${t.glass}; border:1px solid ${t.glassBorder}; color:${t.text}; backdrop-filter:blur(14px); box-shadow:0 4px 12px rgba(0,0,0,0.1);">${icons.dots}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div style="flex:1; height:42px; border-radius:999px; background:${t.dock}; border:1px solid ${t.dockBorder}; display:flex; align-items:center; padding:3px; box-shadow:0 10px 26px rgba(0,0,0,0.24);">
+                  <div style="flex:1; height:100%; border-radius:999px; background:rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; gap:4px; color:#fff; font-size:9px; font-weight:700;">${icons.photos}<span>照片</span></div>
+                  <div style="flex:1; height:100%; border-radius:999px; display:flex; align-items:center; justify-content:center; gap:4px; color:#9A9DA4; font-size:9px; font-weight:500;">${icons.folder}<span>資料夾</span></div>
+                </div>
+                <div style="width:42px; height:42px; border-radius:999px; background:${t.copper}; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(181,120,90,0.44);">${icons.camera}</div>
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        num: '07',
+        rec: '快拍手感佳',
+        name: '底部細膠囊 ＋ 右側懸浮快門球（上下錯層）',
+        en: 'Centered Slim Dock + Elevated Right Camera FAB',
+        desc: '底部居中放一條精緻細膠囊（照片｜資料夾｜地圖），獨立快門球懸浮在右下角稍高位置，就像大拇指滑完照片自然停住的熱區。',
+        pros: ['底欄置中視覺穩重', '快門與切換完全不打架', '快速連拍最好按'],
+        render(t) {
+          return `
+            ${transparentHeader(t)}
+            ${photoWallBody(t, { count: 20 })}
+            <div style="position:absolute; right:12px; bottom:66px; z-index:31; width:44px; height:44px; border-radius:999px; background:${t.copper}; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 24px rgba(181,120,90,0.48);">
+              ${icons.camera}
+            </div>
+            <div style="position:absolute; left:28px; right:28px; bottom:14px; z-index:30; height:40px; border-radius:999px; background:${t.dock}; border:1px solid ${t.dockBorder}; display:flex; align-items:center; justify-content:space-around; box-shadow:0 10px 26px rgba(0,0,0,0.24);">
+              <div style="display:flex; align-items:center; gap:4px; color:#fff; font-size:9px; font-weight:700;">${icons.photos}<span>照片</span></div>
+              <div style="display:flex; align-items:center; gap:4px; color:#8E9096; font-size:9px;">${icons.folder}<span>資料夾</span></div>
+              <div style="display:flex; align-items:center; gap:4px; color:#8E9096; font-size:9px;">${icons.map}<span>地圖</span></div>
+            </div>
+          `;
+        }
+      },
+      {
+        num: '08',
+        rec: '單頁不跳轉',
+        name: '底部滑出「資料夾與搜尋抽屜」＋ 獨立快門',
+        en: 'Single-Page Photos + Pull-Up Folders & Search Sheet',
+        desc: '概念類似 Apple Maps / iOS 18 相簿：平時全螢幕看照片，點擊或上拉底部「📁 資料夾與搜尋」把手直接滑出清單，不用來回切分頁。',
+        pros: ['永遠只有一頁不迷路', '資料夾＋搜尋一拉就出', '右側快門隨時待命'],
+        render(t) {
+          return `
+            ${transparentHeader(t)}
+            ${photoWallBody(t, { count: 20 })}
+            <div style="position:absolute; left:10px; right:10px; bottom:14px; z-index:30; display:flex; align-items:center; gap:8px;">
+              <div style="flex:1; height:44px; border-radius:16px; background:${t.glass}; border:1px solid ${t.glassBorder}; backdrop-filter:blur(18px); display:flex; align-items:center; justify-content:space-between; padding:0 12px; color:${t.text}; box-shadow:0 10px 24px rgba(0,0,0,0.14);">
+                <div style="display:flex; align-items:center; gap:7px; font-size:10px; font-weight:700;">
+                  <span style="color:${t.copper}; display:flex;">${icons.folder}</span>
+                  <span>資料夾 · 搜尋</span>
+                </div>
+                <span style="font-size:9px; color:${t.muted}; display:flex; align-items:center; gap:3px;">${icons.search}<span>▲</span></span>
+              </div>
+              <div style="width:44px; height:44px; border-radius:999px; background:${t.copper}; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 22px rgba(181,120,90,0.44); flex-shrink:0;">
+                ${icons.camera}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        num: '09',
+        rec: '三島獨立分離',
+        name: '左雙鍵膠囊 ＋ 置中獨立快門 ＋ 右地圖圓球',
+        en: 'Triple-Island · Library/Folders | Center Shutter | Map',
+        desc: '把三種不同性質的功能分成三個獨立小島：左邊瀏覽（照片｜資料夾）、正中赤銅大快門、右邊單顆地圖圓球，層次分明像精品儀表板。',
+        pros: ['功能分區最清楚', '快門置中兼顧地圖直達', '精品儀表板秩序感'],
+        render(t) {
+          return `
+            ${transparentHeader(t)}
+            ${photoWallBody(t, { count: 20 })}
+            <div style="position:absolute; left:10px; right:10px; bottom:14px; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <div style="height:42px; padding:0 11px; border-radius:999px; background:${t.dock}; border:1px solid ${t.dockBorder}; display:flex; align-items:center; gap:12px; box-shadow:0 8px 22px rgba(0,0,0,0.22);">
+                <span style="color:#fff; display:flex;">${icons.photos}</span>
+                <span style="color:#8E9096; display:flex;">${icons.folder}</span>
+              </div>
+              <div style="width:48px; height:48px; border-radius:999px; background:${t.copper}; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 24px rgba(181,120,90,0.46);">
+                ${icons.camera}
+              </div>
+              <div style="width:42px; height:42px; border-radius:999px; background:${t.glass}; border:1px solid ${t.glassBorder}; color:${t.text}; backdrop-filter:blur(16px); display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(0,0,0,0.14);">
+                ${icons.map}
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        num: '10',
+        rec: '重度標籤玩家',
+        name: '專業雙層底欄（懸浮 #標籤列 ＋ 精簡雙島）',
+        en: 'Bottom Floating Tag Rail + Two-Island Dock',
+        desc: '把頂部的「#場勘 #CBCT #報價」橫向標籤列搬到最下方膠囊正上方！照片牆上方完全淨空，大拇指在底部就能邊切標籤邊拍照。',
+        pros: ['頂部照片牆最乾淨', '大拇指直接點 #標籤', '適合高頻率多重篩選'],
+        render(t) {
+          return `
+            ${transparentHeader(t)}
+            ${photoWallBody(t, { noTopTags: true, count: 24 })}
+            <div style="position:absolute; left:0; right:0; bottom:14px; z-index:30; display:flex; flex-direction:column; gap:7px;">
+              <div class="no-scrollbar" style="display:flex; gap:4px; overflow-x:auto; padding:0 10px;">
+                ${['全部', '#場勘', '#CBCT', '#報價', '#管線'].map((tg, i) => `
+                  <span style="padding:3.5px 8.5px; border-radius:999px; font-size:8.5px; font-weight:600; white-space:nowrap; background:${i===0?t.ink:t.glass}; color:${i===0?t.inkText:t.text}; border:1px solid ${i===0?'transparent':t.glassBorder}; backdrop-filter:blur(14px); box-shadow:0 3px 10px rgba(0,0,0,0.1);">${tg}</span>
+                `).join('')}
+              </div>
+              <div style="padding:0 10px; display:flex; align-items:center; gap:8px;">
+                <div style="flex:1; height:42px; border-radius:999px; background:${t.dock}; border:1px solid ${t.dockBorder}; display:flex; align-items:center; justify-content:space-around; padding:0 6px; box-shadow:0 10px 26px rgba(0,0,0,0.24);">
+                  <div style="display:flex; flex-direction:column; align-items:center; gap:1px; color:#fff; font-size:7.5px; font-weight:700;">${icons.photos}<span>照片</span></div>
+                  <div style="display:flex; flex-direction:column; align-items:center; gap:1px; color:#8E9096; font-size:7.5px;">${icons.folder}<span>資料夾</span></div>
+                  <div style="display:flex; flex-direction:column; align-items:center; gap:1px; color:#8E9096; font-size:7.5px;">${icons.map}<span>地圖</span></div>
+                </div>
+                <div style="width:42px; height:42px; border-radius:999px; background:${t.copper}; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 22px rgba(181,120,90,0.44); flex-shrink:0;">
+                  ${icons.camera}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+    ];
+
+    function buildPhoneMarkup(v) {
+      const t = T();
+      return `
+        <div class="phone-frame" onclick="openLB('${v.num}')">
+          <div class="phone-inner" style="background:${t.bg}; color:${t.text};">
+            <div class="p-status" style="color:${t.text};">
+              <span>9:41</span>
+              <div class="p-island"></div>
+              <span style="font-size:9px; letter-spacing:1px;">5G ▮</span>
+            </div>
+            ${v.render(t)}
+            <div class="p-home" style="background:${t.text};"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = variants.map(v => {
+        const liked = favs.has(v.num);
+        return `
+          <div class="style-card">
+            <div class="card-top">
+              <div>
+                <div class="badge-row">
+                  <span class="style-num">NAV ${v.num}</span>
+                  ${v.rec ? `<span class="rec-pill">${v.rec}</span>` : ''}
+                </div>
+                <div class="style-name">${v.name}</div>
+                <div class="style-en">${v.en}</div>
+              </div>
+              <button class="fav-btn ${liked ? 'liked' : ''}" onclick="toggleFav('${v.num}')" title="標記喜歡">${liked ? '★' : '☆'}</button>
+            </div>
+            <p class="style-desc">${v.desc}</p>
+            <div class="pros-row">
+              ${v.pros.map(p => `<span class="pro-chip">✓ ${p}</span>`).join('')}
+            </div>
+            ${buildPhoneMarkup(v)}
+          </div>
+        `;
+      }).join('');
+      updateFavBar();
+    }
+
+    function setMode(m) {
+      mode = m;
+      document.body.classList.toggle('dark-page', m === 'dark');
+      document.getElementById('btn-light').classList.toggle('active', m === 'light');
+      document.getElementById('btn-dark').classList.toggle('active', m === 'dark');
+      renderGrid();
+    }
+
+    function toggleFav(num) {
+      if (favs.has(num)) favs.delete(num); else favs.add(num);
+      renderGrid();
+    }
+
+    function updateFavBar() {
+      const bar = document.getElementById('fav-bar');
+      const txt = document.getElementById('fav-text');
+      if (favs.size === 0) { bar.classList.remove('show'); return; }
+      const list = Array.from(favs).sort().map(n => `編號 ${n}`).join('、');
+      txt.textContent = `已標記喜歡：${list}（直接回傳編號給我即可套用）`;
+      bar.classList.add('show');
+    }
+
+    function clearFavs() { favs.clear(); renderGrid(); }
+
+    function openLB(num) {
+      const v = variants.find(x => x.num === num);
+      if (!v) return;
+      document.getElementById('lb-title').textContent = `NAV ${v.num} · ${v.name}`;
+      document.getElementById('lb-phone').innerHTML = buildPhoneMarkup(v);
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLB() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    renderGrid();
+  </script>
+</body>
+</html>
