@@ -200,34 +200,59 @@
       max-width: 100%;
     }
 
-    /* Style 06 Sleek Obsidian Floating Dock */
+    /* Layout 7+10: Floating Tag Rail + Elevated Right Camera FAB + Centered Slim Obsidian Dock */
     .tab-bar-wrap {
       position: absolute;
       left: 0; right: 0; bottom: 0;
-      padding: 0 14px calc(env(safe-area-inset-bottom, 0px) + 18px);
+      padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 16px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
       pointer-events: none;
       z-index: 30;
     }
+    .bottom-upper-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 0 14px;
+      pointer-events: none;
+    }
+    .floating-tag-rail {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 12px 4px 2px;
+      pointer-events: auto;
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+    }
     .tab-bar {
       pointer-events: auto;
-      width: 100%;
-      height: 58px;
+      margin: 0 24px;
+      height: 48px;
       padding: 0 10px;
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.10);
       display: flex; align-items: center; justify-content: space-around;
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      box-shadow: 0 12px 32px rgba(17,17,19,0.24);
+      box-shadow: 0 12px 32px rgba(17,17,19,0.26);
     }
     .tab-btn {
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      min-width: 54px; font-size: 10.5px; font-weight: 500;
-      transition: color .15s;
+      display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 12px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 500;
+      transition: color .15s, background .15s;
     }
     .fab-cam {
-      width: 42px; height: 42px; border-radius: 12px;
+      pointer-events: auto;
+      width: 52px; height: 52px; border-radius: 999px;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 14px rgba(181,120,90,0.34);
+      box-shadow: 0 10px 24px rgba(181,120,90,0.44);
       transition: transform .12s;
       flex-shrink: 0;
     }
@@ -341,11 +366,11 @@
       color: #FFFFFF;
     }
 
-    /* Right-Edge Interactive Timeline Scrubber */
+    /* Right-Edge Interactive Timeline Scrubber (Date appears ONLY when holding/dragging) */
     .timeline-scrubber {
       position: absolute;
       top: 72px;
-      bottom: 94px;
+      bottom: 148px;
       right: 2px;
       width: 34px;
       z-index: 32;
@@ -370,23 +395,29 @@
       box-shadow: 0 4px 16px rgba(0,0,0,0.16);
       cursor: ns-resize;
       touch-action: none;
-      transition: transform .12s;
+      transition: transform .12s, border-color .15s;
     }
     .timeline-scrubber.dragging .scrub-handle { transform: scale(1.08); }
     .scrub-date {
       position: absolute;
       right: 34px;
       top: 50%;
-      transform: translateY(-50%);
+      transform: translateY(-50%) translateX(8px) scale(0.92);
       padding: 5px 11px;
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 600;
       white-space: nowrap;
       backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 6px 18px rgba(0,0,0,0.16);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.18);
       pointer-events: none;
       letter-spacing: -0.01em;
+      opacity: 0;
+      transition: opacity 150ms ease, transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .timeline-scrubber.dragging .scrub-date {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0) scale(1);
     }
 
     /* Toast, Popover, Modal */
@@ -440,7 +471,7 @@
           <span class="studio-title">PhotoFolio · 互動試用原型</span>
           <span class="studio-pill">風格 06 · 鈦銀精密清單</span>
         </div>
-        <div class="studio-sub">透明浮動頂部列＋底部獨立快門；資料夾與搜尋整併至專屬分頁，支援隱藏雙指縮放、右側時間軸快拉與滑動多選。</div>
+        <div class="studio-sub">透明頂部列＋排版 7+10（底部懸浮 #標籤列＋獨立右快門＋置中細膠囊）；右側時間軸按住拖曳顯示年月。</div>
       </div>
 
       <div class="ctrl-group">
@@ -544,26 +575,29 @@
             <!-- Modal Layer -->
             <div id="modal-layer" class="modal-layer hidden"></div>
 
-            <!-- iOS 26 2-Island Dock: [Photos | Folders | Map] + Independent Camera Orb -->
-            <div id="bottom-tab-wrap" class="tab-bar-wrap" style="display:flex; align-items:center; gap:10px;">
-              <div id="bottom-tab-bar" class="tab-bar" style="flex:1; height:56px; border-radius:999px; padding:0 8px;">
-                <button onclick="switchTab('library')" id="tab-library" class="tab-btn">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
-                  <span>照片</span>
-                </button>
-                <button onclick="switchTab('folders')" id="tab-folders" class="tab-btn">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                  <span>資料夾</span>
-                </button>
-                <button onclick="switchTab('map')" id="tab-map" class="tab-btn">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
-                  <span>地圖</span>
+            <!-- Layout 7+10: Floating Tag Rail + Elevated Right Camera FAB + Centered Slim Dock -->
+            <div id="bottom-tab-wrap" class="tab-bar-wrap">
+              <div id="bottom-upper-row" class="bottom-upper-row">
+                <div id="floating-tag-rail" class="floating-tag-rail no-scrollbar"></div>
+                <button onclick="switchTab('camera')" id="fab-camera" class="fab-cam" aria-label="Camera">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 </button>
               </div>
 
-              <button onclick="switchTab('camera')" id="fab-camera" class="fab-cam" aria-label="Camera" style="pointer-events:auto; width:56px; height:56px; border-radius:999px;">
-                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              </button>
+              <div id="bottom-tab-bar" class="tab-bar">
+                <button onclick="switchTab('library')" id="tab-library" class="tab-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+                  <span>照片</span>
+                </button>
+                <button onclick="switchTab('folders')" id="tab-folders" class="tab-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  <span>資料夾</span>
+                </button>
+                <button onclick="switchTab('map')" id="tab-map" class="tab-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+                  <span>地圖</span>
+                </button>
+              </div>
             </div>
 
             <div id="home-indicator" class="home-indicator"></div>
@@ -1178,6 +1212,47 @@
       applyGridColsDOM(next, next < cur ? -1 : 1);
     }
 
+    function renderBottomTagRail() {
+      const rail = document.getElementById('floating-tag-rail');
+      if (!rail) return;
+      if (state.tab !== 'library') {
+        rail.style.display = 'none';
+        rail.innerHTML = '';
+        return;
+      }
+      rail.style.display = 'flex';
+      const c = ph();
+      const dark = state.theme === 'dark';
+      const glassBg = dark ? 'rgba(28,30,35,0.82)' : 'rgba(255,255,255,0.84)';
+      const glassBd = dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.92)';
+      const hasTags = state.selectedTags.length > 0;
+      const showLogicPill = state.selectedTags.length >= 2;
+
+      rail.innerHTML = `
+        <button onclick="clearTags()" class="pill-btn glass-btn"
+          style="background:${!hasTags ? c.accentBg : glassBg}; color:${!hasTags ? c.accentText : c.text}; border-color:${!hasTags ? 'transparent' : glassBd}; font-weight:${!hasTags ? 700 : 500}; padding:6.5px 12px;">
+          ${t('f_all')}
+        </button>
+        ${showLogicPill ? `
+          <button onclick="toggleTagMode()" class="pill-btn glass-btn"
+            style="background:${c.gold}; color:#FFFFFF; border-color:transparent; font-weight:700; padding:6.5px 11px; display:inline-flex; align-items:center; gap:3px;">
+            <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
+            <span>⇅</span>
+          </button>
+        ` : ''}
+        ${allTags.map(tg => {
+          const isSel = state.selectedTags.includes(tg.id);
+          const dim = !isSel && state.selectedTags.length >= 1 && state.tagMode === 'AND' && tagIntersectionCount(tg.id) === 0;
+          return `
+            <button onclick="toggleTag('${tg.id}')" class="pill-btn glass-btn"
+              style="background:${isSel ? c.accentBg : glassBg}; color:${isSel ? c.accentText : c.text}; border-color:${isSel ? 'transparent' : glassBd}; opacity:${dim ? 0.38 : 1}; font-weight:${isSel ? 700 : 500}; padding:6.5px 11.5px;">
+              #${state.lang === 'zh' ? tg.zh : tg.en}
+            </button>
+          `;
+        }).join('')}
+      `;
+    }
+
     function render() {
       updateStudioControls();
       const c = ph();
@@ -1199,7 +1274,7 @@
       mobileBar.style.color = isCam ? '#FFFFFF' : c.text;
       indicator.style.background = isCam ? '#FFFFFF' : c.text;
 
-      // iOS 26 2-Island Floating Dock
+      // Layout 7+10: Floating Tag Rail + Elevated Right Camera FAB + Centered Slim Dock
       tabWrap.style.display = isCam ? 'none' : 'flex';
       tabBar.style.background = state.theme === 'dark' ? 'rgba(24,25,28,0.94)' : 'rgba(17,17,19,0.92)';
       tabBar.style.borderColor = 'rgba(255,255,255,0.10)';
@@ -1211,10 +1286,13 @@
         const el = document.getElementById('tab-' + k);
         if (!el) return;
         const active = state.tab === k || (k === 'folders' && state.tab === 'settings');
-        el.style.color = active ? '#FFFFFF' : '#8E9096';
+        el.style.color = active ? '#FFFFFF' : '#94979F';
         el.style.fontWeight = active ? '700' : '500';
+        el.style.background = active ? 'rgba(255,255,255,0.14)' : 'transparent';
         el.querySelector('span').textContent = t('tab_' + k);
       });
+
+      renderBottomTagRail();
 
       if (scrubber) {
         scrubber.classList.remove('visible', 'dragging');
@@ -1234,7 +1312,7 @@
       else if (state.tab === 'settings') container.innerHTML = renderSettings();
     }
 
-    // ====== 1. PHOTOS WALL (Style 06 Titanium Mono × iPhone Transparent Top Bar) ======
+    // ====== 1. PHOTOS WALL (Style 06 Titanium Mono × Layout 7+10 × Transparent iPhone Top Bar) ======
     function renderLibrary() {
       const c = ph();
       const dark = state.theme === 'dark';
@@ -1255,28 +1333,9 @@
         </div>
       ` : '';
 
-      const showLogicPill = state.selectedTags.length >= 2;
       const hasTags = state.selectedTags.length > 0;
-      const tagStrip = `
-        <div class="no-scrollbar" style="padding:2px 14px 10px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
-          <button onclick="clearTags()" class="pill-btn"
-            style="background:${!hasTags ? c.accentBg : c.surface}; color:${!hasTags ? c.accentText : c.text}; border-color:${!hasTags ? 'transparent' : c.border}; font-weight:${!hasTags ? 600 : 500};">
-            ${t('f_all')}
-          </button>
-          ${allTags.map(tg => {
-            const isSel = state.selectedTags.includes(tg.id);
-            const dim = !isSel && state.selectedTags.length >= 1 && state.tagMode === 'AND' && tagIntersectionCount(tg.id) === 0;
-            return `
-              <button onclick="toggleTag('${tg.id}')" class="pill-btn"
-                style="background:${isSel ? c.accentBg : c.surface}; color:${isSel ? c.accentText : c.text}; border-color:${isSel ? 'transparent' : c.border}; opacity:${dim ? 0.35 : 1}; font-weight:${isSel ? 600 : 500};">
-                #${state.lang === 'zh' ? tg.zh : tg.en}
-              </button>
-            `;
-          }).join('')}
-        </div>
-      `;
 
-      // Only show subfolders when inside an opened folder (keeps main Photos wall 100% uncompressed!)
+      // Only show subfolders when inside an opened folder (keeps main Photos wall 100% unobstructed!)
       const showSubfolders = !!activeFolder && state.selectedTags.length === 0 && state.mediaFilter === 'all';
       const subfoldersHtml = showSubfolders ? `
         <div style="padding:0 14px 14px;">
@@ -1315,18 +1374,12 @@
         : `${state.mediaFilter !== 'all' ? t('f_' + (state.mediaFilter === 'uncategorized' ? 'uncat' : state.mediaFilter)) : t('all_photos')} · ${filtered.length}`;
 
       const gridHtml = `
-        <div style="padding:0 12px ${state.selectMode ? '164px' : '116px'};">
+        <div style="padding:0 12px ${state.selectMode ? '210px' : '164px'};">
           <div style="display:flex; align-items:center; justify-content:space-between; padding:0 2px; margin-bottom:7px; gap:6px;">
             <span class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.04em;">${gridSectionLabel}</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              ${showLogicPill ? `
-                <button onclick="toggleTagMode()" style="font-size:11.5px; font-weight:600; color:${c.gold}; display:inline-flex; align-items:center; gap:3px; padding:3px 9px; border-radius:999px; background:${c.surface}; border:1px solid ${c.border};">
-                  <span>${state.tagMode === 'AND' ? t('and_mode') : t('or_mode')}</span>
-                  <span>⇅</span>
-                </button>
-              ` : ''}
               ${hasTags ? `
-                <button onclick="clearTags()" style="font-size:11.5px; font-weight:500; color:${c.muted};">${state.lang === 'zh' ? '清除' : 'Clear'}</button>
+                <button onclick="clearTags()" style="font-size:11.5px; font-weight:600; color:${c.gold};">${state.lang === 'zh' ? '清除篩選' : 'Clear'}</button>
               ` : (state.selectMode ? `
                 <span style="font-size:11px; color:${c.gold}; font-weight:600;">${t('swipe_hint')}</span>
               ` : `
@@ -1359,7 +1412,7 @@
       `;
 
       const floatingSelectBar = `
-        <div id="floating-select-bar" style="position:sticky; bottom:86px; margin:0 14px; padding:10px 14px; border-radius:16px; border:1px solid ${c.border}; background:${dark?'rgba(24,25,28,0.94)':'rgba(247,247,248,0.94)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(0,0,0,0.18); display:${state.selectMode && state.selectedPhotoIds.length > 0 ? 'flex' : 'none'}; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:25;">
+        <div id="floating-select-bar" style="position:sticky; bottom:140px; margin:0 14px; padding:10px 14px; border-radius:16px; border:1px solid ${c.border}; background:${dark?'rgba(24,25,28,0.95)':'rgba(247,247,248,0.95)'}; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(0,0,0,0.2); display:${state.selectMode && state.selectedPhotoIds.length > 0 ? 'flex' : 'none'}; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; z-index:26;">
           <span id="select-count-label" class="truncate" style="font-weight:600;">${state.selectedPhotoIds.length > 0 ? t('share_order_hint').replace('{n}', state.selectedPhotoIds.length) : ''}</span>
           <div style="display:flex; gap:8px; flex-shrink:0;">
             <button onclick="openShareSheet()" style="padding:6px 14px; border-radius:10px; font-weight:600; background:${c.accentBg}; color:${c.accentText};">${t('share_now')}</button>
@@ -1406,7 +1459,6 @@
           </div>
         </div>
         ${bannerHtml}
-        ${tagStrip}
         ${subfoldersHtml}
         ${gridHtml}
         ${floatingSelectBar}
@@ -1742,7 +1794,7 @@
             ` : ''}
           </div>
 
-          <div style="padding:14px 14px 114px; flex:1;">
+          <div style="padding:14px 14px 152px; flex:1;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:12.5px;">
               <span style="font-weight:600;">📍 ${state.lang === 'zh' ? activePinObj.label : activePinObj.labelEn}</span>
               <span class="mono" style="color:${c.muted};">${activeList.length} ${state.lang === 'zh' ? '張' : ''}</span>
@@ -1820,7 +1872,7 @@
           </div>
         </div>
 
-        <div style="padding:2px 14px 116px; display:flex; flex-direction:column; gap:14px;">
+        <div style="padding:2px 14px 152px; display:flex; flex-direction:column; gap:14px;">
           <!-- Integrated Search Bar (Folders + Photos + OCR) -->
           <div style="display:flex; flex-direction:column; gap:8px;">
             <div style="position:relative;">
@@ -1878,7 +1930,6 @@
             <div>
               <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; padding:0 2px;">
                 <span class="mono" style="font-size:11px; font-weight:600; color:${c.muted}; letter-spacing:0.06em;">${t('folders')} · ${rootFolders.length}</span>
-                <span style="font-size:11px; color:${c.muted};">${state.lang === 'zh' ? '免費無限建立' : 'Unlimited'}</span>
               </div>
               <div style="background:${c.surface}; border:1px solid ${c.border}; border-radius:16px; overflow:hidden;">
                 ${rootFolders.map((f, idx) => folderListRow(f, idx)).join('')}
@@ -1982,7 +2033,7 @@
             </div>
           </div>
         </div>
-        <div style="padding:4px 14px 116px; display:flex; flex-direction:column; gap:14px;">
+        <div style="padding:4px 14px 152px; display:flex; flex-direction:column; gap:14px;">
           <button onclick="openPaywall()" style="width:100%; text-align:left; padding:16px; border-radius:16px; background:linear-gradient(135deg, #212226, #111113); color:#F5F5F7; border:1px solid rgba(181,120,90,0.42); display:flex; align-items:center; justify-content:space-between;">
             <div>
               <div style="font-size:13px; font-weight:700; color:#D89F80;">PhotoFolio Pro</div>
@@ -2325,16 +2376,15 @@
 
     // ====== Interactive Right-Edge Timeline Scrubber ======
     function formatScrubDate(dateStr) {
-      if (!dateStr) return '2026年12月';
+      if (!dateStr) return state.lang === 'zh' ? '2026年12月' : 'Dec 2026';
       const [ymd] = dateStr.split(' ');
       const parts = (ymd || '').split('/');
-      if (parts.length >= 3) {
+      if (parts.length >= 2) {
         const y = parts[0];
         const m = parseInt(parts[1], 10);
-        const d = parseInt(parts[2], 10);
-        if (state.lang === 'zh') return `${y}年${m}月 · ${d}日`;
+        if (state.lang === 'zh') return `${y}年${m}月`;
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        return `${months[Math.max(0, Math.min(11, m - 1))]} ${d}, ${y}`;
+        return `${months[Math.max(0, Math.min(11, m - 1))]} ${y}`;
       }
       return dateStr;
     }
